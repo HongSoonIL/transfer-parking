@@ -83,6 +83,30 @@ class Repo:
         ).fetchone()
         return (row[0], Point(row[1], row[2])) if row else None
 
+    def search_stations(self, text: str, limit: int = 5) -> list[tuple[str, str, Point]]:
+        """역 이름 부분 검색 (F1 장소 검색). [(역 이름, 노선, 좌표)], 정확히 같은 이름 먼저."""
+        base = text.strip()
+        if base.endswith("역") and len(base) > 1:
+            base = base[:-1]
+        if not base:
+            return []
+        rows = self.conn.execute(
+            """SELECT name, line, ST_Y(geom::geometry), ST_X(geom::geometry) FROM stations
+               WHERE name LIKE %s
+               ORDER BY (name = %s) DESC, length(name), name, station_id LIMIT %s""",
+            (f"%{base}%", base, limit),
+        ).fetchall()
+        return [(name, line, Point(lat, lng)) for name, line, lat, lng in rows]
+
+    def lot_detail(self, lot_id: str) -> tuple[Lot, str | None] | None:
+        """주차장 하나 (GET /parking/{id}). (Lot, 주소). 도보 거리는 역과 무관하므로 0."""
+        row = self.conn.execute(
+            f"SELECT {_LOT_COLS}, l.address FROM parking_lots l WHERE l.lot_id = %s", (lot_id,)
+        ).fetchone()
+        if not row:
+            return None
+        return _lot(row[:-1], 0.0, 0.0), row[-1]
+
 
 def group_stations(stations: dict[str, dict], radius_m: float) -> list[StationGroup]:
     """이름이 같고 radius_m 안에 있는 역을 묶는다. 이름이 같아도 멀면(예: 경의중앙선 운정 vs GTX-A 운정) 따로."""

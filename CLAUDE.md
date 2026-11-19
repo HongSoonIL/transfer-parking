@@ -1,0 +1,11 @@
+# 환승주차 길찾기 앱
+
+기획과 범위는 docs/PRD.md가 기준이다. 작업 전에 해당 기능 ID(F1~)와 마일스톤을 확인한다.
+
+- app/: Flutter. server/: FastAPI (Python).
+- server/engine은 순수 함수 + pytest. 외부 API는 server/adapters에서만 호출.
+- 테스트는 data/fixtures의 저장된 응답을 쓴다. 테스트에서 실제 외부 API를 부르지 않는다.
+- 비밀 값은 .env. 앱 코드에 API 키를 넣지 않는다.
+- 주차 상태는 문구 3단계로만 표시하고 확률·퍼센트는 쓰지 않는다. 모든 결과에 플랜 B를 붙인다.
+- 범위 밖의 기능을 만들기 전에 먼저 물어본다.
+- 서버 명령은 server/에서 ../.venv/Scripts/python으로 실행한다 (batch.load, batch.collect_live, batch.export_map, pytest). 원천 데이터와 실행 방법은 docs/data-sources.md.

@@ -78,3 +78,13 @@ CREATE TABLE IF NOT EXISTS transfer_lot_links (
 ALTER TABLE parking_lots ADD COLUMN IF NOT EXISTS lot_type text;
 ALTER TABLE station_parking ADD COLUMN IF NOT EXISTS match_reason text NOT NULL DEFAULT 'walk';
 ALTER TABLE station_parking DROP COLUMN IF EXISTS via_transfer_list;
+
+-- 2단계 경로 엔진: 외부 API 응답 캐시 (PRD 호출량 줄이기). 키는 adapters/cache.py가 만든다.
+CREATE TABLE IF NOT EXISTS route_cache (
+    cache_key    text PRIMARY KEY,
+    provider     text NOT NULL,             -- kakao_drive | odsay_path | odsay_timetable | opinet
+    response     jsonb NOT NULL,
+    fetched_at   timestamptz NOT NULL DEFAULT now(),
+    expires_at   timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS route_cache_expires_idx ON route_cache (expires_at);

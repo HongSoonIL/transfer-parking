@@ -8,4 +8,5 @@
 - 비밀 값은 .env. 앱 코드에 API 키를 넣지 않는다.
 - 주차 상태는 문구 3단계로만 표시하고 확률·퍼센트는 쓰지 않는다. 모든 결과에 플랜 B를 붙인다.
 - 범위 밖의 기능을 만들기 전에 먼저 물어본다.
-- 서버 명령은 server/에서 ../.venv/Scripts/python으로 실행한다 (batch.load, batch.collect_live, batch.export_map, pytest). 원천 데이터와 실행 방법은 docs/data-sources.md.
+- 서버 명령은 server/에서 ../.venv/Scripts/python으로 실행한다 (batch.load, batch.collect_live, batch.export_map, cli.plan, pytest). 원천 데이터와 실행 방법은 docs/data-sources.md, 경로 엔진은 docs/route-engine.md.
+- ODsay 무료 호출 한도가 작다(하루 수십 건). 개발 중 같은 조건을 반복하면 route_cache를 쓰고, 새 장소를 여러 번 돌리지 않는다.

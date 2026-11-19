@@ -1,0 +1,223 @@
+{
+ "RESULT": {
+  "OIL": [
+   {
+    "DIFF": -0.11,
+    "PRICE": 1836.89,
+    "PRODCD": "B027",
+    "SIGUNCD": "0201",
+    "SIGUNNM": "경기 수원시"
+   },
+   {
+    "DIFF": 0.0,
+    "PRICE": 1858.94,
+    "PRODCD": "B027",
+    "SIGUNCD": "0202",
+    "SIGUNNM": "경기 성남시"
+   },
+   {
+    "DIFF": 0.0,
+    "PRICE": 1841.2,
+    "PRODCD": "B027",
+    "SIGUNCD": "0203",
+    "SIGUNNM": "경기 의정부시"
+   },
+   {
+    "DIFF": 0.0,
+    "PRICE": 1857.06,
+    "PRODCD": "B027",
+    "SIGUNCD": "0204",
+    "SIGUNNM": "경기 안양시"
+   },
+   {
+    "DIFF": 0.0,
+    "PRICE": 1847.88,
+    "PRODCD": "B027",
+    "SIGUNCD": "0205",
+    "SIGUNNM": "경기 부천시"
+   },
+   {
+    "DIFF": 0.0,
+    "PRICE": 1856.6,
+    "PRODCD": "B027",
+    "SIGUNCD": "0206",
+    "SIGUNNM": "경기 동두천시"
+   },
+   {
+    "DIFF": 0.0,
+    "PRICE": 1850.46,
+    "PRODCD": "B027",
+    "SIGUNCD": "0207",
+    "SIGUNNM": "경기 광명시"
+   },
+   {
+    "DIFF": -0.21,
+    "PRICE": 1868.97,
+    "PRODCD": "B027",
+    "SIGUNCD": "0208",
+    "SIGUNNM": "경기 이천시"
+   },
+   {
+    "DIFF": -0.46,
+    "PRICE": 1851.69,
+    "PRODCD": "B027",
+    "SIGUNCD": "0209",
+    "SIGUNNM": "경기 평택시"
+   },
+   {
+    "DIFF": 0.0,
+    "PRICE": 1863.78,
+    "PRODCD": "B027",
+    "SIGUNCD": "0210",
+    "SIGUNNM": "경기 구리시"
+   },
+   {
+    "DIFF": 0.0,
+    "PRICE": 1858.75,
+    "PRODCD": "B027",
+    "SIGUNCD": "0211",
+    "SIGUNNM": "경기 과천시"
+   },
+   {
+    "DIFF": 0.42,
+    "PRICE": 1853.88,
+    "PRODCD": "B027",
+    "SIGUNCD": "0212",
+    "SIGUNNM": "경기 안산시"
+   },
+   {
+    "DIFF": -1.21,
+    "PRICE": 1844.73,
+    "PRODCD": "B027",
+    "SIGUNCD": "0213",
+    "SIGUNNM": "경기 오산시"
+   },
+   {
+    "DIFF": -1.12,
+    "PRICE": 1863.76,
+    "PRODCD": "B027",
+    "SIGUNCD": "0214",
+    "SIGUNNM": "경기 의왕시"
+   },
+   {
+    "DIFF": 0.0,
+    "PRICE": 1834.88,
+    "PRODCD": "B027",
+    "SIGUNCD": "0215",
+    "SIGUNNM": "경기 군포시"
+   },
+   {
+    "DIFF": 0.0,
+    "PRICE": 1822.81,
+    "PRODCD": "B027",
+    "SIGUNCD": "0216",
+    "SIGUNNM": "경기 시흥시"
+   },
+   {
+    "DIFF": 0.0,
+    "PRICE": 1856.15,
+    "PRODCD": "B027",
+    "SIGUNCD": "0217",
+    "SIGUNNM": "경기 남양주시"
+   },
+   {
+    "DIFF": -1.0,
+    "PRICE": 1853.5,
+    "PRODCD": "B027",
+    "SIGUNCD": "0218",
+    "SIGUNNM": "경기 하남시"
+   },
+   {
+    "DIFF": -0.13,
+    "PRICE": 1825.54,
+    "PRODCD": "B027",
+    "SIGUNCD": "0219",
+    "SIGUNNM": "경기 고양시"
+   },
+   {
+    "DIFF": 0.0,
+    "PRICE": 1842.87,
+    "PRODCD": "B027",
+    "SIGUNCD": "0220",
+    "SIGUNNM": "경기 용인시"
+   },
+   {
+    "DIFF": -0.85,
+    "PRICE": 1851.69,
+    "PRODCD": "B027",
+    "SIGUNCD": "0221",
+    "SIGUNNM": "경기 양주시"
+   },
+   {
+    "DIFF": -0.39,
+    "PRICE": 1873.34,
+    "PRODCD": "B027",
+    "SIGUNCD": "0222",
+    "SIGUNNM": "경기 여주시"
+   },
+   {
+    "DIFF": -0.41,
+    "PRICE": 1853.03,
+    "PRODCD": "B027",
+    "SIGUNCD": "0224",
+    "SIGUNNM": "경기 화성시"
+   },
+   {
+    "DIFF": 0.06,
+    "PRICE": 1862.49,
+    "PRODCD": "B027",
+    "SIGUNCD": "0226",
+    "SIGUNNM": "경기 파주시"
+   },
+   {
+    "DIFF": 0.0,
+    "PRICE": 1851.04,
+    "PRODCD": "B027",
+    "SIGUNCD": "0228",
+    "SIGUNNM": "경기 광주시"
+   },
+   {
+    "DIFF": 0.0,
+    "PRICE": 1904.3,
+    "PRODCD": "B027",
+    "SIGUNCD": "0229",
+    "SIGUNNM": "경기 연천군"
+   },
+   {
+    "DIFF": -0.55,
+    "PRICE": 1853.43,
+    "PRODCD": "B027",
+    "SIGUNCD": "0230",
+    "SIGUNNM": "경기 포천시"
+   },
+   {
+    "DIFF": -1.22,
+    "PRICE": 1889.83,
+    "PRODCD": "B027",
+    "SIGUNCD": "0231",
+    "SIGUNNM": "경기 가평군"
+   },
+   {
+    "DIFF": 0.0,
+    "PRICE": 1857.45,
+    "PRODCD": "B027",
+    "SIGUNCD": "0232",
+    "SIGUNNM": "경기 양평군"
+   },
+   {
+    "DIFF": -1.37,
+    "PRICE": 1852.57,
+    "PRODCD": "B027",
+    "SIGUNCD": "0235",
+    "SIGUNNM": "경기 안성시"
+   },
+   {
+    "DIFF": -0.35,
+    "PRICE": 1828.91,
+    "PRODCD": "B027",
+    "SIGUNCD": "0236",
+    "SIGUNNM": "경기 김포시"
+   }
+  ]
+ }
+}

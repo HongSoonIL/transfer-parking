@@ -1,0 +1,109 @@
+from datetime import datetime
+
+from engine.candidates import ordered_lots, select_candidates
+from engine.models import (
+    Baseline, Cost, DriveLeg, FeeEstimate, FeeRule, Lot, Option, Point, StationGroup, TransitPath,
+)
+from engine.ranking import (
+    CHEAP, FAST, dominated_by_drive, pick_other_station, plan_b_drive_through, plan_b_next_station,
+    plan_b_same_station, rank,
+)
+
+M = 1 / 111_195  # 위도 1m
+ORIGIN = Point(37.90, 126.80)
+DEST = Point(37.56, 126.98)
+
+
+def lot(i, *, fee=None, walk=3.0, cap=100, lot_type="노외", point=None):
+    return Lot(f"national:{i}", f"주차장{i}", point or Point(37.70, 126.76), walk_m=walk * 70, walk_min=walk,
+               capacity=cap, lot_type=lot_type, fee=fee or FeeRule(daily_max_fee=9000))
+
+
+def group(key, name, p, lots, line="경의중앙선"):
+    return StationGroup(key, name, [line], p, lots)
+
+
+def test_select_candidates_filters_radius_and_direction():
+    near = group("a", "가까운역", Point(37.80, 126.82), [lot(1)])
+    behind = group("b", "반대편", Point(37.98, 126.78), [lot(2)])  # 도착지에서 출발지보다 멂
+    far = group("c", "먼역", Point(37.57, 126.97), [lot(3)])  # 반경 밖
+    no_lots = group("d", "주차장없음", Point(37.80, 126.83), [])
+    got = select_candidates(ORIGIN, DEST, [near, behind, far, no_lots], radius_m=30_000, limit=8)
+    assert [g.name for g in got] == ["가까운역"]
+
+
+def test_select_candidates_keeps_one_per_line_before_filling():
+    line_a = [group(f"a{i}", f"A{i}", Point(37.85 - i * 0.01, 126.83 + i * 0.01), [lot(i)]) for i in range(5)]
+    other = group("b", "GTX", Point(37.72, 126.73), [lot(9)], line="GTX-A")  # 점수는 나쁘지만 다른 노선
+    got = select_candidates(ORIGIN, DEST, line_a + [other], radius_m=30_000, limit=3)
+    assert "GTX" in [g.name for g in got] and len(got) == 3
+
+
+def test_ordered_lots_prefers_public_large_cheap_close():
+    attached = lot(1, fee=FeeRule(is_free=True), lot_type="부설")
+    small = lot(2, fee=FeeRule(is_free=True), cap=10)
+    unknown = lot(3, fee=FeeRule())
+    cheap_far = lot(4, fee=FeeRule(daily_max_fee=6000), walk=6)
+    cheap_near = lot(5, fee=FeeRule(daily_max_fee=6000), walk=2)
+    pricey = lot(6, fee=FeeRule(daily_max_fee=9000), walk=1)
+    g = group("s", "역", Point(37.7, 126.76), [attached, small, unknown, cheap_far, cheap_near, pricey])
+    order = ordered_lots(g, lambda l: l.fee.daily_max_fee if not l.fee.is_free else 0, min_capacity=30)
+    assert [l.lot_id[-1] for l in order] == ["5", "4", "6", "3", "2", "1"]
+
+
+def option(key, *, total_drive=20, transit=60, cost=10000, complete=True, walk=3, p=None):
+    g = group(key, key, p or Point(37.7, 126.76), [])
+    return Option(
+        station=g, lot=lot(key, walk=walk, point=p), drive=DriveLeg(20_000, total_drive, 0),
+        transit=TransitPath(transit, 1750, []), park_min=3, transit_min=transit,
+        cost=Cost(fuel=cost, toll=0, parking=FeeEstimate(0 if complete else None, "free"), transit=0),
+        depart_at=datetime(2026, 11, 20, 8), arrive_at=datetime(2026, 11, 20, 9),
+    )
+
+
+def test_rank_fast_and_cheap_orders():
+    a = option("A", total_drive=20, cost=15000)
+    b = option("B", total_drive=30, cost=8000)
+    c = option("C", total_drive=20, cost=12000)
+    assert [o.station.key for o in rank([a, b, c], FAST, None, 5)] == ["C", "A", "B"]
+    assert [o.station.key for o in rank([a, b, c], CHEAP, None, 5)] == ["B", "C", "A"]
+
+
+def test_cheap_order_puts_unknown_fee_last():
+    known = option("K", cost=20000)
+    unknown = option("U", cost=5000, complete=False)
+    assert [o.station.key for o in rank([unknown, known], CHEAP, None, 5)] == ["K", "U"]
+
+
+def test_dominated_by_drive_is_removed():
+    drive = Baseline("drive_through", 80, 30000, True)
+    slow_pricey = option("X", total_drive=40, transit=60, cost=35000)  # 106분, 35,000원
+    slow_cheap = option("Y", total_drive=40, transit=60, cost=9000)
+    assert dominated_by_drive(slow_pricey, drive)
+    assert not dominated_by_drive(slow_cheap, drive)
+    assert [o.station.key for o in rank([slow_pricey, slow_cheap], FAST, drive, 5)] == ["Y"]
+    # 자가용 비용을 모르면 빼지 않는다
+    assert not dominated_by_drive(slow_pricey, Baseline("drive_through", 80, 20000, False))
+
+
+def test_plan_b_same_station_extra_minutes():
+    o = option("A", walk=3)
+    alt = lot("alt", walk=6, point=Point(o.lot.point.lat + 600 * M, o.lot.point.lng))
+    b = plan_b_same_station(o, alt, None, detour_factor=1.4, m_per_min=300)
+    assert b.kind == "same_station" and b.extra_min == 3 + 3  # 운전 840m≈3분 + 도보 3분 더
+
+
+def test_pick_other_station_prefers_closest_switch_not_next_rank():
+    here = option("원당", p=Point(37.65, 126.84))
+    north = option("파주", p=Point(37.82, 126.79), transit=80)  # 순위상 다음이지만 반대 방향
+    near = option("삼송", p=Point(37.65, 126.90), transit=70)
+    assert pick_other_station(here, [here, north, near], detour_factor=1.4, m_per_min=500) is near
+    b = plan_b_next_station(here, near, move_min=8)
+    assert b.kind == "next_station" and b.extra_min == 8 + 3 + 3 + 70 - (3 + 60)
+    assert pick_other_station(here, [here], detour_factor=1.4, m_per_min=500) is None
+
+
+def test_plan_b_drive_through_never_negative():
+    o = option("A", transit=90)
+    b = plan_b_drive_through(o, move_min=50, dest_walk_min=4, park_min=3)
+    assert b.kind == "drive_through" and b.extra_min == 0

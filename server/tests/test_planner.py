@@ -1,0 +1,175 @@
+"""플래너 통합 테스트: DB·외부 API 대신 가짜 Repo와 저장된 응답(fixtures)을 쓰는 Gateway."""
+
+import json
+import re
+from datetime import datetime
+
+import pytest
+
+from adapters import odsay
+from adapters.http import ExternalApiError
+from cli.plan import render
+from config import FIXTURES_DIR
+from engine.geo import haversine_m
+from engine.models import DriveLeg, FeeRule, Hours, Lot, Point, StationGroup, TransitPath, TransitStep
+from service.planner import Planner, PlanRequest
+
+ORIGIN = Point(37.9147, 126.8410)  # 파주 파평면
+DEST = Point(37.560989, 126.986325)  # 명동역
+WOLLONG = Point(37.7963, 126.7920)
+FAKE = Point(37.75, 126.80)
+PAID = FeeRule(is_free=False, basic_minutes=30, basic_fee=500, extra_unit_minutes=10, extra_unit_fee=200,
+               daily_max_fee=8000)
+HOURS_22 = Hours("09:00", "22:00", "09:00", "22:00", "09:00", "22:00")
+
+
+def _load(rel):
+    return json.loads((FIXTURES_DIR / rel).read_text(encoding="utf-8"))
+
+
+def lot(i, p, *, walk, fee=PAID, hours=HOURS_22, cap=191, name=None):
+    return Lot(f"national:{i}", name or f"주차장{i}", p, walk_m=walk * 70, walk_min=walk, capacity=cap,
+               lot_type="노외", fee=fee, hours=hours, reference_date="2026-10-15")
+
+
+class FakeRepo:
+    def __init__(self, groups):
+        self.groups = groups
+
+    def station_groups(self, origin, radius_m):
+        return self.groups
+
+    def dest_lots(self, dest, radius_m):
+        return [lot("dest", Point(dest.lat + 0.002, dest.lng), walk=4,
+                    fee=FeeRule(is_free=False, basic_minutes=5, basic_fee=500, extra_unit_minutes=5,
+                                extra_unit_fee=500, daily_max_fee=None),
+                    hours=Hours(is_24h=True), cap=300, name="남산동 공영주차장")]
+
+    def nearest_address(self, p):
+        return "경기도 파주시 파평면 율곡리 1"
+
+
+class FixtureGateway:
+    """운전은 직선거리로 만든 가짜 값, 대중교통·시각표는 저장된 ODsay 응답."""
+
+    def __init__(self):
+        self.outbound = odsay.parse_paths(_load("odsay/path_wollong_to_myeongdong.json"))
+        self.back = odsay.parse_paths(_load("odsay/path_myeongdong_to_wollong_subway.json"))
+        self.origin_paths = odsay.parse_paths(_load("odsay/path_origin_to_myeongdong.json"))
+        self.tables = {}
+        for p in (FIXTURES_DIR / "odsay").glob("timetable_*.json"):
+            _, sid, way = p.stem.split("_")
+            self.tables[(int(sid), int(way))] = odsay.parse_timetable(_load(f"odsay/{p.name}"), int(way))
+        self.drive_calls = []
+
+    def drive(self, origin, dest, depart_at):
+        self.drive_calls.append((origin, dest, depart_at))
+        d = haversine_m(origin.lat, origin.lng, dest.lat, dest.lng) * 1.3
+        return DriveLeg(d, round(d / 700), 2900 if d > 40_000 else 0)
+
+    def transit(self, start, end, *, subway_only=False):
+        if start == ORIGIN:
+            return self.origin_paths
+        if start == WOLLONG:
+            return self.outbound
+        if end == WOLLONG and subway_only:
+            return self.back
+        if start == FAKE:  # 버스만 있는 가상의 역
+            return [TransitPath(70, 1500, [TransitStep("walk", 2), TransitStep(
+                "bus", 65, name="버스 9709", start="가짜역", end="명동", interval_min=12),
+                TransitStep("walk", 3)])]
+        raise odsay.NoRouteError("경로 없음")
+
+    def timetable(self, station_id, way_code):
+        if (station_id, way_code) not in self.tables:
+            raise ExternalApiError("fixture 없음")
+        return self.tables[(station_id, way_code)]
+
+    def fuel_price(self, address, fuel):
+        return 1862.0, "경기 파주시"
+
+
+@pytest.fixture
+def result():
+    wollong = StationGroup("seoul:1269", "월롱", ["경의중앙선"], WOLLONG, [
+        lot(1, Point(WOLLONG.lat + 0.002, WOLLONG.lng), walk=4, name="월롱역 환승"),
+        lot(2, Point(WOLLONG.lat - 0.003, WOLLONG.lng), walk=7, name="월롱 제2",
+            fee=FeeRule(is_free=False, basic_minutes=30, basic_fee=600, extra_unit_minutes=10,
+                        extra_unit_fee=250, daily_max_fee=9000)),
+    ])
+    fake = StationGroup("seoul:9999", "가짜", ["버스만"], FAKE, [lot(3, FAKE, walk=2, name="가짜역 공영")])
+    behind = StationGroup("seoul:0001", "반대편", ["경의중앙선"], Point(37.98, 126.78), [lot(4, Point(37.98, 126.78), walk=1)])
+    req = PlanRequest(origin=ORIGIN, dest=DEST, origin_label="파평면", dest_label="명동역",
+                      depart_at=datetime(2026, 11, 20, 8, 0), return_at=datetime(2026, 11, 20, 18, 0))
+    gw = FixtureGateway()
+    planner = Planner(FakeRepo([wollong, fake, behind]), gw, now=datetime(2026, 11, 19, 12, 0))
+    return planner.plan(req), gw
+
+
+def test_candidates_exclude_wrong_direction(result):
+    r, _ = result
+    assert {o.station.name for o in r.evaluated} == {"월롱", "가짜"}
+
+
+def test_every_option_has_plan_b_and_deadline(result):
+    r, _ = result
+    assert r.options
+    for o in r.options:
+        assert o.plan_b is not None
+        assert o.deadline is not None
+
+
+def test_wollong_option(result):
+    r, _ = result
+    o = next(o for o in r.options if o.station.name == "월롱")
+    assert o.lot.name == "월롱역 환승"  # 1일 8,000원이 9,000원보다 먼저
+    assert o.cost.parking.amount == 8000 and o.cost.parking.basis == "computed"
+    assert o.cost.transit == 2 * o.transit.fare
+    assert o.first_wait_min >= 0
+    assert o.total_min == pytest.approx(o.drive.duration_min + 3 + 4 + o.transit_min)
+    # 귀가 마감: 주차장 22:00 종료가 막차(23:21)보다 먼저
+    assert o.deadline.limited_by == "lot_close"
+    assert o.deadline.last_train == datetime(2026, 11, 20, 23, 21)
+    assert o.deadline.leave_by < datetime(2026, 11, 20, 22, 0)
+    # 플랜 B ① 같은 역 다른 주차장, 마감도 따로 계산
+    assert o.plan_b.kind == "same_station" and o.plan_b.lot.name == "월롱 제2"
+    assert o.plan_b.deadline.leave_by is not None
+
+
+def test_bus_only_station_gets_other_station_plan_b(result):
+    r, gw = result
+    o = next(o for o in r.options if o.station.name == "가짜")
+    assert o.plan_b.kind == "next_station" and o.plan_b.station.name == "월롱"
+    assert o.deadline.leave_by is None and o.deadline.notes  # 지하철 귀가 경로 없음
+    assert o.transit.first_ride.kind == "bus"
+    assert o.transit_min == 70 + 12 * 0.5  # 버스는 시각표가 없어 배차 간격 절반을 대기로
+
+
+def test_future_departure_is_passed_to_drive(result):
+    _, gw = result
+    assert all(at is not None for _, _, at in gw.drive_calls)
+
+
+def test_baselines(result):
+    r, _ = result
+    assert r.drive_baseline.kind == "drive_through" and r.drive_baseline.cost_complete
+    assert "남산동" in r.drive_baseline.detail
+    fastest = min(FixtureGateway().origin_paths, key=lambda p: p.total_min)
+    assert r.transit_baseline.total_min >= fastest.total_min  # 대기 시간을 더하므로
+    assert r.transit_baseline.cost > 0 and r.transit_baseline.cost % 2 == 0  # 왕복
+
+
+def test_render_has_plan_b_for_every_card_and_no_probability(result):
+    r, _ = result
+    text = render(r)
+    assert text.count("플랜 B:") == len(r.options)
+    assert text.count("귀가:") == len(r.options)
+    assert not re.search(r"확률|퍼센트|\d+\s*%", text)
+
+
+def test_now_departure_uses_realtime_drive():
+    gw = FixtureGateway()
+    wollong = StationGroup("seoul:1269", "월롱", ["경의중앙선"], WOLLONG, [lot(1, WOLLONG, walk=4)])
+    req = PlanRequest(origin=ORIGIN, dest=DEST)
+    Planner(FakeRepo([wollong]), gw, now=datetime(2026, 11, 20, 8, 0)).plan(req)
+    assert all(at is None for _, _, at in gw.drive_calls)

@@ -1,0 +1,62 @@
+# 1단계 데이터 소스와 실행 방법
+
+PRD "개발 로드맵 1. 데이터 기반"의 작업 메모. 원천 파일은 `data/raw/`에 두고 커밋하지 않는다.
+
+## 원천별 상태
+
+| 데이터 | 받는 방법 | 넣을 곳 | 비고 |
+|---|---|---|---|
+| 역 위치 — 서울 역사마스터 `subwayStationMaster` (기본) | API 자동 (`SEOUL_OPEN_API_KEY`) | `data/raw/cache/`에 캐시 | 수도권 784역. 부산·대구·대전·광주 역은 없음 (MVP 범위는 수도권이라 충분) |
+| 역 위치 — 전국도시철도역사정보표준데이터 (선택) | [data.go.kr/data/15013205](https://www.data.go.kr/data/15013205/standard.do) 파일 | `data/raw/stations/` | 2026-11 현재 다운로드 안 됨. 파일을 넣으면 API 대신 이것을 쓴다 |
+| 주차장 — 전국주차장정보표준데이터 | API (`DATA_GO_KR_SERVICE_KEY`) **또는** 파일 | API면 자동, 파일이면 `data/raw/parking/` | API는 포털에서 **활용신청 승인**이 필요. 승인 전 키는 `SERVICE_KEY_IS_NOT_REGISTERED_ERROR` |
+| 환승주차장 — 국가철도공단 노선별 CSV | data.go.kr에서 "국가철도공단 환승주차장" 검색 → 노선별 CSV 다운로드 (예: [서울교통공사](https://www.data.go.kr/data/15086929/fileData.do), [수도권1호선](https://www.data.go.kr/data/15086926/fileData.do)) | `data/raw/transfer/` | 좌표 없음. 역 이름 + 주차장 이름으로 주차장과 잇는다. 파일 수 제한 없음 |
+| 서울 공영주차장 안내 — `GetParkInfo` | API 자동 (`SEOUL_OPEN_API_KEY`) | `data/raw/cache/`에 캐시 | 좌표는 899곳 중 122곳에만 있음. 실시간 주차장 코드 연결용 |
+| 서울 실시간 — `GetParkingInfo` | API 자동 | DB `parking_live` | 122곳, 좌표 없음 → `PKLT_CD`로 위 데이터와 연결 |
+
+data.go.kr 파일 다운로드는 캡차 인증이 있어서 자동으로 받지 않는다. 직접 받아 폴더에 넣는다.
+
+1단계에서 아직 하지 않은 적재: 시간대별 승하차 인원(4단계 주차 문구에 필요), 유가(2단계 비용 계산에 필요). 쓰는 단계에서 붙인다.
+
+## 처음 한 번
+
+```powershell
+# 저장소 루트에서
+python -m venv .venv
+.venv\Scripts\python -m pip install -r server\requirements-dev.txt
+```
+
+PostgreSQL 17 + PostGIS 3.7이 필요하다. DB 이름은 `transfer_parking`, 접속 정보는 `.env`의 `DATABASE_URL`.
+
+## 실행 (server 폴더에서)
+
+```powershell
+cd server
+..\.venv\Scripts\python -m batch.load              # 역·주차장·환승주차장 적재 + 매칭 (스키마 자동 생성)
+..\.venv\Scripts\python -m batch.load --refresh    # 외부 API를 다시 받기 (월 1회)
+..\.venv\Scripts\python -m batch.collect_live --loop   # 서울 실시간 5분 수집 (켜 두기)
+..\.venv\Scripts\python -m batch.export_map        # data/out/match_map.html 생성 → 브라우저로 열기
+..\.venv\Scripts\python -m pytest                  # 테스트 (외부 API 호출 없음)
+```
+
+## 매칭 규칙 (초기값, `server/config.py`)
+
+- 역 중심에서 직선거리 × 1.3 = 추정 도보거리. 500m 이하면 매칭.
+- 환승주차장 목록에 그 역 이름으로 올라 있는 주차장은 직선 1.5km까지 매칭 (`match_reason = transfer_list`).
+- 이름에 "역이름+역"이 들어간 주차장(예: 일산역의 "일산역")도 직선 1.5km까지 매칭 (`station_name`). 앞에 한글이 붙거나(신방화역) "역사거리"처럼 이어지면 제외.
+- 이름에 "환승"이 들어간 주차장은 목록에 없어도 환승주차장으로 표시. 국가철도공단 목록에 경의중앙선·일산선 일부가 없어서다.
+- 부설주차장(주차장유형 = 부설)은 매칭은 하되 따로 표시한다. 건물 이용자 전용일 수 있다.
+- 규칙으로 못 잡는 예외는 `data/manual/match_overrides.csv`에 적는다 (`include`/`exclude`, 역은 이름+노선, 주차장은 `lot_id`). 적재 때 적용하고, 적용 못 한 줄은 출력에 표시한다. 이 파일은 커밋한다.
+- 서울 실시간 코드는 150m 안 + 이름이 비슷한 전국 주차장에 붙인다. 짝이 없으면 서울 데이터로 따로 넣는다.
+- 역 좌표는 역사 중심이라 출입구 기준 도보와 다를 수 있다. 지도 검증 후 계수를 조정한다.
+
+## 지도 검증 (1단계 완료 기준)
+
+`match_map.html`에서 역 이름을 검색해 확인한다. 우선 볼 역: 운정중앙, 운정, 야당, 대화, 주엽, 일산, 탄현, 금릉.
+
+- 초록 선/점: 도보 거리로 매칭된 주차장
+- 주황: 환승주차장 목록으로 매칭
+- 보라: 역 이름으로 매칭 (도보 기준 밖)
+- 청록: 수동 보정으로 추가
+- 속이 빈 점 + 점선: 부설주차장
+- 회색: 역 1km 안인데 매칭되지 않은 주차장 → 빠진 게 있으면 기준을 조정
+- 왼쪽 "좌표를 못 찾은 환승주차장" 목록 → 이름 정규화나 수동 보정이 필요한 곳

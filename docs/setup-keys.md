@@ -47,6 +47,13 @@
 1. 오피넷 → 유가 API 메뉴 → 무료 API 키 신청.
 2. 발급 키 → `OPINET_API_KEY`.
 
+## 6. 네이버 클라우드 플랫폼 Maps — ncloud.com (3단계 앱 지도)
+
+1. 콘솔 → AI·NAVER API(또는 Maps) → Application 등록 → **Dynamic Map** 선택.
+2. 서비스 환경에 Android 패키지 이름 `kr.transferparking.transfer_parking`, iOS Bundle ID `kr.transferparking.transferParking`를 등록한다.
+3. 발급된 **Client ID**를 앱 빌드 때 `--dart-define=NAVER_MAP_CLIENT_ID=...`로 넣는다 (`app/README.md`). 이 값은 패키지 이름으로 제한되는 지도 SDK 식별자라 `.env`가 아니라 앱 빌드 인자로 넣고, 저장소에는 커밋하지 않는다.
+4. 키가 없어도 앱은 돌아가고, 경로 상세의 지도 자리에 안내 문구만 나온다.
+
 ## 완료 확인
 
 - [ ] `.env`에 다섯 개 키가 채워져 있다.

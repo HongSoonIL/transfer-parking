@@ -37,7 +37,7 @@ DB(1단계 적재)가 필요하고, 외부 API 응답은 DB `route_cache` 테이
 | `adapters/cache.py` | `route_cache` 테이블 캐시 (좌표는 약 200m 격자) |
 | `service/planner.py` | 위 엔진을 순서대로 부르는 조립 (3단계 `POST /plans`도 이것을 쓴다) |
 | `service/repo.py` · `gateway.py` | DB 조회, 외부 데이터 인터페이스 (테스트에서는 가짜로 바꿈) |
-| `cli/plan.py` | 검증 CLI |
+| `cli/plan.py` | 검증 CLI (화면 문구는 `service/present.py`, HTTP API와 공용) |
 
 ## 계산에서 정한 것 (PRD와 함께 볼 것)
 

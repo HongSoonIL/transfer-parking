@@ -1,0 +1,364 @@
+{
+ "origin": {
+  "label": "파평면",
+  "lat": 37.9147,
+  "lng": 126.841
+ },
+ "dest": {
+  "label": "명동역",
+  "lat": 37.560989,
+  "lng": 126.986325
+ },
+ "depart_at": "2026-11-20T08:00",
+ "depart_now": false,
+ "return_at": "2026-11-20T18:00",
+ "day_type": "weekday",
+ "day_label": "평일",
+ "order": "fast",
+ "order_label": "빠른 순",
+ "fuel": {
+  "kind": "gasoline",
+  "label": "휘발유",
+  "km_per_l": 12.0,
+  "price": 1862,
+  "region": "경기 파주시"
+ },
+ "baselines": [
+  {
+   "kind": "drive_through",
+   "label": "자가용으로 끝까지",
+   "ok": true,
+   "total_min": 83,
+   "cost": 75399,
+   "cost_complete": true,
+   "detail": "도착지 주차 남산동 공영주차장 (도보 4분)"
+  },
+  {
+   "kind": "transit_only",
+   "label": "대중교통만",
+   "ok": true,
+   "total_min": 162,
+   "cost": 5100,
+   "cost_complete": true,
+   "detail": "버스 92 → 경의중앙선 → 수도권 2호선"
+  }
+ ],
+ "options": [
+  {
+   "rank": 1,
+   "station": {
+    "key": "seoul:1269",
+    "name": "월롱",
+    "lines": [
+     "경의중앙선"
+    ],
+    "lat": 37.7963,
+    "lng": 126.792
+   },
+   "total_min": 109,
+   "depart_at": "2026-11-20T08:00",
+   "arrive_at": "2026-11-20T09:49",
+   "cost": {
+    "total": 18003,
+    "complete": true,
+    "fuel": 5503,
+    "toll": 0,
+    "parking": 8000,
+    "parking_basis": "computed",
+    "parking_basis_label": "체류 시간 기준",
+    "parking_note": "",
+    "transit": 4500
+   },
+   "route_label": "운전 → 주차·도보 → 대중교통",
+   "timeline": [
+    {
+     "kind": "drive",
+     "title": "운전",
+     "minutes": 25,
+     "detail": "출발지 → 월롱역 환승 · 17.7km"
+    },
+    {
+     "kind": "park_walk",
+     "title": "주차·도보",
+     "minutes": 7,
+     "detail": "월롱역 환승 → 월롱역 · 도보 280m"
+    },
+    {
+     "kind": "transit",
+     "title": "대중교통",
+     "minutes": 77,
+     "detail": "월롱역 → 명동역 · 경의중앙선 → 버스 463"
+    }
+   ],
+   "drive": {
+    "distance_m": 17731,
+    "minutes": 25,
+    "toll": 0
+   },
+   "transit": {
+    "minutes": 77,
+    "first_wait_min": 0,
+    "fare": 2250,
+    "label": "경의중앙선 → 버스 463",
+    "steps": [
+     {
+      "kind": "walk",
+      "kind_label": "도보",
+      "minutes": 1,
+      "name": "",
+      "start": "",
+      "end": ""
+     },
+     {
+      "kind": "subway",
+      "kind_label": "지하철",
+      "minutes": 56,
+      "name": "경의중앙선",
+      "start": "월롱",
+      "end": "서울역"
+     },
+     {
+      "kind": "walk",
+      "kind_label": "도보",
+      "minutes": 3,
+      "name": "",
+      "start": "",
+      "end": ""
+     },
+     {
+      "kind": "bus",
+      "kind_label": "버스",
+      "minutes": 11,
+      "name": "버스 463",
+      "start": "서울역서부",
+      "end": "명동역4번출구"
+     },
+     {
+      "kind": "walk",
+      "kind_label": "도보",
+      "minutes": 2,
+      "name": "",
+      "start": "",
+      "end": ""
+     }
+    ]
+   },
+   "lot": {
+    "lot_id": "national:1",
+    "name": "월롱역 환승",
+    "lat": 37.798300000000005,
+    "lng": 126.792,
+    "capacity": 191,
+    "lot_type": "노외",
+    "is_transfer_lot": false,
+    "walk_m": 280,
+    "walk_min": 4,
+    "fee_text": "기본 30분 500원, 추가 10분당 200원, 1일 8,000원",
+    "hours_text": "평일 09:00–22:00",
+    "is_24h": false,
+    "reference_date": "2026-10-15"
+   },
+   "plan_b": {
+    "kind": "same_station",
+    "kind_label": "같은 역 다른 주차장",
+    "label": "같은 역 다른 주차장 · 월롱 제2",
+    "extra_min": 6,
+    "lot": {
+     "lot_id": "national:2",
+     "name": "월롱 제2",
+     "lat": 37.7933,
+     "lng": 126.792,
+     "capacity": 191,
+     "lot_type": "노외",
+     "is_transfer_lot": false,
+     "walk_m": 490,
+     "walk_min": 7,
+     "fee_text": "기본 30분 500원, 추가 10분당 200원, 1일 8,000원",
+     "hours_text": "평일 09:00–22:00",
+     "is_24h": false,
+     "reference_date": "2026-10-15"
+    },
+    "station": {
+     "key": "seoul:1269",
+     "name": "월롱",
+     "lines": [
+      "경의중앙선"
+     ],
+     "lat": 37.7963,
+     "lng": 126.792
+    },
+    "deadline": {
+     "leave_by": "2026-11-20T20:10",
+     "last_train": "2026-11-20T23:21",
+     "lot_close": "2026-11-20T22:00",
+     "limited_by": "lot_close",
+     "basis": "주차장 운영 종료 22:00 기준 · 막차로는 23:21까지",
+     "text": "20:10까지 도착지에서 출발하세요 (주차장 운영 종료 22:00 기준 · 막차로는 23:21까지)",
+     "notes": []
+    }
+   },
+   "deadline": {
+    "leave_by": "2026-11-20T20:15",
+    "last_train": "2026-11-20T23:21",
+    "lot_close": "2026-11-20T22:00",
+    "limited_by": "lot_close",
+    "basis": "주차장 운영 종료 22:00 기준 · 막차로는 23:21까지",
+    "text": "20:15까지 도착지에서 출발하세요 (주차장 운영 종료 22:00 기준 · 막차로는 23:21까지)",
+    "notes": []
+   },
+   "warnings": []
+  },
+  {
+   "rank": 2,
+   "station": {
+    "key": "seoul:9999",
+    "name": "가짜",
+    "lines": [
+     "버스만"
+    ],
+    "lat": 37.75,
+    "lng": 126.8
+   },
+   "total_min": 116,
+   "depart_at": "2026-11-20T08:00",
+   "arrive_at": "2026-11-20T09:56",
+   "cost": {
+    "total": 18530,
+    "complete": true,
+    "fuel": 7530,
+    "toll": 0,
+    "parking": 8000,
+    "parking_basis": "computed",
+    "parking_basis_label": "체류 시간 기준",
+    "parking_note": "",
+    "transit": 3000
+   },
+   "route_label": "운전 → 주차·도보 → 버스",
+   "timeline": [
+    {
+     "kind": "drive",
+     "title": "운전",
+     "minutes": 35,
+     "detail": "출발지 → 가짜역 공영 · 24.3km"
+    },
+    {
+     "kind": "park_walk",
+     "title": "주차·도보",
+     "minutes": 5,
+     "detail": "가짜역 공영 → 가짜역 · 도보 140m"
+    },
+    {
+     "kind": "transit",
+     "title": "버스",
+     "minutes": 76,
+     "detail": "가짜역 → 명동역 · 버스 9709 · 첫 열차 대기 6분 포함"
+    }
+   ],
+   "drive": {
+    "distance_m": 24264,
+    "minutes": 35,
+    "toll": 0
+   },
+   "transit": {
+    "minutes": 76,
+    "first_wait_min": 6,
+    "fare": 1500,
+    "label": "버스 9709",
+    "steps": [
+     {
+      "kind": "walk",
+      "kind_label": "도보",
+      "minutes": 2,
+      "name": "",
+      "start": "",
+      "end": ""
+     },
+     {
+      "kind": "bus",
+      "kind_label": "버스",
+      "minutes": 65,
+      "name": "버스 9709",
+      "start": "가짜역",
+      "end": "명동"
+     },
+     {
+      "kind": "walk",
+      "kind_label": "도보",
+      "minutes": 3,
+      "name": "",
+      "start": "",
+      "end": ""
+     }
+    ]
+   },
+   "lot": {
+    "lot_id": "national:3",
+    "name": "가짜역 공영",
+    "lat": 37.75,
+    "lng": 126.8,
+    "capacity": 191,
+    "lot_type": "노외",
+    "is_transfer_lot": false,
+    "walk_m": 140,
+    "walk_min": 2,
+    "fee_text": "기본 30분 500원, 추가 10분당 200원, 1일 8,000원",
+    "hours_text": "평일 09:00–22:00",
+    "is_24h": false,
+    "reference_date": "2026-10-15"
+   },
+   "plan_b": {
+    "kind": "next_station",
+    "kind_label": "다른 후보 역",
+    "label": "다른 후보 역 · 월롱역 월롱역 환승",
+    "extra_min": 16,
+    "lot": {
+     "lot_id": "national:1",
+     "name": "월롱역 환승",
+     "lat": 37.798300000000005,
+     "lng": 126.792,
+     "capacity": 191,
+     "lot_type": "노외",
+     "is_transfer_lot": false,
+     "walk_m": 280,
+     "walk_min": 4,
+     "fee_text": "기본 30분 500원, 추가 10분당 200원, 1일 8,000원",
+     "hours_text": "평일 09:00–22:00",
+     "is_24h": false,
+     "reference_date": "2026-10-15"
+    },
+    "station": {
+     "key": "seoul:1269",
+     "name": "월롱",
+     "lines": [
+      "경의중앙선"
+     ],
+     "lat": 37.7963,
+     "lng": 126.792
+    },
+    "deadline": {
+     "leave_by": "2026-11-20T20:15",
+     "last_train": "2026-11-20T23:21",
+     "lot_close": "2026-11-20T22:00",
+     "limited_by": "lot_close",
+     "basis": "주차장 운영 종료 22:00 기준 · 막차로는 23:21까지",
+     "text": "20:15까지 도착지에서 출발하세요 (주차장 운영 종료 22:00 기준 · 막차로는 23:21까지)",
+     "notes": []
+    }
+   },
+   "deadline": {
+    "leave_by": null,
+    "last_train": null,
+    "lot_close": "2026-11-20T22:00",
+    "limited_by": "none",
+    "basis": null,
+    "text": "귀가 마감을 계산하지 못했어요 (도착지에서 역까지 지하철 경로를 찾지 못했어요)",
+    "notes": [
+     "도착지에서 역까지 지하철 경로를 찾지 못했어요"
+    ]
+   },
+   "warnings": []
+  }
+ ],
+ "dominated": [],
+ "skipped": []
+}

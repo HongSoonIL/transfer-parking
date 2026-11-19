@@ -1,0 +1,125 @@
+{
+ "RESULT": {
+  "OIL": [
+   {
+    "SIDOCD": "00",
+    "SIDONM": "전국",
+    "PRODCD": "B027",
+    "PRICE": 1854.4,
+    "DIFF": 1854.4
+   },
+   {
+    "SIDOCD": "01",
+    "SIDONM": "서울",
+    "PRODCD": "B027",
+    "PRICE": 1899.02,
+    "DIFF": -0.39
+   },
+   {
+    "SIDOCD": "02",
+    "SIDONM": "경기",
+    "PRODCD": "B027",
+    "PRICE": 1850.74,
+    "DIFF": -0.28
+   },
+   {
+    "SIDOCD": "03",
+    "SIDONM": "강원",
+    "PRODCD": "B027",
+    "PRICE": 1866.71,
+    "DIFF": -0.06
+   },
+   {
+    "SIDOCD": "04",
+    "SIDONM": "충북",
+    "PRODCD": "B027",
+    "PRICE": 1862.41,
+    "DIFF": -0.1
+   },
+   {
+    "SIDOCD": "05",
+    "SIDONM": "충남",
+    "PRODCD": "B027",
+    "PRICE": 1861.69,
+    "DIFF": -0.3
+   },
+   {
+    "SIDOCD": "06",
+    "SIDONM": "전북",
+    "PRODCD": "B027",
+    "PRICE": 1855.67,
+    "DIFF": 0.32
+   },
+   {
+    "SIDOCD": "08",
+    "SIDONM": "경북",
+    "PRODCD": "B027",
+    "PRICE": 1848.13,
+    "DIFF": -0.09
+   },
+   {
+    "SIDOCD": "09",
+    "SIDONM": "경남",
+    "PRODCD": "B027",
+    "PRICE": 1847.62,
+    "DIFF": -0.06
+   },
+   {
+    "SIDOCD": "10",
+    "SIDONM": "부산",
+    "PRODCD": "B027",
+    "PRICE": 1836.63,
+    "DIFF": -0.21
+   },
+   {
+    "SIDOCD": "11",
+    "SIDONM": "제주",
+    "PRODCD": "B027",
+    "PRICE": 1886.46,
+    "DIFF": -0.06
+   },
+   {
+    "SIDOCD": "14",
+    "SIDONM": "대구",
+    "PRODCD": "B027",
+    "PRICE": 1826.66,
+    "DIFF": -0.36
+   },
+   {
+    "SIDOCD": "15",
+    "SIDONM": "인천",
+    "PRODCD": "B027",
+    "PRICE": 1844.18,
+    "DIFF": -0.28
+   },
+   {
+    "SIDOCD": "17",
+    "SIDONM": "대전",
+    "PRODCD": "B027",
+    "PRICE": 1835.36,
+    "DIFF": -1.39
+   },
+   {
+    "SIDOCD": "18",
+    "SIDONM": "울산",
+    "PRODCD": "B027",
+    "PRICE": 1832.33,
+    "DIFF": -0.08
+   },
+   {
+    "SIDOCD": "19",
+    "SIDONM": "세종",
+    "PRODCD": "B027",
+    "PRICE": 1851.15,
+    "DIFF": -1.47
+   },
+   {
+    "SIDOCD": "20",
+    "SIDONM": "전남광주",
+    "PRODCD": "B027",
+    "PRICE": 1858.51,
+    "DIFF": -0.57
+   }
+  ]
+ }
+}

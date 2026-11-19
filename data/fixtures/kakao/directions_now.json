@@ -1,0 +1,41 @@
+{
+ "trans_id": "01a1f1c46d097bae97589481c1d1ad70",
+ "routes": [
+  {
+   "result_code": 0,
+   "result_msg": "길찾기 성공",
+   "summary": {
+    "origin": {
+     "name": "",
+     "x": 126.84099722857182,
+     "y": 37.91469575765768
+    },
+    "destination": {
+     "name": "",
+     "x": 126.76149107241504,
+     "y": 37.71759677205926
+    },
+    "waypoints": [],
+    "priority": "RECOMMEND",
+    "bound": {
+     "min_x": 126.76131238661961,
+     "min_y": 37.716747952901734,
+     "max_x": 126.84209965434862,
+     "max_y": 37.9205449535158
+    },
+    "fare": {
+     "taxi": 29800,
+     "toll": 1800
+    },
+    "distance": 33940,
+    "duration": 2200
+   },
+   "sections": [
+    {
+     "distance": 33940,
+     "duration": 2192
+    }
+   ]
+  }
+ ]
+}

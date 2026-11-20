@@ -1,4 +1,5 @@
 {
+ "plan_id": "sample-plan",
  "origin": {
   "label": "파평면",
   "lat": 37.9147,
@@ -37,10 +38,10 @@
    "kind": "transit_only",
    "label": "대중교통만",
    "ok": true,
-   "total_min": 162,
-   "cost": 5100,
+   "total_min": 108,
+   "cost": 7600,
    "cost_complete": true,
-   "detail": "버스 92 → 경의중앙선 → 수도권 2호선"
+   "detail": "버스 90 → 경의중앙선 → GTX-A → 4호선"
   }
  ],
  "options": [
@@ -55,11 +56,11 @@
     "lat": 37.7963,
     "lng": 126.792
    },
-   "total_min": 109,
+   "total_min": 96,
    "depart_at": "2026-11-20T08:00",
-   "arrive_at": "2026-11-20T09:49",
+   "arrive_at": "2026-11-20T09:36",
    "cost": {
-    "total": 18003,
+    "total": 21303,
     "complete": true,
     "fuel": 5503,
     "toll": 0,
@@ -67,7 +68,7 @@
     "parking_basis": "computed",
     "parking_basis_label": "체류 시간 기준",
     "parking_note": "",
-    "transit": 4500
+    "transit": 7800
    },
    "route_label": "운전 → 주차·도보 → 대중교통",
    "timeline": [
@@ -86,8 +87,8 @@
     {
      "kind": "transit",
      "title": "대중교통",
-     "minutes": 77,
-     "detail": "월롱역 → 명동역 · 경의중앙선 → 버스 463"
+     "minutes": 64,
+     "detail": "월롱역 → 명동역 · 경의중앙선 → GTX-A → 버스 900"
     }
    ],
    "drive": {
@@ -96,11 +97,43 @@
     "toll": 0
    },
    "transit": {
-    "minutes": 77,
+    "minutes": 64,
     "first_wait_min": 0,
-    "fare": 2250,
-    "label": "경의중앙선 → 버스 463",
+    "fare": 3900,
+    "label": "경의중앙선 → GTX-A → 버스 900",
     "steps": [
+     {
+      "kind": "walk",
+      "kind_label": "도보",
+      "minutes": 13,
+      "name": "",
+      "start": "",
+      "end": ""
+     },
+     {
+      "kind": "subway",
+      "kind_label": "지하철",
+      "minutes": 27,
+      "name": "경의중앙선",
+      "start": "월롱",
+      "end": "대곡"
+     },
+     {
+      "kind": "walk",
+      "kind_label": "도보",
+      "minutes": 4,
+      "name": "",
+      "start": "",
+      "end": ""
+     },
+     {
+      "kind": "subway",
+      "kind_label": "지하철",
+      "minutes": 12,
+      "name": "GTX-A",
+      "start": "대곡",
+      "end": "서울역"
+     },
      {
       "kind": "walk",
       "kind_label": "도보",
@@ -110,28 +143,12 @@
       "end": ""
      },
      {
-      "kind": "subway",
-      "kind_label": "지하철",
-      "minutes": 56,
-      "name": "경의중앙선",
-      "start": "월롱",
-      "end": "서울역"
-     },
-     {
-      "kind": "walk",
-      "kind_label": "도보",
-      "minutes": 3,
-      "name": "",
-      "start": "",
-      "end": ""
-     },
-     {
       "kind": "bus",
       "kind_label": "버스",
-      "minutes": 11,
-      "name": "버스 463",
-      "start": "서울역서부",
-      "end": "명동역4번출구"
+      "minutes": 8,
+      "name": "버스 900",
+      "start": "가짜정류장A",
+      "end": "가짜정류장C"
      },
      {
       "kind": "walk",
@@ -188,22 +205,22 @@
      "lng": 126.792
     },
     "deadline": {
-     "leave_by": "2026-11-20T20:10",
-     "last_train": "2026-11-20T23:21",
+     "leave_by": "2026-11-20T20:15",
+     "last_train": "2026-11-20T23:19",
      "lot_close": "2026-11-20T22:00",
      "limited_by": "lot_close",
-     "basis": "주차장 운영 종료 22:00 기준 · 막차로는 23:21까지",
-     "text": "20:10까지 도착지에서 출발하세요 (주차장 운영 종료 22:00 기준 · 막차로는 23:21까지)",
+     "basis": "주차장 운영 종료 22:00 기준 · 막차로는 23:19까지",
+     "text": "20:15까지 도착지에서 출발하세요 (주차장 운영 종료 22:00 기준 · 막차로는 23:19까지)",
      "notes": []
     }
    },
    "deadline": {
-    "leave_by": "2026-11-20T20:15",
-    "last_train": "2026-11-20T23:21",
+    "leave_by": "2026-11-20T20:20",
+    "last_train": "2026-11-20T23:19",
     "lot_close": "2026-11-20T22:00",
     "limited_by": "lot_close",
-    "basis": "주차장 운영 종료 22:00 기준 · 막차로는 23:21까지",
-    "text": "20:15까지 도착지에서 출발하세요 (주차장 운영 종료 22:00 기준 · 막차로는 23:21까지)",
+    "basis": "주차장 운영 종료 22:00 기준 · 막차로는 23:19까지",
+    "text": "20:20까지 도착지에서 출발하세요 (주차장 운영 종료 22:00 기준 · 막차로는 23:19까지)",
     "notes": []
    },
    "warnings": []
@@ -310,7 +327,7 @@
     "kind": "next_station",
     "kind_label": "다른 후보 역",
     "label": "다른 후보 역 · 월롱역 월롱역 환승",
-    "extra_min": 16,
+    "extra_min": 4,
     "lot": {
      "lot_id": "national:1",
      "name": "월롱역 환승",
@@ -336,12 +353,12 @@
      "lng": 126.792
     },
     "deadline": {
-     "leave_by": "2026-11-20T20:15",
-     "last_train": "2026-11-20T23:21",
+     "leave_by": "2026-11-20T20:20",
+     "last_train": "2026-11-20T23:19",
      "lot_close": "2026-11-20T22:00",
      "limited_by": "lot_close",
-     "basis": "주차장 운영 종료 22:00 기준 · 막차로는 23:21까지",
-     "text": "20:15까지 도착지에서 출발하세요 (주차장 운영 종료 22:00 기준 · 막차로는 23:21까지)",
+     "basis": "주차장 운영 종료 22:00 기준 · 막차로는 23:19까지",
+     "text": "20:20까지 도착지에서 출발하세요 (주차장 운영 종료 22:00 기준 · 막차로는 23:19까지)",
      "notes": []
     }
    },
@@ -360,5 +377,7 @@
   }
  ],
  "dominated": [],
- "skipped": []
+ "skipped": [],
+ "quota_exceeded": false,
+ "notices": []
 }

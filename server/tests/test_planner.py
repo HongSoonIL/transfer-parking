@@ -183,3 +183,86 @@ def test_now_departure_uses_realtime_drive():
     req = PlanRequest(origin=ORIGIN, dest=DEST)
     Planner(FakeRepo([wollong]), gw, now=datetime(2026, 11, 20, 8, 0)).plan(req)
     assert all(at is None for _, _, at in gw.drive_calls)
+
+
+# ---------- F8 자리 없어요 → 플랜 B 전환 ----------
+def make_planner():
+    wollong = StationGroup("seoul:1269", "월롱", ["경의중앙선"], WOLLONG, [
+        lot(1, Point(WOLLONG.lat + 0.002, WOLLONG.lng), walk=4, name="월롱역 환승"),
+        lot(2, Point(WOLLONG.lat - 0.003, WOLLONG.lng), walk=7, name="월롱 제2",
+            fee=FeeRule(is_free=False, basic_minutes=30, basic_fee=600, extra_unit_minutes=10,
+                        extra_unit_fee=250, daily_max_fee=9000)),
+    ])
+    fake = StationGroup("seoul:9999", "가짜", ["버스만"], FAKE, [lot(3, FAKE, walk=2, name="가짜역 공영")])
+    req = PlanRequest(origin=ORIGIN, dest=DEST, origin_label="파평면", dest_label="명동역",
+                      depart_at=datetime(2026, 11, 20, 8, 0), return_at=datetime(2026, 11, 20, 18, 0))
+    gw = FixtureGateway()
+    planner = Planner(FakeRepo([wollong, fake]), gw, now=datetime(2026, 11, 19, 12, 0))
+    r = planner.plan(req)
+    rank = next(i for i, o in enumerate(r.options, 1) if o.station.name == "월롱")
+    return planner, gw, rank
+
+
+def test_replan_follows_plan_b_order_without_tmap():
+    planner, gw, rank = make_planner()
+    calls = len(gw.transit_calls)
+
+    # ① 대표 주차장이 차 있으면 같은 역 다른 주차장. 처음 결과의 플랜 B와 같다
+    rp = planner.replan(rank, ["national:1"])
+    first_b = planner.result.options[rank - 1].plan_b
+    assert rp.switch.kind == "same_station" and rp.switch.lot.name == "월롱 제2" == first_b.lot.name
+    assert rp.option.lot.name == "월롱 제2" and rp.option.station.name == "월롱"
+    assert rp.option.deadline.leave_by is not None  # 귀가 마감을 바꾼 주차장 기준으로 다시 계산
+    assert rp.plan_b.kind == "next_station" and rp.plan_b.station.name == "가짜"
+
+    # ② 같은 역 주차장이 모두 차 있으면 다른 후보 역
+    rp = planner.replan(rank, ["national:1", "national:2"])
+    assert rp.switch.kind == "next_station" and rp.option.station.name == "가짜"
+    assert rp.plan_b.kind == "drive_through" and rp.plan_b.lot.name == "남산동 공영주차장"
+
+    # ③ 후보 역이 모두 차 있으면 자가용으로 끝까지 (도착지 주차장으로 안내, 운영 종료 기준 마감)
+    rp = planner.replan(rank, ["national:1", "national:2", "national:3"])
+    assert rp.switch.kind == "drive_through" and rp.option is None
+    assert rp.switch.lot.name == "남산동 공영주차장"
+    assert rp.switch.deadline.leave_by is None and rp.switch.deadline.notes  # 24시간 주차장
+    assert rp.plan_b is None  # 도착지 주차장이 하나뿐
+
+    # 더 갈 곳이 없으면 switch 없음
+    assert planner.replan(rank, ["national:1", "national:2", "national:3", "national:dest"]).switch is None
+
+    assert len(gw.transit_calls) == calls  # TMAP을 다시 부르지 않는다
+
+
+def test_replan_rejects_unknown_input():
+    planner, _, rank = make_planner()
+    with pytest.raises(ValueError):
+        planner.replan(rank, ["national:404"])
+    with pytest.raises(ValueError):
+        planner.replan(99, ["national:1"])
+    with pytest.raises(ValueError):
+        planner.replan(rank, [])
+
+
+def test_initial_drive_through_plan_b_has_dest_lot():
+    planner, _, _ = make_planner()
+    # 가짜역은 주차장이 하나뿐이고 다른 후보(월롱)로 가는 게 ②. 월롱만 남기면 ③이 된다
+    only = [o for o in planner.result.options if o.station.name == "가짜"]
+    rep = planner._replacement(only[0], only, set())
+    assert rep.kind == "drive_through" and rep.lot.name == "남산동 공영주차장"
+
+
+# ---------- TMAP 한도 초과 ----------
+class QuotaGateway(FixtureGateway):
+    def transit(self, start, end, search_at, *, subway_only=False):
+        self.transit_calls.append((start, end, search_at, subway_only))
+        raise tmap.QuotaExceededError(tmap.QUOTA_MESSAGE)
+
+
+def test_quota_exceeded_is_reported_once():
+    wollong = StationGroup("seoul:1269", "월롱", ["경의중앙선"], WOLLONG, [lot(1, WOLLONG, walk=4)])
+    req = PlanRequest(origin=ORIGIN, dest=DEST, depart_at=datetime(2026, 11, 20, 8, 0))
+    r = Planner(FakeRepo([wollong]), QuotaGateway(), now=datetime(2026, 11, 19, 12, 0)).plan(req)
+    assert r.quota_exceeded and len(r.notices) == 1 and "한도" in r.notices[0]
+    assert r.skipped == [("월롱", "대중교통 조회 한도 초과")]
+    assert not r.transit_baseline.total_min and "한도" in r.transit_baseline.detail
+    assert "한도" in render(r)

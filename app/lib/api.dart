@@ -7,7 +7,8 @@ import 'models.dart';
 
 class ApiException implements Exception {
   final String message;
-  ApiException(this.message);
+  final int? statusCode; // 서버가 답했을 때만
+  ApiException(this.message, {this.statusCode});
   @override
   String toString() => message;
 }
@@ -36,6 +37,17 @@ class ApiClient {
     return PlanResult.fromJson(json);
   }
 
+  /// F8 '자리 없어요': 자리 없던 주차장(확인한 순서대로)을 보내 다음 갈 곳을 받는다. 서버는 TMAP을 부르지 않는다.
+  Future<ReplanResult> replan(String planId, int rank, List<String> fullLotIds) async {
+    final json = await _send(
+      () => _http.post(Uri.parse('$baseUrl/plans/${Uri.encodeComponent(planId)}/replan'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'rank': rank, 'full_lot_ids': fullLotIds})),
+      const Duration(seconds: 30),
+    );
+    return ReplanResult.fromJson(json);
+  }
+
   Future<Map<String, dynamic>> _send(Future<http.Response> Function() call, Duration timeout) async {
     final http.Response res;
     try {
@@ -47,7 +59,7 @@ class ApiClient {
     }
     final body = utf8.decode(res.bodyBytes);
     if (res.statusCode != 200) {
-      throw ApiException(_detail(body) ?? '서버 오류 (${res.statusCode})');
+      throw ApiException(_detail(body) ?? '서버 오류 (${res.statusCode})', statusCode: res.statusCode);
     }
     return jsonDecode(body) as Map<String, dynamic>;
   }

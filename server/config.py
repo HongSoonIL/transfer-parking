@@ -67,3 +67,6 @@ CACHE_TTL_DRIVE_FUTURE_H = 24  # 미래 출발 (예측 교통)
 CACHE_TTL_TRANSIT_H = 23  # TMAP 약관: 결과를 저장 후 24시간 넘게 쓸 수 없다
 TRANSIT_SEARCH_SLOT_MIN = 60  # 대중교통 검색 시각을 이 단위로 내려 같은 시간대 검색은 캐시를 함께 쓴다
 CACHE_TTL_FUEL_H = 12
+# F8 '자리 없어요': POST /plans 결과를 replan까지 메모리에 둔다. TMAP 결과가 들어 있어 24시간보다 짧게.
+PLAN_STORE_TTL_H = 12
+PLAN_STORE_MAX = 200

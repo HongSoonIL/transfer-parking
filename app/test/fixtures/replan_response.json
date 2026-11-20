@@ -1,0 +1,134 @@
+{
+ "plan_id": "sample-plan",
+ "rank": 1,
+ "full_lot_ids": [
+  "national:1"
+ ],
+ "found": true,
+ "switched": {
+  "kind": "same_station",
+  "kind_label": "같은 역 다른 주차장",
+  "label": "같은 역 다른 주차장 · 월롱 제2",
+  "extra_min": 6,
+  "lot": {
+   "lot_id": "national:2",
+   "name": "월롱 제2",
+   "lat": 37.7933,
+   "lng": 126.792,
+   "capacity": 191,
+   "lot_type": "노외",
+   "is_transfer_lot": false,
+   "walk_m": 490,
+   "walk_min": 7,
+   "fee_text": "기본 30분 500원, 추가 10분당 200원, 1일 8,000원",
+   "hours_text": "평일 09:00–22:00",
+   "is_24h": false,
+   "reference_date": "2026-10-15"
+  },
+  "station": {
+   "key": "seoul:1269",
+   "name": "월롱",
+   "lines": [
+    "경의중앙선"
+   ],
+   "lat": 37.7963,
+   "lng": 126.792
+  },
+  "deadline": {
+   "leave_by": "2026-11-20T20:15",
+   "last_train": "2026-11-20T23:19",
+   "lot_close": "2026-11-20T22:00",
+   "limited_by": "lot_close",
+   "basis": "주차장 운영 종료 22:00 기준 · 막차로는 23:19까지",
+   "text": "20:15까지 도착지에서 출발하세요 (주차장 운영 종료 22:00 기준 · 막차로는 23:19까지)",
+   "notes": []
+  }
+ },
+ "current": {
+  "kind": "same_station",
+  "kind_label": "같은 역 다른 주차장",
+  "label": "같은 역 다른 주차장 · 월롱 제2",
+  "extra_min": 6,
+  "lot": {
+   "lot_id": "national:2",
+   "name": "월롱 제2",
+   "lat": 37.7933,
+   "lng": 126.792,
+   "capacity": 191,
+   "lot_type": "노외",
+   "is_transfer_lot": false,
+   "walk_m": 490,
+   "walk_min": 7,
+   "fee_text": "기본 30분 500원, 추가 10분당 200원, 1일 8,000원",
+   "hours_text": "평일 09:00–22:00",
+   "is_24h": false,
+   "reference_date": "2026-10-15"
+  },
+  "station": {
+   "key": "seoul:1269",
+   "name": "월롱",
+   "lines": [
+    "경의중앙선"
+   ],
+   "lat": 37.7963,
+   "lng": 126.792
+  },
+  "transit_label": "경의중앙선 → GTX-A → 버스 900",
+  "deadline": {
+   "leave_by": "2026-11-20T20:15",
+   "last_train": "2026-11-20T23:19",
+   "lot_close": "2026-11-20T22:00",
+   "limited_by": "lot_close",
+   "basis": "주차장 운영 종료 22:00 기준 · 막차로는 23:19까지",
+   "text": "20:15까지 도착지에서 출발하세요 (주차장 운영 종료 22:00 기준 · 막차로는 23:19까지)",
+   "notes": []
+  },
+  "nav": {
+   "name": "월롱 제2",
+   "lat": 37.7933,
+   "lng": 126.792
+  }
+ },
+ "plan_b": {
+  "kind": "next_station",
+  "kind_label": "다른 후보 역",
+  "label": "다른 후보 역 · 가짜역 가짜역 공영",
+  "extra_min": 18,
+  "lot": {
+   "lot_id": "national:3",
+   "name": "가짜역 공영",
+   "lat": 37.75,
+   "lng": 126.8,
+   "capacity": 191,
+   "lot_type": "노외",
+   "is_transfer_lot": false,
+   "walk_m": 140,
+   "walk_min": 2,
+   "fee_text": "기본 30분 500원, 추가 10분당 200원, 1일 8,000원",
+   "hours_text": "평일 09:00–22:00",
+   "is_24h": false,
+   "reference_date": "2026-10-15"
+  },
+  "station": {
+   "key": "seoul:9999",
+   "name": "가짜",
+   "lines": [
+    "버스만"
+   ],
+   "lat": 37.75,
+   "lng": 126.8
+  },
+  "deadline": {
+   "leave_by": null,
+   "last_train": null,
+   "lot_close": "2026-11-20T22:00",
+   "limited_by": "none",
+   "basis": null,
+   "text": "귀가 마감을 계산하지 못했어요 (도착지에서 역까지 지하철 경로를 찾지 못했어요)",
+   "notes": [
+    "도착지에서 역까지 지하철 경로를 찾지 못했어요"
+   ]
+  }
+ },
+ "message": "플랜 B로 바꿨어요: 같은 역 다른 주차장 · 월롱 제2 (+6분)"
+}

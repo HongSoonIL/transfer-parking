@@ -11,12 +11,17 @@ import 'package:transfer_parking/format.dart';
 import 'package:transfer_parking/main.dart';
 import 'package:transfer_parking/models.dart';
 import 'package:transfer_parking/navigation.dart';
+import 'package:transfer_parking/screens/detail_screen.dart';
 import 'package:transfer_parking/screens/results_screen.dart';
 import 'package:transfer_parking/settings.dart';
 
 /// 서버 POST /plans 응답 예시 (server/tests/test_api.py와 같은 조건의 가짜 데이터 결과).
 Map<String, dynamic> samplePlan() =>
     jsonDecode(File('test/fixtures/plan_response.json').readAsStringSync()) as Map<String, dynamic>;
+
+/// POST /plans/{id}/replan 응답 예시 (위 계획에서 월롱역 환승이 차 있을 때).
+Map<String, dynamic> sampleReplan() =>
+    jsonDecode(File('test/fixtures/replan_response.json').readAsStringSync()) as Map<String, dynamic>;
 
 const _origin = Place(name: '파평면', lat: 37.9147, lng: 126.8410);
 const _dest = Place(name: '명동역', lat: 37.560989, lng: 126.986325, kind: 'station');
@@ -97,5 +102,81 @@ void main() {
     expect(find.textContaining('대중교통만 ·'), findsOneWidget);
     expect(find.textContaining('플랜 B:'), findsNWidgets(r.options.length));
     expect(find.textContaining('귀가:'), findsNWidgets(r.options.length));
+  });
+
+  test('replan response parses', () {
+    final rp = ReplanResult.fromJson(sampleReplan());
+    expect(rp.found, isTrue);
+    expect(rp.current!.kind, 'same_station');
+    expect(rp.current!.lot!.name, '월롱 제2');
+    expect(rp.current!.navLat, rp.current!.lot!.lat);
+    expect(rp.current!.deadline?.leaveBy, isNotNull);
+    expect(rp.current!.planB, isNotNull); // 거기도 차 있을 때 갈 곳
+    expect(jsonEncode(sampleReplan()), isNot(matches(RegExp(r'확률|퍼센트|\d+\s*%'))));
+  });
+
+  group('F8 자리 없어요', () {
+    late AppSettings settings;
+    late PlanResult r;
+    late PlanOption wollong;
+    late List<NavTarget> navigated;
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({'vehicle.km_per_l': 12.0, 'nav.app': 'tmap'});
+      settings = await AppSettings.load();
+      r = PlanResult.fromJson(samplePlan());
+      wollong = r.options.firstWhere((o) => o.station.name == '월롱');
+      navigated = [];
+    });
+
+    Widget detail(MockClient client) => MaterialApp(
+          home: DetailScreen(
+            option: wollong,
+            result: r,
+            settings: settings,
+            api: ApiClient('http://x', client: client),
+            navigate: (app, t) async {
+              navigated.add(t);
+              return true;
+            },
+          ),
+        );
+
+    testWidgets('replan switches to plan B and calls navigation again', (tester) async {
+      Map<String, dynamic>? sent;
+      final client = MockClient((req) async {
+        expect(req.url.path, '/plans/sample-plan/replan');
+        sent = jsonDecode(req.body) as Map<String, dynamic>;
+        return http.Response.bytes(utf8.encode(jsonEncode(sampleReplan())), 200);
+      });
+      await tester.pumpWidget(detail(client));
+      await tester.tap(find.byKey(const Key('no-space')));
+      await tester.pumpAndSettle();
+      expect(sent!['rank'], wollong.rank);
+      expect(sent!['full_lot_ids'], [wollong.lot.lotId]);
+      expect(navigated.single.name, '월롱 제2');
+      expect(find.textContaining('플랜 B로 바꿨어요'), findsWidgets);
+      expect(find.textContaining('자리 없던 곳: ${wollong.lot.name}'), findsOneWidget);
+    });
+
+    testWidgets('falls back to the first plan B when the server lost the plan', (tester) async {
+      final client = MockClient((_) async =>
+          http.Response.bytes(utf8.encode(jsonEncode({'detail': '저장된 계획이 없어요'})), 404));
+      await tester.pumpWidget(detail(client));
+      await tester.tap(find.byKey(const Key('no-space')));
+      await tester.pumpAndSettle();
+      expect(navigated.single.name, wollong.planB!.lot!.name);
+      expect(find.textContaining('처음 받은 플랜 B'), findsOneWidget);
+    });
+  });
+
+  testWidgets('quota notice is shown on results', (tester) async {
+    SharedPreferences.setMockInitialValues({'vehicle.km_per_l': 12.0});
+    final settings = await AppSettings.load();
+    final j = samplePlan()
+      ..['quota_exceeded'] = true
+      ..['notices'] = ['오늘 TMAP 대중교통 조회 한도를 다 썼어요. 내일 다시 검색해 주세요.'];
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: ResultList(result: PlanResult.fromJson(j), settings: settings))));
+    expect(find.textContaining('조회 한도를 다 썼어요'), findsOneWidget);
   });
 }

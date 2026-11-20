@@ -3,6 +3,7 @@
 시간과 비용을 점수 하나로 합치지 않는다.
 """
 
+from dataclasses import dataclass, replace
 from math import ceil
 
 from .geo import haversine_m
@@ -75,8 +76,66 @@ def plan_b_next_station(option: Option, nxt: Option, move_min: float) -> PlanB:
                  max(after - before, 0), nxt.lot, nxt.station, nxt.deadline)
 
 
-def plan_b_drive_through(option: Option, move_min: float, dest_walk_min: float, park_min: float) -> PlanB:
-    """③ 자가용으로 끝까지. 대표 주차장에서 도착지까지 운전하는 경우의 추가 시간."""
+def plan_b_drive_through(option: Option, move_min: float, dest_walk_min: float, park_min: float,
+                         lot: Lot | None = None, deadline: Deadline | None = None) -> PlanB:
+    """③ 자가용으로 끝까지. 대표 주차장에서 도착지(주차장)까지 운전하는 경우의 추가 시간."""
     before = option.lot.walk_min + option.transit_min
     after = move_min + park_min + dest_walk_min
-    return PlanB("drive_through", "자가용으로 끝까지", max(after - before, 0), None, None, None)
+    return PlanB("drive_through", drive_through_label(lot), max(after - before, 0), lot, None, deadline)
+
+
+def drive_through_label(lot: Lot | None) -> str:
+    return f"자가용으로 끝까지 · {lot.name}" if lot else "자가용으로 끝까지"
+
+
+def plan_b_dest_lot(full: Lot, alt: Lot, alt_deadline: Deadline | None, *, detour_factor: float,
+                    m_per_min: float) -> PlanB:
+    """이미 '자가용으로 끝까지'로 온 도착지 주차장이 차 있을 때: 도착지의 다른 주차장."""
+    move = short_drive_min(full.point.lat, full.point.lng, alt.point.lat, alt.point.lng,
+                           detour_factor=detour_factor, m_per_min=m_per_min)
+    return PlanB("drive_through", drive_through_label(alt), max(move + alt.walk_min - full.walk_min, 0), alt,
+                 None, alt_deadline)
+
+
+# ---------- 플랜 B 전환 (F8) ----------
+@dataclass
+class Replacement:
+    """다음으로 갈 곳. 역 경유면 option은 그 역 후보(주차장을 lot으로 바꾼 사본), 자가용으로 끝까지면 None."""
+
+    kind: str  # same_station | next_station | drive_through
+    lot: Lot | None  # 자가용으로 끝까지인데 도착지 주차장 정보가 없으면 None (도착지로 바로 안내)
+    option: Option | None
+
+
+def station_lots(o: Option) -> list[Lot]:
+    """후보 역의 주차장 (선호 순): 대표 주차장 + 같은 역 다른 주차장."""
+    return [o.lot, *o.other_lots]
+
+
+def next_replacement(current: Option | None, shown: list[Option], dest_lots: list[Lot], full: set[str], *,
+                     detour_factor: float, m_per_min: float) -> Replacement | None:
+    """플랜 B 우선순위 ① 같은 역 다른 주차장 → ② 다른 후보 역 → ③ 자가용으로 끝까지.
+
+    처음 계획(full 비어 있음)과 '자리 없어요' 전환(F8)이 함께 쓴다. full(자리 없던 주차장)과 지금 주차장은 뺀다.
+    current가 None이면 이미 도착지 주차장(자가용으로 끝까지)이라 도착지의 다른 주차장만 본다.
+    ②는 주차장이 모두 찬 역을 빼고, 지금 자리에서 옮겨 가는 추가 시간이 가장 적은 역이다 (pick_other_station).
+    """
+    skip = set(full) | ({current.lot.lot_id} if current else set())
+
+    def free(lots: list[Lot]) -> list[Lot]:
+        return [l for l in lots if l.lot_id not in skip]
+
+    if current is not None:
+        same = next((o for o in shown if o.station.key == current.station.key), current)
+        if alt := free(station_lots(same)):
+            return Replacement("same_station", alt[0], replace(same, lot=alt[0]))
+        others = [replace(o, lot=lots[0]) for o in shown
+                  if o.station.key != current.station.key and (lots := free(station_lots(o)))]
+        nxt = pick_other_station(current, others, detour_factor=detour_factor, m_per_min=m_per_min)
+        if nxt is not None:
+            return Replacement("next_station", nxt.lot, nxt)
+        if not dest_lots:
+            return Replacement("drive_through", None, None)
+    if lots := free(dest_lots):
+        return Replacement("drive_through", lots[0], None)
+    return None

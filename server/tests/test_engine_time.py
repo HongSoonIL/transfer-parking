@@ -166,3 +166,15 @@ def test_return_deadline_without_data():
                         timetables={}, buffer_min=10, wait_factor=0.5)
     assert d.leave_by is None and d.limited_by == "none"
     assert d.notes
+
+
+def test_drive_through_deadline_uses_lot_close_only():
+    from engine.deadline import drive_through_deadline
+
+    d = drive_through_deadline(service_date=FRI, dt=DayType.WEEKDAY,
+                               lot=_lot(weekday_open="09:00", weekday_close="22:00"), buffer_min=10)
+    assert d.limited_by == "lot_close" and d.last_train is None
+    assert d.leave_by == datetime(2026, 11, 20, 21, 45)  # 22:00 - 도보 4분 - 여유 10분 → 5분 내림
+    d24 = drive_through_deadline(service_date=FRI, dt=DayType.WEEKDAY,
+                                 lot=_lot(weekday_open="00:00", weekday_close="24:00"), buffer_min=10)
+    assert d24.leave_by is None and "24시간" in d24.notes[0]

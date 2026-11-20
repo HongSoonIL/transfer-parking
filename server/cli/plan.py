@@ -152,6 +152,8 @@ def render(r: PlanResult) -> str:
         out.append(f"자가용으로 끝까지보다 느리고 비싸서 뺀 역: {', '.join(r.dominated)}")
     for name, why in r.skipped:
         out.append(f"계산하지 못한 역: {name} ({why})")
+    for n in r.notices:
+        out.append(f"! {n}")
     return "\n".join(out).rstrip() + "\n"
 
 

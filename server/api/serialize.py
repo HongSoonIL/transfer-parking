@@ -2,14 +2,13 @@
 
 숫자(분·원·m)는 그대로 주고 화면 문구 중 서버 지식이 필요한 것(요금 규칙, 운영시간, 귀가 마감 근거,
 비용 근거)만 문장으로 만들어 준다. 시각은 한국 시간 ISO 8601 (시간대 표기 없음).
-주차 상태 문구 3단계는 4단계 작업이라 아직 넣지 않는다.
 """
 
 from datetime import datetime
 
 from engine import ranking
 from engine.models import Baseline, DayType, Deadline, Lot, Option, PlanB, StationGroup, TransitPath
-from service.planner import PlanResult
+from service.planner import PlanRequest, PlanResult, Replan
 from service.present import (
     DAY_LABEL, FUEL_LABEL, PARK_BASIS, PLAN_B_KIND, deadline_basis, deadline_text, fee_text, hours_text,
 )
@@ -154,9 +153,10 @@ def baseline_out(b: Baseline | None, kind: str) -> dict:
     }
 
 
-def plan_out(r: PlanResult) -> dict:
+def plan_out(r: PlanResult, plan_id: str | None = None) -> dict:
     req = r.request
     return {
+        "plan_id": plan_id,
         "origin": {"label": req.origin_label, "lat": req.origin.lat, "lng": req.origin.lng},
         "dest": {"label": req.dest_label, "lat": req.dest.lat, "lng": req.dest.lng},
         "depart_at": iso(r.depart_at),
@@ -173,4 +173,35 @@ def plan_out(r: PlanResult) -> dict:
         "options": [option_out(i, o, r.day_type, req.dest_label) for i, o in enumerate(r.options, 1)],
         "dominated": r.dominated,
         "skipped": [{"station": name, "reason": why} for name, why in r.skipped],
+        "quota_exceeded": r.quota_exceeded,
+        "notices": r.notices,
     }
+
+
+def replan_out(rp: Replan, plan_id: str, rank: int, req: PlanRequest, dt: DayType) -> dict:
+    """'자리 없어요'(F8) 결과: 바꾼 곳(current)으로 내비를 다시 부르고, 그곳도 차 있으면 plan_b."""
+    b, o = rp.switch, rp.option
+    out = {"plan_id": plan_id, "rank": rank, "full_lot_ids": rp.full_lot_ids, "found": b is not None,
+           "switched": plan_b_out(b, dt), "current": None, "plan_b": plan_b_out(rp.plan_b, dt)}
+    if b is None:
+        out["message"] = "더 안내할 주차장이 없어요. 도착지 근처 다른 주차장을 찾거나 대중교통으로 이어 가세요."
+        return out
+    lot = o.lot if o else b.lot
+    nav = ({"name": lot.name, "lat": lot.point.lat, "lng": lot.point.lng} if lot
+           else {"name": req.dest_label, "lat": req.dest.lat, "lng": req.dest.lng})
+    out["current"] = {
+        "kind": b.kind,
+        "kind_label": PLAN_B_KIND[b.kind],
+        "label": b.label,
+        "extra_min": round(b.extra_min),
+        "lot": lot_out(lot, dt) if lot else None,
+        "station": station_out(o.station) if o else None,
+        "transit_label": transit_label(o.transit) if o else None,
+        "deadline": deadline_out(o.deadline if o else b.deadline),
+        "nav": nav,
+    }
+    extra = f"+{round(b.extra_min)}분" if round(b.extra_min) > 0 else "추가 시간 거의 없음"
+    out["message"] = f"플랜 B로 바꿨어요: {b.label} ({extra})"
+    if rp.plan_b is None:
+        out["message"] += ". 여기도 차 있으면 더 안내할 주차장이 없어요"
+    return out

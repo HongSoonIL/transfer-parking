@@ -87,3 +87,22 @@ def test_opinet_region_price(load_fixture):
 def test_cache_grid_key():
     assert grid(Point(37.71234, 126.76111), 0.002) == grid(Point(37.7124, 126.7615), 0.002)
     assert grid(Point(37.71234, 126.76111), 0.002) != grid(Point(37.7160, 126.7611), 0.002)
+
+
+def test_tmap_quota_stops_calls_for_the_day(monkeypatch):
+    calls = []
+
+    def post_json(*a, **kw):
+        calls.append(1)
+        raise ExternalApiError('HTTP 429: {"error":{"code":"QUOTA_EXCEEDED"}}')
+
+    monkeypatch.setenv("TMAP_APP_KEY", "test-key")
+    monkeypatch.setattr(tmap, "post_json", post_json)
+    monkeypatch.setattr(tmap, "_quota_hit_on", None)
+    p = Point(37.79, 126.79)
+    with pytest.raises(tmap.QuotaExceededError):
+        tmap.fetch_routes(p, p, None)
+    assert tmap.quota_exhausted()
+    with pytest.raises(tmap.QuotaExceededError):
+        tmap.fetch_routes(p, p, None)
+    assert len(calls) == 1  # 한도를 넘은 날에는 더 부르지 않는다

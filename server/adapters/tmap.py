@@ -9,7 +9,6 @@
 
 from datetime import date, datetime, timedelta, timezone
 
-import config
 from config import env
 from engine.lines import canonical_line
 from engine.models import Point, TransitPath, TransitStep
@@ -117,8 +116,8 @@ def _step(leg: dict) -> TransitStep:
         line = canonical_line(route)
         return TransitStep("subway", minutes, name=line or route, start=start, end=end, line=line, stops=stops)
     if kind == "bus":
-        return TransitStep("bus", minutes, name=_bus_name(route), start=start, end=end, stops=stops,
-                           interval_min=config.BUS_DEFAULT_INTERVAL_MIN)
+        # TMAP은 배차 간격을 주지 않고 시골 노선은 간격이 넓어 값을 짐작해 넣지 않는다 (대기 시간은 뺀다)
+        return TransitStep("bus", minutes, name=_bus_name(route), start=start, end=end, stops=stops)
     return TransitStep("other", minutes, name=route, start=start, end=end, stops=stops)
 
 

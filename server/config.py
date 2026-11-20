@@ -46,7 +46,6 @@ CANDIDATE_SHOW_LIMIT = 5  # 결과에 보여줄 후보 수
 STATION_GROUP_RADIUS_M = 500  # 같은 이름의 역(노선별 행)을 한 후보로 묶는 거리
 PARK_MIN = 3  # T_park: 주차에 걸리는 시간
 TRANSIT_WAIT_FACTOR = 0.5  # 시각표가 없는 탑승의 대기 = 배차 간격 × 이 값
-BUS_DEFAULT_INTERVAL_MIN = 10  # 초기값: TMAP이 배차 간격을 주지 않아 버스는 이 값을 쓴다 (PRD 미결 사항)
 SUBWAY_DEFAULT_INTERVAL_MIN = 10  # 초기값: 시각표에서 배차 간격을 못 구한 지하철 구간
 LOT_MIN_CAPACITY = 30  # 이보다 작은 주차장은 대표 주차장으로 고르지 않고 플랜 B로 미룬다
 ASSUMED_STAY_MIN = 9 * 60  # 귀가 예정 시각도 1일 요금도 없을 때 주차비 계산에 쓰는 체류 시간

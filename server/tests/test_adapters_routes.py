@@ -39,7 +39,7 @@ def test_tmap_routes(load_fixture):
 def test_tmap_bus_and_subway_only_filter(load_fixture):
     raw = load_fixture("tmap/routes_myeongdong_to_wollong_2200.json")
     bus = next(s for p in tmap.parse_routes(raw) for s in p.steps if s.kind == "bus")
-    assert bus.name == "버스 101" and bus.interval_min == config.BUS_DEFAULT_INTERVAL_MIN
+    assert bus.name == "버스 101" and bus.interval_min is None  # 버스는 배차 간격을 짐작해 넣지 않는다
     only = tmap.parse_routes(raw, subway_only=True)
     assert len(only) == 2 and all(p.subway_only for p in only)
 

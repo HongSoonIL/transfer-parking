@@ -10,7 +10,7 @@ from adapters import tmap
 from cli.plan import render
 from engine.geo import haversine_m
 from engine.models import DriveLeg, FeeRule, Hours, Lot, Point, StationGroup, TransitPath, TransitStep
-from service.planner import Planner, PlanRequest
+from service.planner import BUS_WAIT_NOTE, Planner, PlanRequest
 
 from .conftest import load_timetables, load_tmap
 
@@ -83,7 +83,7 @@ class FixtureGateway:
             return load_tmap("routes_myeongdong_to_wollong_2200.json", subway_only=True)
         if start == FAKE:  # 버스만 있는 가상의 역
             return [TransitPath(70, 1500, [TransitStep("walk", 2), TransitStep(
-                "bus", 65, name="버스 9709", start="가짜역", end="명동", interval_min=12),
+                "bus", 65, name="버스 9709", start="가짜역", end="명동"),
                 TransitStep("walk", 3)])]
         raise tmap.NoRouteError("경로 없음")
 
@@ -148,7 +148,8 @@ def test_bus_only_station_gets_other_station_plan_b(result):
     assert o.plan_b.kind == "next_station" and o.plan_b.station.name == "월롱"
     assert o.deadline.leave_by is None and o.deadline.notes  # 지하철 귀가 경로 없음
     assert o.transit.first_ride.kind == "bus"
-    assert o.transit_min == 70 + 12 * 0.5  # 버스는 시각표가 없어 배차 간격 절반을 대기로
+    assert o.transit_min == 70  # 버스는 시각표도 배차 간격도 몰라 대기 시간을 더하지 않는다
+    assert BUS_WAIT_NOTE in o.warnings
 
 
 def test_return_paths_reuse_outbound_to_save_calls(result):
@@ -314,3 +315,13 @@ def test_station_without_live_uses_ridership():
     s = planner._parking_status(o.lot, o.station, datetime(2026, 11, 20, 9, 0))
     assert not s.live and s.text == "평소엔 자리가 있는 시간이에요"
     planner.repo.riders = {}
+
+
+def test_bus_paths_carry_wait_note(result):
+    r, _ = result
+    # 비교 기준: 대중교통만 경로가 버스를 타면 대기를 뺐다고 알린다
+    assert (BUS_WAIT_NOTE in r.transit_baseline.detail) == ("버스" in r.transit_baseline.detail)
+    # 지하철만 쓰는 월롱 카드에는 붙지 않는다
+    wollong = next(o for o in r.options if o.station.name == "월롱")
+    assert (BUS_WAIT_NOTE in wollong.warnings) == any(s.kind == "bus" for s in wollong.transit.steps)
+    assert not re.search(r"확률|퍼센트|\d+\s*%", BUS_WAIT_NOTE)

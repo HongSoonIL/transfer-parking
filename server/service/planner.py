@@ -69,6 +69,11 @@ class Replan:
 QUOTA_NOTICE = (f"{QUOTA_MESSAGE}. 최근 23시간 안에 같은 조건으로 찾은 경로만 계산했고, "
                 "나머지 역은 빠졌어요. 내일 다시 검색해 주세요. 플랜 B 전환은 새 조회 없이 돼요.")
 QUOTA_SKIP = "대중교통 조회 한도 초과"
+BUS_WAIT_NOTE = "버스 배차 간격을 몰라 버스 대기 시간은 빼고 계산했어요"
+
+
+def _has_bus(path: TransitPath) -> bool:
+    return any(s.kind == "bus" for s in path.steps)
 
 
 class Planner:
@@ -165,6 +170,8 @@ class Planner:
             opt.warnings.append("부설주차장이라 건물 이용자만 댈 수 있을 수 있어요")
         if parking.amount is None:
             opt.warnings.append("주차 요금 정보가 없어 비용에서 뺐어요")
+        if _has_bus(path):
+            opt.warnings.append(BUS_WAIT_NOTE)
         first = path.first_ride
         if first and station_base(first.start) != station_base(g.name):
             opt.warnings.append(f"이 역이 아니라 {first.start}에서 {first.name}을 타는 경로예요")
@@ -395,5 +402,5 @@ class Planner:
             self._fill_intervals(p, minutes_of(self.depart, self.depart.date()), tables, self.out_dt)
         p = min(paths, key=lambda p: (expected_min(p, config.TRANSIT_WAIT_FACTOR), p.fare))
         rides = [s.name for s in p.steps if s.kind != "walk"]
-        return Baseline("transit_only", expected_min(p, config.TRANSIT_WAIT_FACTOR), 2 * p.fare, True,
-                        " → ".join(rides))
+        detail = " → ".join(rides) + (f" ({BUS_WAIT_NOTE})" if _has_bus(p) else "")
+        return Baseline("transit_only", expected_min(p, config.TRANSIT_WAIT_FACTOR), 2 * p.fare, True, detail)

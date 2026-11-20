@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:transfer_parking/alarm.dart';
 import 'package:transfer_parking/api.dart';
+import 'package:transfer_parking/config.dart';
 import 'package:transfer_parking/format.dart';
 import 'package:transfer_parking/main.dart';
 import 'package:transfer_parking/models.dart';
@@ -35,6 +36,22 @@ class FakeAlarms implements DeadlineAlarms {
 
   @override
   Future<void> cancel() async => cancels++;
+}
+
+class _FakeKakao implements KakaoNaviClient {
+  final bool installed;
+  final bool fail;
+  final List<NavTarget> navigated = [];
+  _FakeKakao({required this.installed, this.fail = false});
+
+  @override
+  Future<bool> isInstalled() async => installed;
+
+  @override
+  Future<void> navigate(NavTarget t) async {
+    if (fail) throw StateError('SDK 오류');
+    navigated.add(t);
+  }
 }
 
 const _origin = Place(name: '파평면', lat: 37.9147, lng: 126.8410);
@@ -84,6 +101,34 @@ void main() {
     const t = NavTarget('월롱역 환승', 37.7983, 126.792);
     expect(navUri('naver', t).toString(), startsWith('nmap://route/car?dlat=37.7983&dlng=126.792&dname='));
     expect(navUri('tmap', t).toString(), contains('rGoX=126.792&rGoY=37.7983'));
+    expect(() => navUri('kakao', t), throwsArgumentError); // 카카오내비는 URL Scheme이 아니라 SDK
+  });
+
+  group('카카오내비 (F7)', () {
+    const t = NavTarget('월롱역 환승', 37.7983, 126.792);
+
+    test('installed → SDK navigate with the target', () async {
+      final k = _FakeKakao(installed: true);
+      expect(await openNavigation('kakao', t, kakao: k), isTrue);
+      expect(k.navigated.single.name, '월롱역 환승');
+      expect(k.navigated.single.lat, 37.7983);
+    });
+
+    test('not installed or SDK error → false (store), no navigate', () async {
+      final k = _FakeKakao(installed: false);
+      expect(await openNavigation('kakao', t, kakao: k), isFalse);
+      expect(k.navigated, isEmpty);
+      expect(await openNavigation('kakao', t, kakao: _FakeKakao(installed: true, fail: true)), isFalse);
+    });
+
+    test('hidden without a native app key, and a saved kakao choice falls back to asking', () async {
+      expect(availableNavLabels(kakao: false).keys, ['tmap', 'naver']);
+      expect(availableNavLabels(kakao: true).keys, ['tmap', 'naver', 'kakao']);
+      SharedPreferences.setMockInitialValues({'nav.app': 'kakao'});
+      final s = await AppSettings.load();
+      expect(AppConfig.hasKakaoNavi, isFalse); // 테스트 빌드에는 키를 넣지 않는다
+      expect(s.navApp, isNull);
+    });
   });
 
   test('no probability wording in sample cards', () {

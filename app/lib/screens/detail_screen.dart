@@ -184,7 +184,7 @@ class _DetailScreenState extends State<DetailScreen> {
         builder: (ctx, setState) => SafeArea(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             const ListTile(title: Text('어떤 앱으로 안내할까요?')),
-            for (final e in navLabels.entries)
+            for (final e in availableNavLabels().entries)
               ListTile(
                 leading: const Icon(Icons.navigation_outlined),
                 title: Text(e.value),

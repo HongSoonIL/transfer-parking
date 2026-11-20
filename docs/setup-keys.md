@@ -18,7 +18,7 @@
 4. 카카오모빌리티 길찾기는 앱 설정에서 사용 설정이 필요한지 콘솔에서 확인한다.
    - 카카오 로컬(장소 검색)은 **제품 설정 > 카카오맵 > 사용 설정 ON**이 필요하다. 꺼져 있으면 `App disabled OPEN_MAP_AND_LOCAL service` (2026-11-19 확인: 꺼져 있음).
 5. 무료 쿼터는 **개발자 계정당 첫 번째 앱에만** 주어지므로, 이 앱을 첫 앱으로 쓰거나 기존 앱을 재사용한다.
-6. 나중에 3단계(앱)에서 카카오내비 SDK를 쓸 때는 같은 애플리케이션에 플랫폼(Android 패키지명·키 해시, iOS 번들 ID)과 **네이티브 앱 키**를 추가한다. 이건 지금 하지 않아도 된다.
+6. 앱에서 카카오내비를 부르는 방법은 아래 9번을 본다 (네이티브 앱 키와 플랫폼 등록이 필요하다).
 
 ## 2. ODsay LAB — lab.odsay.com (더 이상 쓰지 않음)
 
@@ -67,6 +67,16 @@
 
 1. 공공데이터포털에서 **국토교통부_(TAGO)_지하철정보**(https://www.data.go.kr/data/15098554/openapi.do)를 활용신청한다 (자동승인, 무료, 개발계정 10,000건).
 2. 키는 4번의 `DATA_GO_KR_SERVICE_KEY`를 그대로 쓴다. 포털의 Encoding 키(`%`가 섞인 값)를 넣었어도 `adapters/tago.py`가 한 번 디코딩해서 보낸다. 디코딩하지 않고 보내면 신청이 돼 있어도 `SERVICE_KEY_IS_NOT_REGISTERED_ERROR`가 난다.
+
+## 9. 카카오내비 SDK — 앱에서 카카오내비 호출 (F7)
+
+1. 1번에서 만든 같은 애플리케이션의 **앱 키**에서 **네이티브 앱 키**를 확인한다 (REST API 키와 다르다).
+2. **플랫폼 > Android**에 패키지명 `kr.transferparking.transfer_parking`과 **키 해시**를 등록한다. 개발용(debug) 키 해시는 Git Bash에서:
+   `keytool -exportcert -alias androiddebugkey -keystore ~/.android/debug.keystore -storepass android | openssl sha1 -binary | openssl base64`
+   릴리스 서명을 쓰게 되면 그 키의 해시도 추가한다.
+3. 카카오 디벨로퍼스의 제품 설정에 카카오내비 항목이 있으면 사용 설정을 켠다 (콘솔 화면은 바뀔 수 있어 공식 문서 확인).
+4. 빌드 때 `--dart-define=KAKAO_NATIVE_APP_KEY=...`로 넣는다. 네이버 지도 Client ID처럼 패키지명·키 해시로 제한되는 공개 식별자라 앱에 들어가도 되지만 저장소에는 커밋하지 않는다.
+5. 폰에 카카오내비 앱이 설치돼 있어야 한다. 없으면 앱이 스토어로 보낸다.
 
 ## 완료 확인
 

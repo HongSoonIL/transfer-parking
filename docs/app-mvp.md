@@ -25,13 +25,15 @@ $env:JAVA_HOME = "C:\Program Files\Unity\Hub\Editor\6000.3.16f1\Editor\Data\Play
 cd app
 C:\src\flutter\bin\flutter run `
   --dart-define=API_BASE_URL=http://192.168.0.10:8000 `
-  --dart-define=NAVER_MAP_CLIENT_ID=<네이버 지도 Client ID>
+  --dart-define=NAVER_MAP_CLIENT_ID=<네이버 지도 Client ID> `
+  --dart-define=KAKAO_NATIVE_APP_KEY=<카카오 네이티브 앱 키>
 C:\src\flutter\bin\flutter test       # 앱 단위·위젯 테스트 (서버 불필요)
 C:\src\flutter\bin\flutter analyze
 ```
 
 - `API_BASE_URL`을 안 넣으면 Android 에뮬레이터용 `http://10.0.2.2:8000`. 앱 **설정** 화면에서도 서버 주소를 바꿀 수 있다 (기기에 저장).
 - `NAVER_MAP_CLIENT_ID` 발급은 `docs/setup-keys.md` 6번. 없으면 지도 자리에 안내 문구만 나온다.
+- `KAKAO_NATIVE_APP_KEY` 발급과 플랫폼 등록은 `docs/setup-keys.md` 9번. 없으면 카카오내비가 선택지에서 빠진다.
 - 폰은 USB 디버깅을 켜고 연결하면 `flutter run`이 바로 설치한다.
 
 ## 구조
@@ -56,7 +58,7 @@ C:\src\flutter\bin\flutter analyze
 - **정렬(F5)을 바꾸면 다시 요청**한다. 서버가 정렬마다 상위 5개를 다시 고르기 때문이다. 같은 조건이라 외부 호출은 캐시로 끝나고, 앱은 정렬별 결과를 기억한다.
 - **장소 검색(F1)**: DB 역 이름 부분 검색 + 카카오 로컬. 카카오 로컬이 꺼져 있으면(2단계 메모) 역만 나오고 안내 문구를 붙인다. `위도,경도`도 직접 받는다.
 - **'자가용보다 N분 빠름 · N원 저렴'**: 결과 카드에서 비교 기준 대비 차이를 한 줄로 보여준다 (3분·500원 미만 차이는 '비슷해요').
-- **외부 내비(F7)**: 티맵 `tmap://route?rGoName&rGoX&rGoY`, 네이버 지도 `nmap://route/car?dlat&dlng&dname&appname`. 앱이 없으면 스토어. 카카오내비는 URL Scheme이 없어 SDK가 필요하므로 PRD 리스크 대응대로 뒤로 미룬다. 매번 묻거나, 고른 앱을 기억한다(설정에서 변경).
+- **외부 내비(F7)**: 티맵 `tmap://route?rGoName&rGoX&rGoY`, 네이버 지도 `nmap://route/car?dlat&dlng&dname&appname`. 앱이 없으면 스토어. **카카오내비**는 URL Scheme이 없어 카카오 SDK(`NaviApi.navigate`, WGS84 좌표)로 부른다. 카카오내비 앱이 설치돼 있어야 하고(`isKakaoNaviInstalled`), 없거나 SDK가 실패하면 스토어로 보낸다. 네이티브 앱 키가 없는 빌드에서는 선택지에 나오지 않고, 키 없이 저장된 카카오 선택은 다시 묻는다. 매번 묻거나, 고른 앱을 기억한다(설정에서 변경).
 - **개발용 HTTP 허용**: 서버가 PC의 `http://` 주소라 Android `usesCleartextTraffic`, iOS `NSAllowsLocalNetworking`을 켰다. 서버를 HTTPS로 올리면 끈다.
 
 ## 4단계에서 정한 것
@@ -73,7 +75,7 @@ C:\src\flutter\bin\flutter analyze
 
 - 승차 인원 자료가 없는 역(GTX-A·신분당선)의 주차장 문구는 '주의'로 나온다.
 - 귀가 알림과 '자리 없어요'는 위젯 테스트와 Android debug APK 빌드까지만 확인했다. 실기기에서 알림이 제시간에 오는지, 내비가 플랜 B로 다시 열리는지 확인이 필요하다. iOS는 확인하지 않았다.
-- 카카오내비 연결.
+- 카카오내비는 단위 테스트(가짜 SDK)와 Android 빌드까지만 확인했다. 앱 키·플랫폼 등록 후 실기기에서 목적지가 제대로 잡히는지 확인이 필요하다. iOS는 Info.plist에 `kakaonavi-sdk` 스킴만 넣었고 확인하지 않았다 (스토어 ID `417698849`도 확인 전).
 - 티맵 URL Scheme 파라미터는 공식 문서로 확인하지 못했다. 실기기에서 목적지가 제대로 잡히는지 확인이 필요하다.
 - iOS 빌드는 Mac이 없어 확인하지 않았다 (Info.plist 권한·스킴만 넣어 둠).
 

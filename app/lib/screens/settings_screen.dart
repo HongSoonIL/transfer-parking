@@ -85,7 +85,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               SegmentedButton<String>(
                 segments: [
                   const ButtonSegment(value: '', label: Text('매번 묻기')),
-                  for (final e in navLabels.entries) ButtonSegment(value: e.key, label: Text(e.value)),
+                  for (final e in availableNavLabels().entries) ButtonSegment(value: e.key, label: Text(e.value)),
                 ],
                 selected: {_nav ?? ''},
                 onSelectionChanged: (v) => setState(() => _nav = v.first.isEmpty ? null : v.first),

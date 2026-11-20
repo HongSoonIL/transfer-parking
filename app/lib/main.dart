@@ -1,4 +1,5 @@
 import 'package:flutter_naver_map/flutter_naver_map.dart';
+import 'package:kakao_flutter_sdk_navi/kakao_flutter_sdk_navi.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'config.dart';
@@ -13,6 +14,9 @@ Future<void> main() async {
       clientId: AppConfig.naverMapClientId,
       onAuthFailed: (e) => debugPrint('네이버 지도 인증 실패: $e'),
     );
+  }
+  if (AppConfig.hasKakaoNavi) {
+    KakaoSdk.init(nativeAppKey: AppConfig.kakaoNativeAppKey);
   }
   final settings = await AppSettings.load();
   runApp(TransferParkingApp(settings: settings));

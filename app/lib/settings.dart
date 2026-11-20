@@ -4,7 +4,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'config.dart';
 
 const fuelLabels = {'gasoline': '휘발유', 'diesel': '경유', 'lpg': 'LPG'};
-const navLabels = {'tmap': '티맵', 'naver': '네이버 지도'};
+const navLabels = {'tmap': '티맵', 'naver': '네이버 지도', 'kakao': '카카오내비'};
+
+/// 이 빌드에서 쓸 수 있는 내비. 카카오내비는 네이티브 앱 키가 있어야 한다 (kakao로 테스트에서 바꿀 수 있다).
+Map<String, String> availableNavLabels({bool? kakao}) => {
+      for (final e in navLabels.entries)
+        if (e.key != 'kakao' || (kakao ?? AppConfig.hasKakaoNavi)) e.key: e.value,
+    };
 
 /// 기기에 저장하는 설정 (F2 차량 설정, 서버 주소, 자주 쓰는 내비, F9 귀가 알림). 로그인 없이 기기에만 둔다.
 class AppSettings extends ChangeNotifier {
@@ -25,7 +31,11 @@ class AppSettings extends ChangeNotifier {
   double get kmPerL => _prefs.getDouble(_kKmpl) ?? 12.0;
   String get fuel => _prefs.getString(_kFuel) ?? 'gasoline';
   String get apiBaseUrl => _prefs.getString(_kApi) ?? AppConfig.defaultApiBaseUrl;
-  String? get navApp => _prefs.getString(_kNav);
+  /// 저장한 내비. 이 빌드에서 쓸 수 없는 것(키 없이 저장된 카카오내비 등)이면 null → 다시 묻는다.
+  String? get navApp {
+    final v = _prefs.getString(_kNav);
+    return v != null && availableNavLabels().containsKey(v) ? v : null;
+  }
 
   /// F9: 귀가 마감 몇 분 전에 알릴지 (PRD 기본 30분)
   int get alarmLeadMin => _prefs.getInt(_kAlarmLead) ?? 30;

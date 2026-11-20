@@ -11,6 +11,8 @@ import argparse
 import time
 from datetime import datetime
 
+import psycopg
+
 import config
 from adapters import seoul_parking
 from adapters.http import ExternalApiError
@@ -31,23 +33,30 @@ def collect_once(conn) -> tuple[int, int]:
     return len(snaps), new
 
 
+def run_cycle() -> str:
+    """한 번 수집하고 로그 한 줄을 돌려준다. 외부 API·DB 오류는 잡는다 (서버에서 며칠씩 켜 두므로
+    DB 재시작이나 네트워크 끊김에도 죽지 않는다). 연결은 매번 새로 연다."""
+    stamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    try:
+        with connect() as conn:
+            seen, new = collect_once(conn)
+        return f"[{stamp}] 실시간 {seen}곳 · 새 기록 {new}건"
+    except (ExternalApiError, psycopg.Error) as e:
+        return f"[{stamp}] 수집 실패: {type(e).__name__}: {e}"
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--loop", action="store_true")
     ap.add_argument("--interval", type=int, default=config.SEOUL_LIVE_INTERVAL_SEC)
     args = ap.parse_args(argv)
     with connect() as conn:
-        init_schema(conn)
-        while True:
-            stamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-            try:
-                seen, new = collect_once(conn)
-                print(f"[{stamp}] 실시간 {seen}곳 · 새 기록 {new}건", flush=True)
-            except ExternalApiError as e:
-                print(f"[{stamp}] 수집 실패: {e}", flush=True)
-            if not args.loop:
-                return
-            time.sleep(args.interval)
+        init_schema(conn)  # DB가 아직 안 떠 있으면 여기서 실패한다 (시작 오류는 그대로 드러낸다)
+    while True:
+        print(run_cycle(), flush=True)
+        if not args.loop:
+            return
+        time.sleep(args.interval)
 
 
 if __name__ == "__main__":

@@ -28,6 +28,7 @@ from service.present import FUEL_LABEL as _FUEL_LABEL
 from service.present import PARK_BASIS as _PARK_BASIS
 from service.present import deadline_text, fee_text, hours_text
 from service.repo import Repo
+from service.timetables import DbTimetables
 
 _COORD = re.compile(r"^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$")
 _WEEKDAY = "월화수목금토일"
@@ -191,7 +192,7 @@ def main(argv: list[str] | None = None) -> None:
                           order=args.sort, holiday=args.holiday)
         cache = ResponseCache(conn, enabled=not args.no_cache)
         try:
-            result = Planner(repo, LiveGateway(cache)).plan(req)
+            result = Planner(repo, LiveGateway(cache, DbTimetables(conn))).plan(req)
         except ExternalApiError as e:
             raise SystemExit(f"외부 API 오류: {e}")
     print(to_json(result) if args.json else render(result), end="")

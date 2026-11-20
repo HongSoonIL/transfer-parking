@@ -54,10 +54,11 @@ class Backend:
 def get_backend() -> Iterator[Backend]:
     from db import connect
     from service.repo import Repo
+    from service.timetables import DbTimetables
 
     with connect() as conn:
         cache = ResponseCache(conn)
-        yield Backend(repo=Repo(conn), gateway=LiveGateway(cache), cache=cache)
+        yield Backend(repo=Repo(conn), gateway=LiveGateway(cache, DbTimetables(conn)), cache=cache)
 
 
 @asynccontextmanager

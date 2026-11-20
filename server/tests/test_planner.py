@@ -45,7 +45,7 @@ class FakeRepo:
 
 
 class FixtureGateway:
-    """운전은 직선거리로 만든 가짜 값, 대중교통은 저장된 TMAP 응답, 시각표는 저장된 시각표."""
+    """운전은 직선거리로 만든 가짜 값, 대중교통은 가짜 TMAP 응답(data/fixtures/tmap), 시각표는 저장된 시각표."""
 
     def __init__(self):
         self.tables = load_timetables()

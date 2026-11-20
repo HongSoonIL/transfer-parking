@@ -1,4 +1,5 @@
-"""저장된 외부 API 응답(data/fixtures)으로 어댑터 파서를 확인한다. 실제 API는 부르지 않는다."""
+"""저장된 외부 API 응답(data/fixtures)으로 어댑터 파서를 확인한다. 실제 API는 부르지 않는다.
+TMAP은 약관(24시간 저장 제한) 때문에 형식만 같은 가짜 응답이다 (data/fixtures/tmap/make_fixtures.py)."""
 
 import pytest
 
@@ -23,7 +24,7 @@ def test_kakao_drive_failure_code():
 def test_tmap_routes(load_fixture):
     raw = load_fixture("tmap/routes_wollong_to_myeongdong.json")
     paths = tmap.parse_routes(raw)
-    assert len(paths) == 8  # 10개 중 시외버스 섞인 2개는 뺀다
+    assert len(paths) == 3  # 4개 중 시외버스 섞인 1개는 뺀다
     p = next(p for p in paths if p.subway_only)
     assert [s.name for s in p.steps if s.kind != "walk"] == ["경의중앙선", "GTX-A", "4호선"]
     first = p.first_ride
@@ -31,8 +32,8 @@ def test_tmap_routes(load_fixture):
     assert first.stops[0] == "월롱" and first.stops[-1] == "대곡"
     assert first.timetable_key == ("경의중앙선", "월롱", "금촌", "대곡")
     assert first.interval_min is None  # TMAP은 배차 간격을 주지 않는다
-    assert p.fare == 4200 and p.total_min == pytest.approx(4108 / 60)  # 초 → 분, 대기 없음
-    assert p.leading_walk_min == pytest.approx(817 / 60)
+    assert p.fare == 4000 and p.total_min == pytest.approx(4110 / 60)  # 초 → 분, 대기 없음
+    assert p.leading_walk_min == pytest.approx(780 / 60)
 
 
 def test_tmap_bus_and_subway_only_filter(load_fixture):

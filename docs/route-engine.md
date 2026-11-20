@@ -80,9 +80,9 @@ DB(1단계 적재)가 필요하고, 외부 API 응답은 DB `route_cache` 테이
 `python -m pytest`. 외부 API를 부르지 않는다.
 
 - 엔진 순수 함수: `tests/test_engine_*.py`
-- 어댑터 파서: `tests/test_adapters_routes.py` — `data/fixtures/{kakao,tmap,opinet}`의 실제 응답 (TMAP은 좌표선 `passShape`·도보 안내 `steps`를 지워 줄임)
+- 어댑터 파서: `tests/test_adapters_routes.py` — `data/fixtures/{kakao,opinet}`의 실제 응답과 `data/fixtures/tmap`의 **가짜 응답**. TMAP은 약관상 결과를 24시간 넘게 저장할 수 없어서 실제 응답을 저장소에 두지 않고, `data/fixtures/tmap/make_fixtures.py`로 파서가 읽는 필드만 같은 형식으로 만든다 (역 순서·지하철 구간 시간만 공개 시각표 값, 나머지는 지어낸 값). 디버깅용으로 받은 실제 응답은 커밋하지 않고 하루 안에 지운다
 - 시각표: `tests/test_timetables.py` — `data/fixtures/tago`의 실제 시각표로 방향 판단 (경의중앙선, 2호선)
-- 플래너 통합: `tests/test_planner.py` — 가짜 Repo + 저장된 TMAP 응답 + `data/fixtures/timetables`(2026-11-19 ODsay 시각표를 엔진 형식으로 옮긴 것). 월롱역 막차 23:19 = 4호선 명동 23:22 − 출구→승강장 도보
+- 플래너 통합: `tests/test_planner.py` — 가짜 Repo + 가짜 TMAP 응답 + `data/fixtures/timetables`(2026-11-19 ODsay 시각표를 엔진 형식으로 옮긴 것). 월롱역 막차 23:19 = 4호선 명동 23:22 − 출구→승강장 도보
 
 ## 완료 기준 확인 방법
 

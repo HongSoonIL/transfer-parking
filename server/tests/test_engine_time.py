@@ -52,7 +52,7 @@ def test_terminal_reaches():
     assert terminal_reaches("", step)
 
 
-# ---------- 저장된 TMAP 경로 + 저장된 시각표로 막차·대기 계산 ----------
+# ---------- 가짜 TMAP 경로 + 저장된 시각표로 막차·대기 계산 ----------
 SEOUL_TO_WOLLONG = ("경의중앙선", "서울", "신촌")
 WOLLONG_TO_SEOUL = ("경의중앙선", "월롱", "금촌")
 
@@ -146,7 +146,7 @@ def test_return_deadline_limited_by_lot_close(return_paths, timetables):
                         timetables=timetables, buffer_min=10, wait_factor=0.5)
     assert d.limited_by == "lot_close"
     assert d.lot_close == datetime(2026, 11, 20, 22, 0)
-    # 4호선 명동 23:22 열차 - 출구→승강장 도보 2분 23초 = 23:19:37 → 분 단위 내림
+    # 4호선 명동 23:22 열차 - 출구→승강장 도보 2분 30초 = 23:19:30 → 분 단위 내림
     assert d.last_train == datetime(2026, 11, 20, 23, 19)
     back = min(expected_min(p, 0.5) for p in return_paths) + lot.walk_min
     raw = 22 * 60 - back - 10

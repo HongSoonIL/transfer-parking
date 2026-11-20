@@ -11,10 +11,22 @@ class ExternalApiError(RuntimeError):
 
 def get_json(url: str, *, params: dict | None = None, headers: dict | None = None, secret: str = "",
              retries: int = 3, timeout: float = 60.0) -> dict:
+    return _request("GET", url, params=params, headers=headers, secret=secret, retries=retries,
+                    timeout=timeout)
+
+
+def post_json(url: str, *, body: dict, headers: dict | None = None, secret: str = "",
+              retries: int = 1, timeout: float = 60.0) -> dict:
+    """POST JSON. 호출마다 요금·한도가 드는 API가 많아 기본은 다시 시도하지 않는다."""
+    return _request("POST", url, json=body, headers=headers, secret=secret, retries=retries,
+                    timeout=timeout)
+
+
+def _request(method: str, url: str, *, secret: str, retries: int, timeout: float, **kw) -> dict:
     last: Exception | None = None
     for attempt in range(retries):
         try:
-            resp = httpx.get(url, params=params, headers=headers, timeout=timeout)
+            resp = httpx.request(method, url, timeout=timeout, **kw)
             if resp.status_code >= 500:
                 raise ExternalApiError(f"HTTP {resp.status_code}")
             if resp.status_code >= 400:
@@ -27,7 +39,10 @@ def get_json(url: str, *, params: dict | None = None, headers: dict | None = Non
             last = e
         except (httpx.HTTPError, ValueError) as e:
             last = ExternalApiError(_mask(f"{type(e).__name__}: {e}", secret))
-        time.sleep(2 * (attempt + 1))
+        if attempt + 1 < retries:
+            time.sleep(2 * (attempt + 1))
+    if retries == 1:
+        raise last  # type: ignore[misc]
     raise ExternalApiError(f"{retries}번 시도 후 실패: {last}")
 
 

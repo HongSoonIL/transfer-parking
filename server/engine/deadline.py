@@ -3,6 +3,7 @@
 t_leave = min(t_last, t_close − T_walk − T_transit) − 여유 시간
 """
 
+import math
 from datetime import date, datetime, timedelta
 
 from .models import DayType, Deadline, Lot, Timetable, TransitPath
@@ -10,7 +11,7 @@ from .timeutil import at_minutes, close_minutes
 from .transit import expected_min, terminal_reaches
 
 
-def last_departure_min(path: TransitPath, timetables: dict[tuple[int, int], Timetable],
+def last_departure_min(path: TransitPath, timetables: dict[tuple, Timetable],
                        dt: DayType) -> float | None:
     """지하철만 타는 귀가 경로에서, 도착지를 늦어도 몇 시(0시 기준 분)에 떠나야 끝까지 갈 수 있는지.
 
@@ -27,7 +28,7 @@ def last_departure_min(path: TransitPath, timetables: dict[tuple[int, int], Time
             continue
         limit -= walk_before
         walk_before = 0.0
-        tt = timetables.get((step.station_id, step.way_code))
+        tt = timetables.get(step.timetable_key)
         trains = tt.by_day.get(dt) if tt else None
         if not trains:
             return None
@@ -40,12 +41,13 @@ def last_departure_min(path: TransitPath, timetables: dict[tuple[int, int], Time
 
 
 def return_deadline(*, service_date: date, dt: DayType, lot: Lot, return_paths: list[TransitPath],
-                    timetables: dict[tuple[int, int], Timetable], buffer_min: float,
+                    timetables: dict[tuple, Timetable], buffer_min: float,
                     wait_factor: float) -> Deadline:
     """귀가 마감. return_paths는 도착지 → 주차한 역의 지하철 경로 후보들 (빠른 순 아님)."""
     notes: list[str] = []
     lasts = [m for p in return_paths if (m := last_departure_min(p, timetables, dt)) is not None]
-    last_train = at_minutes(service_date, max(lasts)) if lasts else None
+    # 경로 시간이 초 단위라 분 단위로 내린다 (보수적)
+    last_train = at_minutes(service_date, math.floor(max(lasts))) if lasts else None
     if not return_paths:
         notes.append("도착지에서 역까지 지하철 경로를 찾지 못했어요")
     elif last_train is None:

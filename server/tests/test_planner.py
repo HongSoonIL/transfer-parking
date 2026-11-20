@@ -1,18 +1,17 @@
 """플래너 통합 테스트: DB·외부 API 대신 가짜 Repo와 저장된 응답(fixtures)을 쓰는 Gateway."""
 
-import json
 import re
 from datetime import datetime
 
 import pytest
 
-from adapters import odsay
-from adapters.http import ExternalApiError
+from adapters import tmap
 from cli.plan import render
-from config import FIXTURES_DIR
 from engine.geo import haversine_m
 from engine.models import DriveLeg, FeeRule, Hours, Lot, Point, StationGroup, TransitPath, TransitStep
 from service.planner import Planner, PlanRequest
+
+from .conftest import load_timetables, load_tmap
 
 ORIGIN = Point(37.9147, 126.8410)  # 파주 파평면
 DEST = Point(37.560989, 126.986325)  # 명동역
@@ -21,10 +20,6 @@ FAKE = Point(37.75, 126.80)
 PAID = FeeRule(is_free=False, basic_minutes=30, basic_fee=500, extra_unit_minutes=10, extra_unit_fee=200,
                daily_max_fee=8000)
 HOURS_22 = Hours("09:00", "22:00", "09:00", "22:00", "09:00", "22:00")
-
-
-def _load(rel):
-    return json.loads((FIXTURES_DIR / rel).read_text(encoding="utf-8"))
 
 
 def lot(i, p, *, walk, fee=PAID, hours=HOURS_22, cap=191, name=None):
@@ -50,40 +45,39 @@ class FakeRepo:
 
 
 class FixtureGateway:
-    """운전은 직선거리로 만든 가짜 값, 대중교통·시각표는 저장된 ODsay 응답."""
+    """운전은 직선거리로 만든 가짜 값, 대중교통은 저장된 TMAP 응답, 시각표는 저장된 시각표."""
 
     def __init__(self):
-        self.outbound = odsay.parse_paths(_load("odsay/path_wollong_to_myeongdong.json"))
-        self.back = odsay.parse_paths(_load("odsay/path_myeongdong_to_wollong_subway.json"))
-        self.origin_paths = odsay.parse_paths(_load("odsay/path_origin_to_myeongdong.json"))
-        self.tables = {}
-        for p in (FIXTURES_DIR / "odsay").glob("timetable_*.json"):
-            _, sid, way = p.stem.split("_")
-            self.tables[(int(sid), int(way))] = odsay.parse_timetable(_load(f"odsay/{p.name}"), int(way))
+        self.tables = load_timetables()
         self.drive_calls = []
+        self.transit_calls = []
+
+    @property
+    def origin_paths(self):
+        return load_tmap("routes_origin_to_myeongdong.json")
 
     def drive(self, origin, dest, depart_at):
         self.drive_calls.append((origin, dest, depart_at))
         d = haversine_m(origin.lat, origin.lng, dest.lat, dest.lng) * 1.3
         return DriveLeg(d, round(d / 700), 2900 if d > 40_000 else 0)
 
-    def transit(self, start, end, *, subway_only=False):
+    def transit(self, start, end, search_at, *, subway_only=False):
+        # 플래너가 배차 간격을 채우며 경로를 바꾸므로 매번 새로 읽는다
+        self.transit_calls.append((start, end, search_at, subway_only))
         if start == ORIGIN:
             return self.origin_paths
         if start == WOLLONG:
-            return self.outbound
+            return load_tmap("routes_wollong_to_myeongdong.json")
         if end == WOLLONG and subway_only:
-            return self.back
+            return load_tmap("routes_myeongdong_to_wollong_2200.json", subway_only=True)
         if start == FAKE:  # 버스만 있는 가상의 역
             return [TransitPath(70, 1500, [TransitStep("walk", 2), TransitStep(
                 "bus", 65, name="버스 9709", start="가짜역", end="명동", interval_min=12),
                 TransitStep("walk", 3)])]
-        raise odsay.NoRouteError("경로 없음")
+        raise tmap.NoRouteError("경로 없음")
 
-    def timetable(self, station_id, way_code):
-        if (station_id, way_code) not in self.tables:
-            raise ExternalApiError("fixture 없음")
-        return self.tables[(station_id, way_code)]
+    def timetable(self, key, hint_min=None):
+        return self.tables.get(key)  # ByDirection: 하차역은 무시
 
     def fuel_price(self, address, fuel):
         return 1862.0, "경기 파주시"
@@ -127,9 +121,10 @@ def test_wollong_option(result):
     assert o.cost.transit == 2 * o.transit.fare
     assert o.first_wait_min >= 0
     assert o.total_min == pytest.approx(o.drive.duration_min + 3 + 4 + o.transit_min)
-    # 귀가 마감: 주차장 22:00 종료가 막차(23:21)보다 먼저
+    # 귀가 마감: 주차장 22:00 종료가 막차(23:19)보다 먼저.
+    # 막차는 가는 길 응답의 지하철만 쓰는 경로를 뒤집어 계산한다 (4호선 명동 23:22 - 출구→승강장 도보)
     assert o.deadline.limited_by == "lot_close"
-    assert o.deadline.last_train == datetime(2026, 11, 20, 23, 21)
+    assert o.deadline.last_train == datetime(2026, 11, 20, 23, 19)
     assert o.deadline.leave_by < datetime(2026, 11, 20, 22, 0)
     # 플랜 B ① 같은 역 다른 주차장, 마감도 따로 계산
     assert o.plan_b.kind == "same_station" and o.plan_b.lot.name == "월롱 제2"
@@ -143,6 +138,21 @@ def test_bus_only_station_gets_other_station_plan_b(result):
     assert o.deadline.leave_by is None and o.deadline.notes  # 지하철 귀가 경로 없음
     assert o.transit.first_ride.kind == "bus"
     assert o.transit_min == 70 + 12 * 0.5  # 버스는 시각표가 없어 배차 간격 절반을 대기로
+
+
+def test_return_paths_reuse_outbound_to_save_calls(result):
+    _, gw = result
+    # 월롱은 가는 길 응답에 지하철만 쓰는 경로가 있어 귀가 경로를 따로 조회하지 않는다
+    assert not [c for c in gw.transit_calls if c[1] == WOLLONG]
+    # 버스만 있는 역은 귀가 시각(18:00)으로 한 번 더 조회한다
+    back = [c for c in gw.transit_calls if c[1] == FAKE]
+    assert back and back[0][2] == datetime(2026, 11, 20, 18, 0) and back[0][3]
+
+
+def test_transit_search_uses_station_arrival_time(result):
+    _, gw = result
+    at = next(c[2] for c in gw.transit_calls if c[0] == WOLLONG)
+    assert datetime(2026, 11, 20, 8, 0) < at < datetime(2026, 11, 20, 9, 30)
 
 
 def test_future_departure_is_passed_to_drive(result):

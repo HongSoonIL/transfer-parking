@@ -117,3 +117,12 @@ CREATE TABLE IF NOT EXISTS ridership_hourly (
     use_month       text NOT NULL,           -- YYYYMM
     PRIMARY KEY (station_name, hour)
 );
+
+-- 역별 요일 유형 보정 계수 (CardSubwayStatsNew 일별 승차: 요일 유형 중앙값 ÷ 그달 일 평균). ridership_hourly에 곱해 쓴다.
+CREATE TABLE IF NOT EXISTS ridership_day_factor (
+    station_name    text NOT NULL,
+    day_type        text NOT NULL,           -- weekday | saturday | holiday
+    factor          real NOT NULL,
+    use_month       text NOT NULL,
+    PRIMARY KEY (station_name, day_type)
+);

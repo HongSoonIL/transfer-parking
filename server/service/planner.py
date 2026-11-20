@@ -274,7 +274,7 @@ class Planner:
         """주차 상태 문구 3단계: 서울 실시간이 있으면 실시간, 없으면 역 시간대별 승차 인원."""
         dt = DayType.HOLIDAY if self.req.holiday else day_type(arrive_at.date())
         live = self.repo.live_snapshot(lot.seoul_code, self.now, arrive_at, dt) if lot.seoul_code else None
-        riders = self.repo.station_riders(station.name, arrive_at.hour) if station else None
+        riders = self.repo.station_riders(station.name, arrive_at.hour, dt) if station else None
         return parking_status.predict(live=live, riders=riders, capacity=lot.capacity, now=self.now,
                                       arrive_at=arrive_at, th=self.TH)
 

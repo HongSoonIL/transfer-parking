@@ -53,7 +53,7 @@ class FakeRepo:
 
     riders: dict = {}  # 역 이름 → 첫차부터 누적 승차 (없으면 None)
 
-    def station_riders(self, station_name, hour):
+    def station_riders(self, station_name, hour, dt):
         return self.riders.get(station_name)
 
 

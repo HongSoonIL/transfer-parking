@@ -1,0 +1,999 @@
+{
+ "CardSubwayStatsNew": {
+  "list_total_count": 124,
+  "row": [
+   {
+    "USE_YMD": "20261001",
+    "SBWY_ROUT_LN_NM": "2호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "70936",
+    "GTOFF_TNOPE": "75245",
+    "REG_YMD": "20261004"
+   },
+   {
+    "USE_YMD": "20261001",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "2320",
+    "GTOFF_TNOPE": "2540",
+    "REG_YMD": "20261004"
+   },
+   {
+    "USE_YMD": "20261001",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "월롱",
+    "GTON_TNOPE": "2666",
+    "GTOFF_TNOPE": "2266",
+    "REG_YMD": "20261004"
+   },
+   {
+    "USE_YMD": "20261001",
+    "SBWY_ROUT_LN_NM": "공항철도 1호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "14599",
+    "GTOFF_TNOPE": "15446",
+    "REG_YMD": "20261004"
+   },
+   {
+    "USE_YMD": "20261002",
+    "SBWY_ROUT_LN_NM": "2호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "81511",
+    "GTOFF_TNOPE": "91234",
+    "REG_YMD": "20261005"
+   },
+   {
+    "USE_YMD": "20261002",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "3062",
+    "GTOFF_TNOPE": "3480",
+    "REG_YMD": "20261005"
+   },
+   {
+    "USE_YMD": "20261002",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "월롱",
+    "GTON_TNOPE": "3198",
+    "GTOFF_TNOPE": "2457",
+    "REG_YMD": "20261005"
+   },
+   {
+    "USE_YMD": "20261002",
+    "SBWY_ROUT_LN_NM": "공항철도 1호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "17931",
+    "GTOFF_TNOPE": "18324",
+    "REG_YMD": "20261005"
+   },
+   {
+    "USE_YMD": "20261003",
+    "SBWY_ROUT_LN_NM": "2호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "95637",
+    "GTOFF_TNOPE": "106431",
+    "REG_YMD": "20261006"
+   },
+   {
+    "USE_YMD": "20261003",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "3850",
+    "GTOFF_TNOPE": "4381",
+    "REG_YMD": "20261006"
+   },
+   {
+    "USE_YMD": "20261003",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "월롱",
+    "GTON_TNOPE": "1337",
+    "GTOFF_TNOPE": "1200",
+    "REG_YMD": "20261006"
+   },
+   {
+    "USE_YMD": "20261003",
+    "SBWY_ROUT_LN_NM": "공항철도 1호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "23084",
+    "GTOFF_TNOPE": "22271",
+    "REG_YMD": "20261006"
+   },
+   {
+    "USE_YMD": "20261004",
+    "SBWY_ROUT_LN_NM": "2호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "87939",
+    "GTOFF_TNOPE": "94607",
+    "REG_YMD": "20261007"
+   },
+   {
+    "USE_YMD": "20261004",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "3666",
+    "GTOFF_TNOPE": "4467",
+    "REG_YMD": "20261007"
+   },
+   {
+    "USE_YMD": "20261004",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "월롱",
+    "GTON_TNOPE": "1005",
+    "GTOFF_TNOPE": "1057",
+    "REG_YMD": "20261007"
+   },
+   {
+    "USE_YMD": "20261004",
+    "SBWY_ROUT_LN_NM": "공항철도 1호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "22236",
+    "GTOFF_TNOPE": "19892",
+    "REG_YMD": "20261007"
+   },
+   {
+    "USE_YMD": "20261005",
+    "SBWY_ROUT_LN_NM": "2호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "72053",
+    "GTOFF_TNOPE": "74181",
+    "REG_YMD": "20261008"
+   },
+   {
+    "USE_YMD": "20261005",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "2614",
+    "GTOFF_TNOPE": "2974",
+    "REG_YMD": "20261008"
+   },
+   {
+    "USE_YMD": "20261005",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "월롱",
+    "GTON_TNOPE": "993",
+    "GTOFF_TNOPE": "1275",
+    "REG_YMD": "20261008"
+   },
+   {
+    "USE_YMD": "20261005",
+    "SBWY_ROUT_LN_NM": "공항철도 1호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "17083",
+    "GTOFF_TNOPE": "14840",
+    "REG_YMD": "20261008"
+   },
+   {
+    "USE_YMD": "20261006",
+    "SBWY_ROUT_LN_NM": "2호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "68919",
+    "GTOFF_TNOPE": "72799",
+    "REG_YMD": "20261009"
+   },
+   {
+    "USE_YMD": "20261006",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "2321",
+    "GTOFF_TNOPE": "2513",
+    "REG_YMD": "20261009"
+   },
+   {
+    "USE_YMD": "20261006",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "월롱",
+    "GTON_TNOPE": "2564",
+    "GTOFF_TNOPE": "2258",
+    "REG_YMD": "20261009"
+   },
+   {
+    "USE_YMD": "20261006",
+    "SBWY_ROUT_LN_NM": "공항철도 1호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "15083",
+    "GTOFF_TNOPE": "14227",
+    "REG_YMD": "20261009"
+   },
+   {
+    "USE_YMD": "20261007",
+    "SBWY_ROUT_LN_NM": "2호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "68534",
+    "GTOFF_TNOPE": "72098",
+    "REG_YMD": "20261010"
+   },
+   {
+    "USE_YMD": "20261007",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "2453",
+    "GTOFF_TNOPE": "2771",
+    "REG_YMD": "20261010"
+   },
+   {
+    "USE_YMD": "20261007",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "월롱",
+    "GTON_TNOPE": "2593",
+    "GTOFF_TNOPE": "2236",
+    "REG_YMD": "20261010"
+   },
+   {
+    "USE_YMD": "20261007",
+    "SBWY_ROUT_LN_NM": "공항철도 1호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "14994",
+    "GTOFF_TNOPE": "14856",
+    "REG_YMD": "20261010"
+   },
+   {
+    "USE_YMD": "20261008",
+    "SBWY_ROUT_LN_NM": "2호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "75945",
+    "GTOFF_TNOPE": "83497",
+    "REG_YMD": "20261011"
+   },
+   {
+    "USE_YMD": "20261008",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "2806",
+    "GTOFF_TNOPE": "3083",
+    "REG_YMD": "20261011"
+   },
+   {
+    "USE_YMD": "20261008",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "월롱",
+    "GTON_TNOPE": "2897",
+    "GTOFF_TNOPE": "2239",
+    "REG_YMD": "20261011"
+   },
+   {
+    "USE_YMD": "20261008",
+    "SBWY_ROUT_LN_NM": "공항철도 1호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "16644",
+    "GTOFF_TNOPE": "17066",
+    "REG_YMD": "20261011"
+   },
+   {
+    "USE_YMD": "20261009",
+    "SBWY_ROUT_LN_NM": "2호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "85280",
+    "GTOFF_TNOPE": "96136",
+    "REG_YMD": "20261012"
+   },
+   {
+    "USE_YMD": "20261009",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "3503",
+    "GTOFF_TNOPE": "3828",
+    "REG_YMD": "20261012"
+   },
+   {
+    "USE_YMD": "20261009",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "월롱",
+    "GTON_TNOPE": "1249",
+    "GTOFF_TNOPE": "1156",
+    "REG_YMD": "20261012"
+   },
+   {
+    "USE_YMD": "20261009",
+    "SBWY_ROUT_LN_NM": "공항철도 1호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "20935",
+    "GTOFF_TNOPE": "19627",
+    "REG_YMD": "20261012"
+   },
+   {
+    "USE_YMD": "20261010",
+    "SBWY_ROUT_LN_NM": "2호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "87279",
+    "GTOFF_TNOPE": "95738",
+    "REG_YMD": "20261013"
+   },
+   {
+    "USE_YMD": "20261010",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "3245",
+    "GTOFF_TNOPE": "3846",
+    "REG_YMD": "20261013"
+   },
+   {
+    "USE_YMD": "20261010",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "월롱",
+    "GTON_TNOPE": "1200",
+    "GTOFF_TNOPE": "1185",
+    "REG_YMD": "20261013"
+   },
+   {
+    "USE_YMD": "20261010",
+    "SBWY_ROUT_LN_NM": "공항철도 1호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "21336",
+    "GTOFF_TNOPE": "19739",
+    "REG_YMD": "20261013"
+   },
+   {
+    "USE_YMD": "20261011",
+    "SBWY_ROUT_LN_NM": "2호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "65885",
+    "GTOFF_TNOPE": "67892",
+    "REG_YMD": "20261014"
+   },
+   {
+    "USE_YMD": "20261011",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "2715",
+    "GTOFF_TNOPE": "2848",
+    "REG_YMD": "20261014"
+   },
+   {
+    "USE_YMD": "20261011",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "월롱",
+    "GTON_TNOPE": "863",
+    "GTOFF_TNOPE": "1272",
+    "REG_YMD": "20261014"
+   },
+   {
+    "USE_YMD": "20261011",
+    "SBWY_ROUT_LN_NM": "공항철도 1호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "16448",
+    "GTOFF_TNOPE": "14025",
+    "REG_YMD": "20261014"
+   },
+   {
+    "USE_YMD": "20261012",
+    "SBWY_ROUT_LN_NM": "2호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "64001",
+    "GTOFF_TNOPE": "66756",
+    "REG_YMD": "20261015"
+   },
+   {
+    "USE_YMD": "20261012",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "2128",
+    "GTOFF_TNOPE": "2358",
+    "REG_YMD": "20261015"
+   },
+   {
+    "USE_YMD": "20261012",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "월롱",
+    "GTON_TNOPE": "2510",
+    "GTOFF_TNOPE": "2336",
+    "REG_YMD": "20261015"
+   },
+   {
+    "USE_YMD": "20261012",
+    "SBWY_ROUT_LN_NM": "공항철도 1호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "14079",
+    "GTOFF_TNOPE": "13156",
+    "REG_YMD": "20261015"
+   },
+   {
+    "USE_YMD": "20261013",
+    "SBWY_ROUT_LN_NM": "2호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "65124",
+    "GTOFF_TNOPE": "68281",
+    "REG_YMD": "20261016"
+   },
+   {
+    "USE_YMD": "20261013",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "2228",
+    "GTOFF_TNOPE": "2439",
+    "REG_YMD": "20261016"
+   },
+   {
+    "USE_YMD": "20261013",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "월롱",
+    "GTON_TNOPE": "2466",
+    "GTOFF_TNOPE": "2168",
+    "REG_YMD": "20261016"
+   },
+   {
+    "USE_YMD": "20261013",
+    "SBWY_ROUT_LN_NM": "공항철도 1호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "14065",
+    "GTOFF_TNOPE": "13895",
+    "REG_YMD": "20261016"
+   },
+   {
+    "USE_YMD": "20261014",
+    "SBWY_ROUT_LN_NM": "2호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "68067",
+    "GTOFF_TNOPE": "72261",
+    "REG_YMD": "20261017"
+   },
+   {
+    "USE_YMD": "20261014",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "2400",
+    "GTOFF_TNOPE": "2561",
+    "REG_YMD": "20261017"
+   },
+   {
+    "USE_YMD": "20261014",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "월롱",
+    "GTON_TNOPE": "2569",
+    "GTOFF_TNOPE": "2186",
+    "REG_YMD": "20261017"
+   },
+   {
+    "USE_YMD": "20261014",
+    "SBWY_ROUT_LN_NM": "공항철도 1호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "14737",
+    "GTOFF_TNOPE": "14570",
+    "REG_YMD": "20261017"
+   },
+   {
+    "USE_YMD": "20261015",
+    "SBWY_ROUT_LN_NM": "2호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "69824",
+    "GTOFF_TNOPE": "73663",
+    "REG_YMD": "20261018"
+   },
+   {
+    "USE_YMD": "20261015",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "2250",
+    "GTOFF_TNOPE": "2563",
+    "REG_YMD": "20261018"
+   },
+   {
+    "USE_YMD": "20261015",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "월롱",
+    "GTON_TNOPE": "2709",
+    "GTOFF_TNOPE": "2344",
+    "REG_YMD": "20261018"
+   },
+   {
+    "USE_YMD": "20261015",
+    "SBWY_ROUT_LN_NM": "공항철도 1호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "14728",
+    "GTOFF_TNOPE": "15107",
+    "REG_YMD": "20261018"
+   },
+   {
+    "USE_YMD": "20261016",
+    "SBWY_ROUT_LN_NM": "2호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "77425",
+    "GTOFF_TNOPE": "85104",
+    "REG_YMD": "20261019"
+   },
+   {
+    "USE_YMD": "20261016",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "2677",
+    "GTOFF_TNOPE": "3217",
+    "REG_YMD": "20261019"
+   },
+   {
+    "USE_YMD": "20261016",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "월롱",
+    "GTON_TNOPE": "3150",
+    "GTOFF_TNOPE": "2463",
+    "REG_YMD": "20261019"
+   },
+   {
+    "USE_YMD": "20261016",
+    "SBWY_ROUT_LN_NM": "공항철도 1호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "17207",
+    "GTOFF_TNOPE": "17416",
+    "REG_YMD": "20261019"
+   },
+   {
+    "USE_YMD": "20261017",
+    "SBWY_ROUT_LN_NM": "2호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "89087",
+    "GTOFF_TNOPE": "99747",
+    "REG_YMD": "20261020"
+   },
+   {
+    "USE_YMD": "20261017",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "3311",
+    "GTOFF_TNOPE": "3806",
+    "REG_YMD": "20261020"
+   },
+   {
+    "USE_YMD": "20261017",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "월롱",
+    "GTON_TNOPE": "1439",
+    "GTOFF_TNOPE": "1234",
+    "REG_YMD": "20261020"
+   },
+   {
+    "USE_YMD": "20261017",
+    "SBWY_ROUT_LN_NM": "공항철도 1호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "21267",
+    "GTOFF_TNOPE": "19922",
+    "REG_YMD": "20261020"
+   },
+   {
+    "USE_YMD": "20261018",
+    "SBWY_ROUT_LN_NM": "2호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "58217",
+    "GTOFF_TNOPE": "59472",
+    "REG_YMD": "20261021"
+   },
+   {
+    "USE_YMD": "20261018",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "2059",
+    "GTOFF_TNOPE": "2251",
+    "REG_YMD": "20261021"
+   },
+   {
+    "USE_YMD": "20261018",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "월롱",
+    "GTON_TNOPE": "746",
+    "GTOFF_TNOPE": "1088",
+    "REG_YMD": "20261021"
+   },
+   {
+    "USE_YMD": "20261018",
+    "SBWY_ROUT_LN_NM": "공항철도 1호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "14563",
+    "GTOFF_TNOPE": "12835",
+    "REG_YMD": "20261021"
+   },
+   {
+    "USE_YMD": "20261019",
+    "SBWY_ROUT_LN_NM": "2호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "66732",
+    "GTOFF_TNOPE": "69545",
+    "REG_YMD": "20261022"
+   },
+   {
+    "USE_YMD": "20261019",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "2157",
+    "GTOFF_TNOPE": "2477",
+    "REG_YMD": "20261022"
+   },
+   {
+    "USE_YMD": "20261019",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "월롱",
+    "GTON_TNOPE": "2506",
+    "GTOFF_TNOPE": "2231",
+    "REG_YMD": "20261022"
+   },
+   {
+    "USE_YMD": "20261019",
+    "SBWY_ROUT_LN_NM": "공항철도 1호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "14432",
+    "GTOFF_TNOPE": "13798",
+    "REG_YMD": "20261022"
+   },
+   {
+    "USE_YMD": "20261020",
+    "SBWY_ROUT_LN_NM": "2호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "67354",
+    "GTOFF_TNOPE": "70295",
+    "REG_YMD": "20261023"
+   },
+   {
+    "USE_YMD": "20261020",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "2296",
+    "GTOFF_TNOPE": "2421",
+    "REG_YMD": "20261023"
+   },
+   {
+    "USE_YMD": "20261020",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "월롱",
+    "GTON_TNOPE": "2612",
+    "GTOFF_TNOPE": "2189",
+    "REG_YMD": "20261023"
+   },
+   {
+    "USE_YMD": "20261020",
+    "SBWY_ROUT_LN_NM": "공항철도 1호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "14452",
+    "GTOFF_TNOPE": "14012",
+    "REG_YMD": "20261023"
+   },
+   {
+    "USE_YMD": "20261021",
+    "SBWY_ROUT_LN_NM": "2호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "68660",
+    "GTOFF_TNOPE": "72251",
+    "REG_YMD": "20261024"
+   },
+   {
+    "USE_YMD": "20261021",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "2235",
+    "GTOFF_TNOPE": "2530",
+    "REG_YMD": "20261024"
+   },
+   {
+    "USE_YMD": "20261021",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "월롱",
+    "GTON_TNOPE": "2504",
+    "GTOFF_TNOPE": "2336",
+    "REG_YMD": "20261024"
+   },
+   {
+    "USE_YMD": "20261021",
+    "SBWY_ROUT_LN_NM": "공항철도 1호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "14301",
+    "GTOFF_TNOPE": "14220",
+    "REG_YMD": "20261024"
+   },
+   {
+    "USE_YMD": "20261022",
+    "SBWY_ROUT_LN_NM": "2호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "71846",
+    "GTOFF_TNOPE": "76678",
+    "REG_YMD": "20261025"
+   },
+   {
+    "USE_YMD": "20261022",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "2281",
+    "GTOFF_TNOPE": "2682",
+    "REG_YMD": "20261025"
+   },
+   {
+    "USE_YMD": "20261022",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "월롱",
+    "GTON_TNOPE": "2582",
+    "GTOFF_TNOPE": "2240",
+    "REG_YMD": "20261025"
+   },
+   {
+    "USE_YMD": "20261022",
+    "SBWY_ROUT_LN_NM": "공항철도 1호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "15060",
+    "GTOFF_TNOPE": "14970",
+    "REG_YMD": "20261025"
+   },
+   {
+    "USE_YMD": "20261023",
+    "SBWY_ROUT_LN_NM": "2호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "79715",
+    "GTOFF_TNOPE": "88513",
+    "REG_YMD": "20261026"
+   },
+   {
+    "USE_YMD": "20261023",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "2752",
+    "GTOFF_TNOPE": "3063",
+    "REG_YMD": "20261026"
+   },
+   {
+    "USE_YMD": "20261023",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "월롱",
+    "GTON_TNOPE": "3324",
+    "GTOFF_TNOPE": "2418",
+    "REG_YMD": "20261026"
+   },
+   {
+    "USE_YMD": "20261023",
+    "SBWY_ROUT_LN_NM": "공항철도 1호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "17655",
+    "GTOFF_TNOPE": "17758",
+    "REG_YMD": "20261026"
+   },
+   {
+    "USE_YMD": "20261024",
+    "SBWY_ROUT_LN_NM": "2호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "88985",
+    "GTOFF_TNOPE": "99944",
+    "REG_YMD": "20261027"
+   },
+   {
+    "USE_YMD": "20261024",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "3533",
+    "GTOFF_TNOPE": "4052",
+    "REG_YMD": "20261027"
+   },
+   {
+    "USE_YMD": "20261024",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "월롱",
+    "GTON_TNOPE": "1480",
+    "GTOFF_TNOPE": "1303",
+    "REG_YMD": "20261027"
+   },
+   {
+    "USE_YMD": "20261024",
+    "SBWY_ROUT_LN_NM": "공항철도 1호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "21813",
+    "GTOFF_TNOPE": "19947",
+    "REG_YMD": "20261027"
+   },
+   {
+    "USE_YMD": "20261025",
+    "SBWY_ROUT_LN_NM": "2호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "71138",
+    "GTOFF_TNOPE": "74093",
+    "REG_YMD": "20261028"
+   },
+   {
+    "USE_YMD": "20261025",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "2830",
+    "GTOFF_TNOPE": "3055",
+    "REG_YMD": "20261028"
+   },
+   {
+    "USE_YMD": "20261025",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "월롱",
+    "GTON_TNOPE": "1029",
+    "GTOFF_TNOPE": "1359",
+    "REG_YMD": "20261028"
+   },
+   {
+    "USE_YMD": "20261025",
+    "SBWY_ROUT_LN_NM": "공항철도 1호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "17684",
+    "GTOFF_TNOPE": "15681",
+    "REG_YMD": "20261028"
+   },
+   {
+    "USE_YMD": "20261026",
+    "SBWY_ROUT_LN_NM": "2호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "67187",
+    "GTOFF_TNOPE": "69978",
+    "REG_YMD": "20261029"
+   },
+   {
+    "USE_YMD": "20261026",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "2127",
+    "GTOFF_TNOPE": "2400",
+    "REG_YMD": "20261029"
+   },
+   {
+    "USE_YMD": "20261026",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "월롱",
+    "GTON_TNOPE": "2542",
+    "GTOFF_TNOPE": "2304",
+    "REG_YMD": "20261029"
+   },
+   {
+    "USE_YMD": "20261026",
+    "SBWY_ROUT_LN_NM": "공항철도 1호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "14559",
+    "GTOFF_TNOPE": "14184",
+    "REG_YMD": "20261029"
+   },
+   {
+    "USE_YMD": "20261027",
+    "SBWY_ROUT_LN_NM": "2호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "70184",
+    "GTOFF_TNOPE": "73103",
+    "REG_YMD": "20261030"
+   },
+   {
+    "USE_YMD": "20261027",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "2222",
+    "GTOFF_TNOPE": "2540",
+    "REG_YMD": "20261030"
+   },
+   {
+    "USE_YMD": "20261027",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "월롱",
+    "GTON_TNOPE": "2541",
+    "GTOFF_TNOPE": "2261",
+    "REG_YMD": "20261030"
+   },
+   {
+    "USE_YMD": "20261027",
+    "SBWY_ROUT_LN_NM": "공항철도 1호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "14417",
+    "GTOFF_TNOPE": "14550",
+    "REG_YMD": "20261030"
+   },
+   {
+    "USE_YMD": "20261028",
+    "SBWY_ROUT_LN_NM": "2호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "71649",
+    "GTOFF_TNOPE": "75364",
+    "REG_YMD": "20261031"
+   },
+   {
+    "USE_YMD": "20261028",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "2390",
+    "GTOFF_TNOPE": "2631",
+    "REG_YMD": "20261031"
+   },
+   {
+    "USE_YMD": "20261028",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "월롱",
+    "GTON_TNOPE": "2536",
+    "GTOFF_TNOPE": "2270",
+    "REG_YMD": "20261031"
+   },
+   {
+    "USE_YMD": "20261028",
+    "SBWY_ROUT_LN_NM": "공항철도 1호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "14730",
+    "GTOFF_TNOPE": "14595",
+    "REG_YMD": "20261031"
+   },
+   {
+    "USE_YMD": "20261029",
+    "SBWY_ROUT_LN_NM": "2호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "72579",
+    "GTOFF_TNOPE": "77102",
+    "REG_YMD": "20261101"
+   },
+   {
+    "USE_YMD": "20261029",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "2147",
+    "GTOFF_TNOPE": "2467",
+    "REG_YMD": "20261101"
+   },
+   {
+    "USE_YMD": "20261029",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "월롱",
+    "GTON_TNOPE": "2497",
+    "GTOFF_TNOPE": "2199",
+    "REG_YMD": "20261101"
+   },
+   {
+    "USE_YMD": "20261029",
+    "SBWY_ROUT_LN_NM": "공항철도 1호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "14834",
+    "GTOFF_TNOPE": "15153",
+    "REG_YMD": "20261101"
+   },
+   {
+    "USE_YMD": "20261030",
+    "SBWY_ROUT_LN_NM": "2호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "81866",
+    "GTOFF_TNOPE": "94023",
+    "REG_YMD": "20261102"
+   },
+   {
+    "USE_YMD": "20261030",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "2943",
+    "GTOFF_TNOPE": "3342",
+    "REG_YMD": "20261102"
+   },
+   {
+    "USE_YMD": "20261030",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "월롱",
+    "GTON_TNOPE": "3091",
+    "GTOFF_TNOPE": "2394",
+    "REG_YMD": "20261102"
+   },
+   {
+    "USE_YMD": "20261030",
+    "SBWY_ROUT_LN_NM": "공항철도 1호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "18669",
+    "GTOFF_TNOPE": "18335",
+    "REG_YMD": "20261102"
+   },
+   {
+    "USE_YMD": "20261031",
+    "SBWY_ROUT_LN_NM": "2호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "102125",
+    "GTOFF_TNOPE": "133914",
+    "REG_YMD": "20261103"
+   },
+   {
+    "USE_YMD": "20261031",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "4486",
+    "GTOFF_TNOPE": "5017",
+    "REG_YMD": "20261103"
+   },
+   {
+    "USE_YMD": "20261031",
+    "SBWY_ROUT_LN_NM": "경의선",
+    "SBWY_STNS_NM": "월롱",
+    "GTON_TNOPE": "1484",
+    "GTOFF_TNOPE": "1405",
+    "REG_YMD": "20261103"
+   },
+   {
+    "USE_YMD": "20261031",
+    "SBWY_ROUT_LN_NM": "공항철도 1호선",
+    "SBWY_STNS_NM": "홍대입구",
+    "GTON_TNOPE": "26314",
+    "GTOFF_TNOPE": "23957",
+    "REG_YMD": "20261103"
+   }
+  ]
+ }
+}

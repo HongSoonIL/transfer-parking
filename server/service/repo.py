@@ -121,18 +121,24 @@ class Repo:
         rate = fill_rate(points, min_pairs=config.PARKING_FILL_MIN_PAIRS)
         return LiveSnapshot(row[0], row[1], row[2], rate)
 
-    def station_riders(self, station_name: str, hour: int) -> float | None:
-        """첫차(4시)부터 hour시까지 그 역 하루 평균 누적 승차 인원. 자료가 없는 역이면 None.
+    def station_riders(self, station_name: str, hour: int, dt: DayType) -> float | None:
+        """첫차(4시)부터 hour시까지 그 역 누적 승차 인원 (dt 요일 유형의 하루). 자료가 없는 역이면 None.
 
         환승주차장은 아침에 차고 낮에 잘 비지 않아서, 그 시간 한 시간보다 그때까지 누적이 주차장 상태에 가깝다.
-        요일 구분이 없는 월 평균이다 (batch.ridership).
+        월 평균 시간대별 승차에 역별 요일 유형 보정 계수를 곱한다 (batch.ridership). 계수가 없으면 1.
         """
+        name = station_base(station_name)
         hours = list(range(4, hour + 1)) if hour >= 4 else [*range(4, 24), *range(0, hour + 1)]
         row = self.conn.execute(
             "SELECT count(*), sum(riders_per_day) FROM ridership_hourly WHERE station_name = %s AND hour = ANY(%s)",
-            (station_base(station_name), hours),
+            (name, hours),
         ).fetchone()
-        return float(row[1]) if row and row[0] else None
+        if not row or not row[0]:
+            return None
+        f = self.conn.execute(
+            "SELECT factor FROM ridership_day_factor WHERE station_name = %s AND day_type = %s", (name, dt.value),
+        ).fetchone()
+        return float(row[1]) * (float(f[0]) if f else 1.0)
 
     def lot_detail(self, lot_id: str) -> tuple[Lot, str | None] | None:
         """주차장 하나 (GET /parking/{id}). (Lot, 주소). 도보 거리는 역과 무관하므로 0."""

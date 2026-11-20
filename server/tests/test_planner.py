@@ -14,6 +14,8 @@ from service.planner import BUS_WAIT_NOTE, Planner, PlanRequest
 
 from .conftest import load_timetables, load_tmap
 
+from .conftest import load_timetables, load_tmap
+
 ORIGIN = Point(37.9147, 126.8410)  # 파주 파평면
 DEST = Point(37.560989, 126.986325)  # 명동역
 WOLLONG = Point(37.7963, 126.7920)
@@ -150,6 +152,21 @@ def test_bus_only_station_gets_other_station_plan_b(result):
     assert o.transit.first_ride.kind == "bus"
     assert o.transit_min == 70  # 버스는 시각표도 배차 간격도 몰라 대기 시간을 더하지 않는다
     assert BUS_WAIT_NOTE in o.warnings
+
+
+def test_return_paths_reuse_outbound_to_save_calls(result):
+    _, gw = result
+    # 월롱은 가는 길 응답에 지하철만 쓰는 경로가 있어 귀가 경로를 따로 조회하지 않는다
+    assert not [c for c in gw.transit_calls if c[1] == WOLLONG]
+    # 버스만 있는 역은 귀가 시각(18:00)으로 한 번 더 조회한다
+    back = [c for c in gw.transit_calls if c[1] == FAKE]
+    assert back and back[0][2] == datetime(2026, 11, 20, 18, 0) and back[0][3]
+
+
+def test_transit_search_uses_station_arrival_time(result):
+    _, gw = result
+    at = next(c[2] for c in gw.transit_calls if c[0] == WOLLONG)
+    assert datetime(2026, 11, 20, 8, 0) < at < datetime(2026, 11, 20, 9, 30)
 
 
 def test_return_paths_reuse_outbound_to_save_calls(result):

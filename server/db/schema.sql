@@ -82,9 +82,29 @@ ALTER TABLE station_parking DROP COLUMN IF EXISTS via_transfer_list;
 -- 2단계 경로 엔진: 외부 API 응답 캐시 (PRD 호출량 줄이기). 키는 adapters/cache.py가 만든다.
 CREATE TABLE IF NOT EXISTS route_cache (
     cache_key    text PRIMARY KEY,
-    provider     text NOT NULL,             -- kakao_drive | odsay_path | odsay_timetable | opinet
+    provider     text NOT NULL,             -- kakao_drive | tmap_transit | opinet
     response     jsonb NOT NULL,
     fetched_at   timestamptz NOT NULL DEFAULT now(),
     expires_at   timestamptz NOT NULL
 );
 CREATE INDEX IF NOT EXISTS route_cache_expires_idx ON route_cache (expires_at);
+
+-- 지하철 시각표 (TAGO 지하철정보, batch.timetables로 월 1회). 첫 열차 대기·환승 대기·막차 계산에 쓴다.
+CREATE TABLE IF NOT EXISTS subway_stations_tago (
+    tago_id      text PRIMARY KEY,           -- 예: MTRKRK4K333
+    name         text NOT NULL,              -- TAGO 역 이름 원문 (예: 월롱(서영대학교))
+    base_name    text NOT NULL,              -- engine.models.station_base (예: 월롱)
+    line_raw     text NOT NULL,              -- TAGO 노선 이름 원문 (예: 경의중앙)
+    line         text NOT NULL,              -- engine.lines.canonical_line (예: 경의중앙선)
+    loaded_at    timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS subway_stations_tago_line_idx ON subway_stations_tago (line, base_name);
+
+CREATE TABLE IF NOT EXISTS subway_timetables (
+    tago_id      text NOT NULL REFERENCES subway_stations_tago ON DELETE CASCADE,
+    day_type     text NOT NULL,              -- weekday | saturday | holiday
+    up_down      text NOT NULL,              -- U | D (어느 쪽이 어느 역으로 가는지는 engine.timetable_match가 정한다)
+    trains       jsonb NOT NULL,             -- [[출발 분|null, 도착 분|null, 종착역]], 분은 그날 0시 기준 (0~3시는 +24시간)
+    loaded_at    timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (tago_id, day_type, up_down)
+);

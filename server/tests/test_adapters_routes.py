@@ -2,10 +2,12 @@
 
 import pytest
 
-from adapters import kakao, odsay, opinet
+import config
+from adapters import kakao, opinet, tmap
 from adapters.cache import grid
 from adapters.http import ExternalApiError
-from engine.models import DayType, Point
+from engine.lines import canonical_line
+from engine.models import Point
 
 
 def test_kakao_drive(load_fixture):
@@ -18,38 +20,53 @@ def test_kakao_drive_failure_code():
         kakao.parse_drive({"routes": [{"result_code": 104, "result_msg": "출발지와 도착지가 너무 가까움"}]})
 
 
-def test_odsay_paths(load_fixture):
-    paths = odsay.parse_paths(load_fixture("odsay/path_wollong_to_myeongdong.json"))
-    p = paths[0]
+def test_tmap_routes(load_fixture):
+    raw = load_fixture("tmap/routes_wollong_to_myeongdong.json")
+    paths = tmap.parse_routes(raw)
+    assert len(paths) == 8  # 10개 중 시외버스 섞인 2개는 뺀다
+    p = next(p for p in paths if p.subway_only)
+    assert [s.name for s in p.steps if s.kind != "walk"] == ["경의중앙선", "GTX-A", "4호선"]
     first = p.first_ride
-    assert first.kind == "subway" and first.start == "월롱" and first.name == "경의중앙선"
-    assert first.station_id == 1627 and first.way_code == 2 and first.interval_min
-    assert first.stops[0] == "월롱" and first.stops[-1] == first.end
-    assert p.fare > 0 and p.total_min > 0
+    assert first.start == "월롱" and first.end == "대곡" and first.minutes == 27
+    assert first.stops[0] == "월롱" and first.stops[-1] == "대곡"
+    assert first.timetable_key == ("경의중앙선", "월롱", "금촌", "대곡")
+    assert first.interval_min is None  # TMAP은 배차 간격을 주지 않는다
+    assert p.fare == 4200 and p.total_min == pytest.approx(4108 / 60)  # 초 → 분, 대기 없음
+    assert p.leading_walk_min == pytest.approx(817 / 60)
 
 
-def test_odsay_bus_path(load_fixture):
-    paths = odsay.parse_paths(load_fixture("odsay/path_origin_to_myeongdong.json"))
-    assert paths[0].first_ride.kind == "bus" and paths[0].first_ride.name.startswith("버스 ")
-    assert not paths[0].subway_only
+def test_tmap_bus_and_subway_only_filter(load_fixture):
+    raw = load_fixture("tmap/routes_myeongdong_to_wollong_2200.json")
+    bus = next(s for p in tmap.parse_routes(raw) for s in p.steps if s.kind == "bus")
+    assert bus.name == "버스 101" and bus.interval_min == config.BUS_DEFAULT_INTERVAL_MIN
+    only = tmap.parse_routes(raw, subway_only=True)
+    assert len(only) == 2 and all(p.subway_only for p in only)
 
 
-def test_odsay_errors():
-    with pytest.raises(odsay.NoRouteError):
-        odsay._raise_error({"error": [{"code": "-98", "message": "출, 도착지가 700m이내입니다."}]})
+def test_tmap_errors():
+    with pytest.raises(tmap.NoRouteError):
+        tmap._raise_result({"result": {"status": 14, "message": "탐색된 결과가 없습니다."}})
     with pytest.raises(ExternalApiError):
-        odsay._raise_error({"error": {"code": "429", "message": "Daily quota exceeded"}})
-    with pytest.raises(odsay.NoRouteError):
-        odsay.parse_paths({"result": {"path": []}})
+        tmap._raise_result({"result": {"status": 32, "message": "기타 오류"}})
+    with pytest.raises(tmap.NoRouteError):
+        tmap.parse_routes({"metaData": {"plan": {"itineraries": []}}})
 
 
-def test_odsay_timetable_after_midnight(load_fixture):
-    tt = odsay.parse_timetable(load_fixture("odsay/timetable_424_2.json"), 2)
-    weekday = tt.by_day[DayType.WEEKDAY]
-    assert weekday == sorted(weekday)
-    assert weekday[-1][0] > 24 * 60  # 0시대 열차는 1440분 이후로
-    assert all(term for _, term in weekday)
-    assert set(tt.by_day) == {DayType.WEEKDAY, DayType.SATURDAY, DayType.HOLIDAY}
+@pytest.mark.parametrize("name, expected", [
+    ("수도권4호선", "4호선"), ("4호선", "4호선"), ("GTX-A_2", "GTX-A"), ("수도권 광역급행철도", "GTX-A"),
+    ("경의중앙선", "경의중앙선"), ("경의중앙선(급행)", "경의중앙선"), ("공항철도(급행)", "공항철도"),
+    ("인천1호선", "인천1호선"), ("수인분당선", "수인분당선"), ("분당선", "수인분당선"), ("신분당선", "신분당선"),
+])
+def test_canonical_line(name, expected):
+    assert canonical_line(name) == expected
+
+
+def test_reversed_path_keys(load_fixture):
+    p = next(p for p in tmap.parse_routes(load_fixture("tmap/routes_wollong_to_myeongdong.json")) if p.subway_only)
+    back = p.reversed()
+    keys = [s.timetable_key for s in back.steps if s.kind == "subway"]
+    assert keys == [("4호선", "명동", "회현", "서울"), ("GTX-A", "서울", "연신내", "대곡"), ("경의중앙선", "대곡", "곡산", "월롱")]
+    assert back.total_min == p.total_min and back.fare == p.fare
 
 
 def test_opinet_region_price(load_fixture):

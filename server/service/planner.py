@@ -1,7 +1,7 @@
 """경로 계획: 후보 역 → 구간별 시간·비용 → 순위 → 플랜 B → 귀가 마감 (PRD 계산 로직).
 
 엔진(순수 함수)을 순서대로 부르고, 필요한 외부 데이터는 Gateway, DB 데이터는 Repo에서 받는다.
-2단계에서는 CLI(cli.plan)가 쓰고, 3단계에서 POST /plans가 그대로 쓴다.
+CLI(cli.plan)와 POST /plans가 같이 쓴다. 대중교통 경로는 TMAP, 지하철 시각표는 DB(TAGO 배치)에서 받는다.
 """
 
 from dataclasses import dataclass, field
@@ -9,7 +9,7 @@ from datetime import date, datetime, timedelta
 
 import config
 from adapters.http import ExternalApiError
-from adapters.odsay import NoRouteError
+from adapters.tmap import NoRouteError
 from engine import fees, ranking
 from engine.candidates import ordered_lots, select_candidates
 from engine.deadline import return_deadline
@@ -18,7 +18,7 @@ from engine.models import (
     station_base,
 )
 from engine.timeutil import day_type, minutes_of
-from engine.transit import Outbound, expected_min, outbound, starts_here
+from engine.transit import Outbound, expected_min, interval_from_timetable, outbound, starts_here
 
 from .gateway import Gateway
 
@@ -57,9 +57,10 @@ class Planner:
         self.repo = repo
         self.gw = gateway
         self.now = now or datetime.now()
+        self._outbound_paths: dict[str, list[TransitPath]] = {}  # 역 → 도착지 (TMAP 결과)
         self._return_paths: dict[str, list[TransitPath]] = {}
         self._return_errors: dict[str, str] = {}
-        self._timetables: dict[tuple[int, int], Timetable | None] = {}
+        self._timetables: dict[tuple, Timetable | None] = {}
 
     # ---------- 진입점 ----------
     def plan(self, req: PlanRequest) -> PlanResult:
@@ -114,7 +115,10 @@ class Planner:
         drive = self.gw.drive(req.origin, lot.point, self.drive_at)
         parked_at = self.depart + timedelta(minutes=drive.duration_min)
         at_station = minutes_of(parked_at, self.depart.date()) + config.PARK_MIN + lot.walk_min
-        out = self._best_outbound(self.gw.transit(g.point, req.dest), g.name, at_station)
+        at_station_dt = parked_at + timedelta(minutes=config.PARK_MIN + lot.walk_min)
+        paths = self.gw.transit(g.point, req.dest, at_station_dt)
+        self._outbound_paths[g.key] = paths
+        out = self._best_outbound(paths, g.name, at_station)
         path, transit_min = out.path, out.minutes
         arrive = parked_at + timedelta(minutes=config.PARK_MIN + lot.walk_min + transit_min)
         parking = self._fee(lot, self._stay_min(parked_at, transit_min + lot.walk_min))
@@ -132,51 +136,69 @@ class Planner:
             opt.warnings.append(f"이 역이 아니라 {first.start}에서 {first.name}을 타는 경로예요")
         return opt
 
-    def _timetable(self, k: tuple[int, int]) -> Timetable | None:
+    def _timetable(self, step) -> Timetable | None:
+        k = step.timetable_key
         if k not in self._timetables:
-            try:
-                self._timetables[k] = self.gw.timetable(*k)
-            except ExternalApiError:
-                self._timetables[k] = None
+            self._timetables[k] = self.gw.timetable(k, step.minutes)
         return self._timetables[k]
 
-    def _tables_for(self, paths: list[TransitPath], first_only: bool) -> dict[tuple[int, int], Timetable]:
+    def _tables_for(self, paths: list[TransitPath]) -> dict[tuple, Timetable]:
+        """경로들의 지하철 구간 시각표 (DB에서 읽어 외부 호출이 없다)."""
         tables = {}
         for p in paths:
-            steps = [p.first_ride] if first_only else p.steps
-            for s in steps:
-                if s is None or s.kind != "subway" or s.station_id is None or s.way_code is None:
-                    continue
-                k = (s.station_id, s.way_code)
-                if (tt := self._timetable(k)) is not None:
+            for s in p.steps:
+                if (k := s.timetable_key) is not None and (tt := self._timetable(s)) is not None:
                     tables[k] = tt
         return tables
 
+    def _fill_intervals(self, path: TransitPath, start_min: float, tables: dict[tuple, Timetable],
+                        dt: DayType) -> None:
+        """배차 간격이 없는 지하철 구간에 그 시간대 시각표의 배차 간격을 넣는다 (환승 대기 계산용)."""
+        t = start_min
+        for s in path.steps:
+            if s.kind == "subway" and s.interval_min is None:
+                iv = interval_from_timetable(s, t, tables.get(s.timetable_key), dt)
+                s.interval_min = iv if iv is not None else config.SUBWAY_DEFAULT_INTERVAL_MIN
+            t += s.minutes
+
     def _best_outbound(self, paths: list[TransitPath], station_name: str, at_station_min: float) -> Outbound:
-        # 이 역에서 출발하는 지하철 경로만 첫 열차 시각표를 본다 (다른 경로는 배차 간격으로 추정)
-        here = [p for p in paths if starts_here(p, station_name)]
-        tables = self._tables_for(here, first_only=True)
+        tables = self._tables_for(paths)
+        for p in paths:
+            self._fill_intervals(p, at_station_min, tables, self.out_dt)
         outs = [outbound(p, station_name, at_station_min, tables, self.out_dt, config.TRANSIT_WAIT_FACTOR)
                 for p in paths]
         return min(outs, key=lambda o: (o.minutes, o.path.fare))
 
     # ---------- 귀가 마감 ----------
+    def _return_search_at(self) -> datetime:
+        """귀가 경로를 볼 시각: 귀가 예정 시각, 없으면 그날 저녁."""
+        return self.req.return_at or datetime.combine(self.service_date, datetime.min.time()).replace(
+            hour=config.RETURN_SEARCH_DEFAULT_HOUR)
+
     def _paths_back(self, g: StationGroup) -> list[TransitPath]:
+        """도착지 → 역의 지하철만 쓰는 경로. 가는 길(역 → 도착지) 결과에서 지하철만 쓰는 경로를 뒤집어 쓰고,
+        없을 때만 귀가 시각으로 한 번 더 조회한다 (TMAP 호출을 아끼기 위해서)."""
         if g.key not in self._return_paths:
-            try:
-                paths = self.gw.transit(self.req.dest, g.point, subway_only=True)
-            except NoRouteError:
-                paths = []
-            except ExternalApiError as e:
-                paths = []
-                self._return_errors[g.key] = str(e)
+            paths = [p.reversed() for p in self._outbound_paths.get(g.key, []) if p.subway_only]
+            if not paths:
+                try:
+                    paths = self.gw.transit(self.req.dest, g.point, self._return_search_at(), subway_only=True)
+                except NoRouteError:
+                    paths = []
+                except ExternalApiError as e:
+                    paths = []
+                    self._return_errors[g.key] = str(e)
             self._return_paths[g.key] = paths[: config.RETURN_PATHS_FOR_LAST_TRAIN]
         return self._return_paths[g.key]
 
     def _deadline(self, g: StationGroup, lot: Lot) -> Deadline:
         paths = self._paths_back(g)
+        tables = self._tables_for(paths)
+        back_at = minutes_of(self._return_search_at(), self.service_date)
+        for p in paths:
+            self._fill_intervals(p, back_at, tables, self.dt)
         d = return_deadline(service_date=self.service_date, dt=self.dt, lot=lot, return_paths=paths,
-                            timetables=self._tables_for(paths, first_only=False),
+                            timetables=tables,
                             buffer_min=config.RETURN_BUFFER_MIN, wait_factor=config.TRANSIT_WAIT_FACTOR)
         if g.key in self._return_errors:
             d.notes = [f"귀가 경로 조회 실패: {self._return_errors[g.key]}"]
@@ -238,9 +260,12 @@ class Planner:
 
     def _transit_baseline(self) -> Baseline | None:
         try:
-            paths = self.gw.transit(self.req.origin, self.req.dest)
+            paths = self.gw.transit(self.req.origin, self.req.dest, self.depart)
         except ExternalApiError as e:
             return Baseline("transit_only", None, None, False, f"경로 없음: {e}")
+        tables = self._tables_for(paths)
+        for p in paths:
+            self._fill_intervals(p, minutes_of(self.depart, self.depart.date()), tables, self.out_dt)
         p = min(paths, key=lambda p: (expected_min(p, config.TRANSIT_WAIT_FACTOR), p.fare))
         rides = [s.name for s in p.steps if s.kind != "walk"]
         return Baseline("transit_only", expected_min(p, config.TRANSIT_WAIT_FACTOR), 2 * p.fare, True,

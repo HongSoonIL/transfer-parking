@@ -1,6 +1,6 @@
 """대중교통 구간 시간 (PRD 계산 로직 2의 T_transit). 순수 함수.
 
-ODsay 경로는 출발 시각과 무관하고 대기 시간을 넣지 않는다. 그래서
+경로 API(TMAP)의 소요시간에는 대기 시간이 들어 있지 않다. 그래서
 - 주차한 역에서 처음 타는 지하철은 '역에 도착하는 시각' 이후 첫 열차를 시각표에서 찾아 대기를 더하고,
 - 그 뒤 환승은 배차 간격 × wait_factor를 대기로 더한다.
 """
@@ -18,9 +18,11 @@ def terminal_reaches(terminal: str, step: TransitStep) -> bool:
     """
     t = station_base(terminal)
     stops = [station_base(s) for s in step.stops]
-    if not t or len(stops) < 2:
+    if not t or len(stops) < 2 or t == stops[0]:
+        # 종착역이 비었거나 탑승역 자신이면 정보가 없다고 본다
+        # (TAGO 8호선 별내선 연장은 구리 출발 열차의 종착역이 '구리', 2호선 순환 열차도 비슷하다)
         return True
-    return t not in stops[:-1]
+    return t not in stops[1:-1]
 
 
 def next_train_wait(step: TransitStep, at_min: float, timetable: Timetable | None,
@@ -33,6 +35,23 @@ def next_train_wait(step: TransitStep, at_min: float, timetable: Timetable | Non
         if dep >= at_min and terminal_reaches(term, step):
             return dep - at_min
     return None
+
+
+def interval_from_timetable(step: TransitStep, around_min: float, timetable: Timetable | None,
+                            dt: DayType, window_min: float = 60) -> float | None:
+    """around_min 앞뒤 window_min 안에서 이 구간을 가는 열차들의 배차 간격 (중앙값).
+
+    경로 API가 배차 간격을 주지 않아 환승 대기(배차 간격 × wait_factor)를 시각표로 구한다.
+    """
+    trains = timetable.by_day.get(dt) if timetable else None
+    if not trains:
+        return None
+    deps = sorted(dep for dep, term in trains
+                  if abs(dep - around_min) <= window_min and terminal_reaches(term, step))
+    gaps = sorted(b - a for a, b in zip(deps, deps[1:]) if b > a)
+    if not gaps:
+        return None
+    return float(gaps[len(gaps) // 2])
 
 
 def starts_here(path: TransitPath, station_name: str) -> bool:
@@ -61,7 +80,7 @@ class Outbound:
 
 
 def outbound(path: TransitPath, station_name: str, at_station_min: float,
-             timetables: dict[tuple[int, int], Timetable], dt: DayType, wait_factor: float) -> Outbound:
+             timetables: dict[tuple, Timetable], dt: DayType, wait_factor: float) -> Outbound:
     """주차한 역에서 도착지까지.
 
     이 역에서 바로 지하철을 타면 앞쪽 도보(역 중심→승강장)는 T_walk로 이미 셌으니 빼고,
@@ -75,7 +94,7 @@ def outbound(path: TransitPath, station_name: str, at_station_min: float,
         return Outbound(path, minutes, 0.0, False)
     wait = None
     if first.kind == "subway":
-        tt = timetables.get((first.station_id, first.way_code))
+        tt = timetables.get(first.timetable_key)
         wait = next_train_wait(first, at_station_min + lead, tt, dt)
     from_tt = wait is not None
     if wait is None:

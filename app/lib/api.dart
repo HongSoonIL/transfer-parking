@@ -1,0 +1,101 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+import 'models.dart';
+
+class ApiException implements Exception {
+  final String message;
+  ApiException(this.message);
+  @override
+  String toString() => message;
+}
+
+/// 서버 호출. 처음 보는 경로는 외부 API를 여러 번 불러 수십 초 걸릴 수 있어 타임아웃을 길게 둔다.
+class ApiClient {
+  final String baseUrl;
+  final http.Client _http;
+
+  ApiClient(String baseUrl, {http.Client? client})
+      : baseUrl = baseUrl.replaceAll(RegExp(r'/+$'), ''),
+        _http = client ?? http.Client();
+
+  Future<PlacesResult> places(String q) async {
+    final uri = Uri.parse('$baseUrl/places').replace(queryParameters: {'q': q});
+    final json = await _send(() => _http.get(uri), const Duration(seconds: 15));
+    return PlacesResult.fromJson(json);
+  }
+
+  Future<PlanResult> plan(PlanQuery q) async {
+    final json = await _send(
+      () => _http.post(Uri.parse('$baseUrl/plans'),
+          headers: {'Content-Type': 'application/json'}, body: jsonEncode(q.toJson())),
+      const Duration(seconds: 150),
+    );
+    return PlanResult.fromJson(json);
+  }
+
+  Future<Map<String, dynamic>> _send(Future<http.Response> Function() call, Duration timeout) async {
+    final http.Response res;
+    try {
+      res = await call().timeout(timeout);
+    } on TimeoutException {
+      throw ApiException('서버 응답이 너무 늦어요. 잠시 뒤 다시 시도해 주세요.');
+    } catch (_) {
+      throw ApiException('서버에 연결하지 못했어요. 설정에서 서버 주소($baseUrl)를 확인해 주세요.');
+    }
+    final body = utf8.decode(res.bodyBytes);
+    if (res.statusCode != 200) {
+      throw ApiException(_detail(body) ?? '서버 오류 (${res.statusCode})');
+    }
+    return jsonDecode(body) as Map<String, dynamic>;
+  }
+
+  static String? _detail(String body) {
+    try {
+      final d = (jsonDecode(body) as Map<String, dynamic>)['detail'];
+      if (d is String) return d;
+      if (d is List && d.isNotEmpty) return '입력값을 확인해 주세요: ${(d.first as Map)['msg']}';
+    } catch (_) {}
+    return null;
+  }
+}
+
+/// POST /plans 입력 (F1 검색 조건 + F2 차량 설정 + F5 정렬)
+class PlanQuery {
+  final Place origin;
+  final Place dest;
+  final DateTime? departAt; // null이면 지금
+  final DateTime? returnAt;
+  final double kmPerL;
+  final String fuel;
+  final String order; // fast | cheap
+
+  const PlanQuery({
+    required this.origin,
+    required this.dest,
+    required this.kmPerL,
+    required this.fuel,
+    this.departAt,
+    this.returnAt,
+    this.order = 'fast',
+  });
+
+  PlanQuery withOrder(String o) => PlanQuery(
+      origin: origin, dest: dest, departAt: departAt, returnAt: returnAt, kmPerL: kmPerL, fuel: fuel, order: o);
+
+  static String _local(DateTime t) =>
+      '${t.year.toString().padLeft(4, '0')}-${_pad(t.month)}-${_pad(t.day)}T${_pad(t.hour)}:${_pad(t.minute)}';
+  static String _pad(int v) => v.toString().padLeft(2, '0');
+
+  Map<String, dynamic> toJson() => {
+        'origin': origin.toPlanJson(),
+        'dest': dest.toPlanJson(),
+        if (departAt != null) 'depart_at': _local(departAt!),
+        if (returnAt != null) 'return_at': _local(returnAt!),
+        'km_per_l': kmPerL,
+        'fuel': fuel,
+        'order': order,
+      };
+}

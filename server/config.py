@@ -46,10 +46,13 @@ CANDIDATE_SHOW_LIMIT = 5  # 결과에 보여줄 후보 수
 STATION_GROUP_RADIUS_M = 500  # 같은 이름의 역(노선별 행)을 한 후보로 묶는 거리
 PARK_MIN = 3  # T_park: 주차에 걸리는 시간
 TRANSIT_WAIT_FACTOR = 0.5  # 시각표가 없는 탑승의 대기 = 배차 간격 × 이 값
+BUS_DEFAULT_INTERVAL_MIN = 10  # 초기값: TMAP이 배차 간격을 주지 않아 버스는 이 값을 쓴다 (PRD 미결 사항)
+SUBWAY_DEFAULT_INTERVAL_MIN = 10  # 초기값: 시각표에서 배차 간격을 못 구한 지하철 구간
 LOT_MIN_CAPACITY = 30  # 이보다 작은 주차장은 대표 주차장으로 고르지 않고 플랜 B로 미룬다
 ASSUMED_STAY_MIN = 9 * 60  # 귀가 예정 시각도 1일 요금도 없을 때 주차비 계산에 쓰는 체류 시간
 RETURN_BUFFER_MIN = 10  # 귀가 마감에 두는 여유 (PRD 미결 사항: 기본값 미정)
 RETURN_PATHS_FOR_LAST_TRAIN = 3  # 막차를 볼 귀가 경로 수 (가장 늦은 막차를 쓴다)
+RETURN_SEARCH_DEFAULT_HOUR = 21  # 귀가 예정 시각이 없을 때 귀가 경로를 따로 조회하는 시각
 DEST_PARKING_RADIUS_M = 700  # '자가용으로 끝까지'에서 도착지 주차장을 찾는 반경
 SHORT_DRIVE_DETOUR = 1.4  # 플랜 B ① 주차장 사이 운전: 직선거리 보정 계수
 SHORT_DRIVE_M_PER_MIN = 300  # 플랜 B ① 주차장 사이 운전 속도 (약 18 km/h)
@@ -57,11 +60,10 @@ ROUGH_DRIVE_M_PER_MIN = 500  # 플랜 B ② 후보 고르기용 대략 운전 �
 DEFAULT_KM_PER_L = 12.0  # CLI 기본 연비 (앱에서는 F2 차량 설정 값)
 DEFAULT_FUEL = "gasoline"
 
-# 외부 API 캐시. 각 서비스 약관의 결과 저장 허용 여부는 확인 전 (PRD 호출량 줄이기).
-# ODsay는 무료 호출 한도가 작아서(2026-11-19 하루 약 35건에서 429) 시각과 무관한 결과는 길게 둔다.
+# 외부 API 캐시 (PRD 호출량 줄이기). 각 서비스 약관의 결과 저장 허용 여부를 따른다.
 CACHE_GRID_DEG = 0.002  # 약 200m 격자
 CACHE_TTL_DRIVE_NOW_MIN = 15  # 지금 출발 (실시간 교통)
 CACHE_TTL_DRIVE_FUTURE_H = 24  # 미래 출발 (예측 교통)
-CACHE_TTL_TRANSIT_H = 24 * 7  # ODsay 경로는 출발 시각을 받지 않아 시간대와 무관
-CACHE_TTL_TIMETABLE_D = 30
+CACHE_TTL_TRANSIT_H = 23  # TMAP 약관: 결과를 저장 후 24시간 넘게 쓸 수 없다
+TRANSIT_SEARCH_SLOT_MIN = 60  # 대중교통 검색 시각을 이 단위로 내려 같은 시간대 검색은 캐시를 함께 쓴다
 CACHE_TTL_FUEL_H = 12

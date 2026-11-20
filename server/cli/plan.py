@@ -20,15 +20,18 @@ from adapters.cache import ResponseCache
 from adapters.http import ExternalApiError
 from db import connect, init_schema
 from engine import ranking
-from engine.models import Baseline, DayType, Deadline, Option, Point
+from engine.models import Baseline, Option, Point
 from service.gateway import LiveGateway
 from service.planner import Planner, PlanRequest, PlanResult
+from service.present import DAY_LABEL as _DAY_LABEL
+from service.present import FUEL_LABEL as _FUEL_LABEL
+from service.present import PARK_BASIS as _PARK_BASIS
+from service.present import deadline_text, fee_text, hours_text
 from service.repo import Repo
+from service.timetables import DbTimetables
 
 _COORD = re.compile(r"^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$")
 _WEEKDAY = "월화수목금토일"
-_DAY_LABEL = {DayType.WEEKDAY: "평일", DayType.SATURDAY: "토요일", DayType.HOLIDAY: "일요일·공휴일"}
-_FUEL_LABEL = {"gasoline": "휘발유", "diesel": "경유", "lpg": "LPG"}
 
 
 def resolve_place(text: str, repo: Repo) -> tuple[str, Point]:
@@ -75,49 +78,6 @@ def won(amount: int | None) -> str:
 
 def _when(t: datetime) -> str:
     return f"{t:%Y-%m-%d}({_WEEKDAY[t.weekday()]}) {t:%H:%M}"
-
-
-def _deadline_line(d: Deadline | None) -> str:
-    if d is None or d.leave_by is None:
-        why = f" ({'; '.join(d.notes)})" if d and d.notes else ""
-        return f"귀가 마감을 계산하지 못했어요{why}"
-    basis = "막차 기준" if d.limited_by == "last_train" else f"주차장 운영 종료 {d.lot_close:%H:%M} 기준"
-    extra = []
-    if d.limited_by == "lot_close" and d.last_train:
-        extra.append(f"막차로는 {d.last_train:%H:%M}까지")
-    if d.limited_by == "last_train" and d.lot_close:
-        extra.append(f"주차장 운영 종료 {d.lot_close:%H:%M}")
-    tail = f" · {', '.join(extra)}" if extra else ""
-    return f"{d.leave_by:%H:%M}까지 도착지에서 출발하세요 ({basis}{tail})"
-
-
-def _hours(o: Option, dt: DayType) -> str:
-    h = o.lot.hours
-    if h.is_24h:
-        return "24시간"
-    o_, c = {DayType.WEEKDAY: (h.weekday_open, h.weekday_close),
-             DayType.SATURDAY: (h.saturday_open, h.saturday_close),
-             DayType.HOLIDAY: (h.holiday_open, h.holiday_close)}[dt]
-    return f"{_DAY_LABEL[dt]} {o_}–{c}" if o_ and c else "운영시간 정보 없음"
-
-
-def _fee_text(o: Option) -> str:
-    f = o.lot.fee
-    if f.is_free:
-        return "무료"
-    parts = []
-    if f.basic_minutes is not None and f.basic_fee is not None:
-        parts.append(f"기본 {f.basic_minutes}분 {f.basic_fee:,}원")
-    if f.extra_unit_minutes and f.extra_unit_fee is not None:
-        parts.append(f"추가 {f.extra_unit_minutes}분당 {f.extra_unit_fee:,}원")
-    if f.daily_max_fee is not None:
-        parts.append(f"1일 {f.daily_max_fee:,}원")
-    return ", ".join(parts) or "요금 정보 없음"
-
-
-_PARK_BASIS = {"free": "무료", "daily_max": "1일 요금", "computed": "체류 시간 기준",
-               "assumed_stay": f"{config.ASSUMED_STAY_MIN // 60}시간 주차 가정", "transfer": "환승 할인 적용",
-               "unknown": "요금 정보 없음"}
 
 
 def _route(o: Option) -> str:
@@ -176,7 +136,7 @@ def render(r: PlanResult) -> str:
             f"   운전 {hm(o.drive.duration_min)} ({o.drive.distance_m / 1000:.1f}km) → 주차 {hm(o.park_min)}"
             f" · 도보 {hm(o.lot.walk_min)} → {_route(o)} {hm(o.transit_min)}{_wait(o)}"
             f"   ({o.depart_at:%H:%M} 출발 → {o.arrive_at:%H:%M} 도착)",
-            f"   주차장: {o.lot.name} · {o.lot.capacity or '?'}면 · {_fee_text(o)} · {_hours(o, r.day_type)}"
+            f"   주차장: {o.lot.name} · {o.lot.capacity or '?'}면 · {fee_text(o.lot.fee)} · {hours_text(o.lot.hours, r.day_type)}"
             f" · 기준일 {o.lot.reference_date or '-'}",
         ]
         if o.plan_b:
@@ -184,7 +144,7 @@ def render(r: PlanResult) -> str:
             dl = f" · 귀가 {b.deadline.leave_by:%H:%M}까지" if b.deadline and b.deadline.leave_by else ""
             extra = f"+{round(b.extra_min)}분" if round(b.extra_min) > 0 else "추가 시간 거의 없음"
             out.append(f"   플랜 B: {b.label} ({extra}){dl}")
-        out.append(f"   귀가: {_deadline_line(o.deadline)}")
+        out.append(f"   귀가: {deadline_text(o.deadline)}")
         for w in o.warnings:
             out.append(f"   ! {w}")
         out.append("")
@@ -232,7 +192,7 @@ def main(argv: list[str] | None = None) -> None:
                           order=args.sort, holiday=args.holiday)
         cache = ResponseCache(conn, enabled=not args.no_cache)
         try:
-            result = Planner(repo, LiveGateway(cache)).plan(req)
+            result = Planner(repo, LiveGateway(cache, DbTimetables(conn))).plan(req)
         except ExternalApiError as e:
             raise SystemExit(f"외부 API 오류: {e}")
     print(to_json(result) if args.json else render(result), end="")

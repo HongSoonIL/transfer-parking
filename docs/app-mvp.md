@@ -1,0 +1,75 @@
+# 3단계 앱 MVP 작업 메모
+
+PRD "개발 로드맵 3. 앱 MVP"(화면 F1~F6, 외부 내비 F7, 서버 연결)의 구현 메모. 완료 기준은 **폰으로 출발부터 도착까지 한 번 완주**다.
+
+## 실행
+
+### 1) 서버 (PC)
+
+```powershell
+cd server
+..\.venv\Scripts\python -m pip install -r requirements-dev.txt   # fastapi, uvicorn 추가됨
+..\.venv\Scripts\python -m uvicorn api.main:app --host 0.0.0.0 --port 8000
+```
+
+- 폰에서 붙으려면 `--host 0.0.0.0`으로 띄우고, 폰과 PC를 같은 Wi-Fi에 둔다. 처음 실행 때 Windows 방화벽이 Python 허용을 물으면 **개인 네트워크**를 허용한다.
+- PC의 IP는 `ipconfig`의 IPv4 주소 (예: `192.168.0.10`). 브라우저에서 `http://<IP>:8000/docs`가 열리면 준비된 것이다.
+- 로그에 요청마다 `외부 호출 N건 · 캐시 M건`이 찍힌다. TMAP 대중교통 무료 한도(하루 10건, 새 검색 1번에 약 9건)를 넘지 않게 새 장소는 여러 번 돌리지 않는다.
+
+### 2) 앱 (Flutter)
+
+Flutter SDK는 `C:\src\flutter`에 설치했다 (PATH에는 없음). JDK는 Unity에 들어 있는 OpenJDK 17을 쓴다.
+
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Unity\Hub\Editor\6000.3.16f1\Editor\Data\PlaybackEngines\AndroidPlayer\OpenJDK"
+cd app
+C:\src\flutter\bin\flutter run `
+  --dart-define=API_BASE_URL=http://192.168.0.10:8000 `
+  --dart-define=NAVER_MAP_CLIENT_ID=<네이버 지도 Client ID>
+C:\src\flutter\bin\flutter test       # 앱 단위·위젯 테스트 (서버 불필요)
+C:\src\flutter\bin\flutter analyze
+```
+
+- `API_BASE_URL`을 안 넣으면 Android 에뮬레이터용 `http://10.0.2.2:8000`. 앱 **설정** 화면에서도 서버 주소를 바꿀 수 있다 (기기에 저장).
+- `NAVER_MAP_CLIENT_ID` 발급은 `docs/setup-keys.md` 6번. 없으면 지도 자리에 안내 문구만 나온다.
+- 폰은 USB 디버깅을 켜고 연결하면 `flutter run`이 바로 설치한다.
+
+## 구조
+
+| 위치 | 하는 일 |
+|---|---|
+| `server/api/main.py` | FastAPI 라우트: `GET /health`, `GET /places`, `POST /plans`, `GET /parking/{lot_id}` |
+| `server/api/serialize.py` | `PlanResult` → 앱 JSON (숫자 + 서버 지식이 필요한 문구: 요금 규칙, 운영시간, 마감 근거, 타임라인) |
+| `server/service/present.py` | CLI와 API가 같이 쓰는 화면 문구 (CLI에서 옮김) |
+| `app/lib/api.dart` · `models.dart` | 서버 호출과 응답 모델 |
+| `app/lib/settings.dart` | 기기 저장: 연비·유종(F2), 서버 주소, 자주 쓰는 내비 |
+| `app/lib/navigation.dart` | F7 티맵·네이버 지도 URL Scheme, 없으면 스토어 |
+| `app/lib/screens/` | 검색(F1) · 장소 검색 · 결과 목록(F3~F5) · 경로 상세(F6·F7) · 설정(F2) |
+| `app/lib/widgets/route_map.dart` | 네이버 지도: 주차장 · 역 · 플랜 B 주차장 |
+
+## 정한 것
+
+- **API 응답은 숫자 위주**로 주고, 앱은 분·원 형식만 맞춘다. 요금 규칙·운영시간·귀가 마감 근거처럼 서버 데이터로만 만들 수 있는 문장만 서버가 만든다.
+- **시각은 한국 시간 `YYYY-MM-DDTHH:MM`** (시간대 표기 없음). 시간대가 붙어 오면 서버가 한국 시간으로 바꾼다.
+- **정렬(F5)을 바꾸면 다시 요청**한다. 서버가 정렬마다 상위 5개를 다시 고르기 때문이다. 같은 조건이라 외부 호출은 캐시로 끝나고, 앱은 정렬별 결과를 기억한다.
+- **장소 검색(F1)**: DB 역 이름 부분 검색 + 카카오 로컬. 카카오 로컬이 꺼져 있으면(2단계 메모) 역만 나오고 안내 문구를 붙인다. `위도,경도`도 직접 받는다.
+- **'자가용보다 N분 빠름 · N원 저렴'**: 결과 카드에서 비교 기준 대비 차이를 한 줄로 보여준다 (3분·500원 미만 차이는 '비슷해요').
+- **외부 내비(F7)**: 티맵 `tmap://route?rGoName&rGoX&rGoY`, 네이버 지도 `nmap://route/car?dlat&dlng&dname&appname`. 앱이 없으면 스토어. 카카오내비는 URL Scheme이 없어 SDK가 필요하므로 PRD 리스크 대응대로 뒤로 미룬다. 매번 묻거나, 고른 앱을 기억한다(설정에서 변경).
+- **개발용 HTTP 허용**: 서버가 PC의 `http://` 주소라 Android `usesCleartextTraffic`, iOS `NSAllowsLocalNetworking`을 켰다. 서버를 HTTPS로 올리면 끈다.
+
+## 아직 안 되는 것 (4단계 이후)
+
+- 주차 상태 문구 3단계 — 4단계. 카드와 상세에 아직 표시하지 않는다.
+- "자리 없어요 → 플랜 B로 안내"(F8, `POST /plans/{id}/replan`)와 귀가 알림(F9) — 4단계. 지금은 상세에 플랜 B 정보와 지도 위치만 보여준다.
+- 플랜 B가 '자가용으로 끝까지'면 목적 주차장 좌표가 응답에 없어 지도에 표시하지 않는다 (F8에서 함께 처리).
+- 카카오내비 연결.
+- 티맵 URL Scheme 파라미터는 공식 문서로 확인하지 못했다. 실기기에서 목적지가 제대로 잡히는지 확인이 필요하다.
+- iOS 빌드는 Mac이 없어 확인하지 않았다 (Info.plist 권한·스킴만 넣어 둠).
+
+## 완료 기준 확인 방법
+
+1. 서버를 `0.0.0.0:8000`으로 띄우고 폰 브라우저에서 `http://<PC IP>:8000/health`가 열리는지 본다.
+2. 앱 첫 실행 → 차량 정보 저장 → 설정에서 서버 주소 확인.
+3. 출발지 '현재 위치', 도착지 검색, 귀가 예정 시각을 넣고 결과 목록을 본다 (비교 기준 2개, 카드마다 플랜 B·귀가 마감).
+4. 1순위 카드 → 상세 → 지도에 주차장·역·플랜 B가 보이는지, "운전 안내 시작"으로 티맵·네이버 지도가 그 주차장으로 안내하는지.
+5. 실제로 주차장까지 운전하고 대중교통으로 도착지까지 간다.

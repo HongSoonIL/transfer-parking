@@ -1,0 +1,3698 @@
+{
+ "metaData": {
+  "requestParameters": {
+   "busCount": 2,
+   "expressbusCount": 1,
+   "subwayCount": 2,
+   "airplaneCount": 0,
+   "locale": "ko",
+   "endY": "37.7963",
+   "endX": "126.7920",
+   "wideareaRouteCount": 0,
+   "subwayBusCount": 5,
+   "startY": "37.560989",
+   "startX": "126.986325",
+   "ferryCount": 0,
+   "trainCount": 0,
+   "reqDttm": "20261119171220"
+  },
+  "plan": {
+   "itineraries": [
+    {
+     "fare": {
+      "regular": {
+       "totalFare": 5450,
+       "currency": {
+        "symbol": "￦",
+        "currency": "원",
+        "currencyCode": "KRW"
+       }
+      }
+     },
+     "totalTime": 3338,
+     "legs": [
+      {
+       "mode": "WALK",
+       "sectionTime": 143,
+       "distance": 151,
+       "start": {
+        "name": "출발지",
+        "lon": 126.986325,
+        "lat": 37.560989
+       },
+       "end": {
+        "name": "명동",
+        "lon": 126.98648888888889,
+        "lat": 37.56098055555555
+       }
+      },
+      {
+       "routeColor": "00A5DE",
+       "distance": 1643,
+       "start": {
+        "name": "명동",
+        "lon": 126.98648888888889,
+        "lat": 37.56098055555555
+       },
+       "Lane": [
+        {
+         "routeColor": "00A5DE",
+         "route": "수도권4호선(급행)",
+         "routeId": "111041002",
+         "service": 1,
+         "type": 119
+        }
+       ],
+       "type": 4,
+       "mode": "SUBWAY",
+       "sectionTime": 235,
+       "route": "수도권4호선",
+       "routeId": "110041021",
+       "service": 1,
+       "passStopList": {
+        "stations": [
+         {
+          "index": 0,
+          "stationName": "명동",
+          "lon": "126.986489",
+          "lat": "37.560981",
+          "stationID": "110419"
+         },
+         {
+          "index": 1,
+          "stationName": "회현",
+          "lon": "126.978564",
+          "lat": "37.558886",
+          "stationID": "110420"
+         },
+         {
+          "index": 2,
+          "stationName": "서울역",
+          "lon": "126.972797",
+          "lat": "37.553497",
+          "stationID": "110421"
+         }
+        ]
+       },
+       "end": {
+        "name": "서울역",
+        "lon": 126.97279722222223,
+        "lat": 37.55349722222222
+       }
+      },
+      {
+       "mode": "WALK",
+       "sectionTime": 253,
+       "distance": 213,
+       "start": {
+        "name": "서울역",
+        "lon": 126.97279722222223,
+        "lat": 37.55349722222222
+       },
+       "end": {
+        "name": "서울역",
+        "lon": 126.97264444444444,
+        "lat": 37.55533888888889
+       }
+      },
+      {
+       "mode": "SUBWAY",
+       "routeColor": "9A6292",
+       "sectionTime": 1260,
+       "route": "GTX-A_2",
+       "routeId": "110612001",
+       "distance": 32528,
+       "service": 1,
+       "start": {
+        "name": "서울역",
+        "lon": 126.97264444444444,
+        "lat": 37.55533888888889
+       },
+       "passStopList": {
+        "stations": [
+         {
+          "index": 0,
+          "stationName": "서울역",
+          "lon": "126.972644",
+          "lat": "37.555339",
+          "stationID": "116105"
+         },
+         {
+          "index": 1,
+          "stationName": "연신내",
+          "lon": "126.920733",
+          "lat": "37.618897",
+          "stationID": "116106"
+         },
+         {
+          "index": 2,
+          "stationName": "대곡",
+          "lon": "126.810081",
+          "lat": "37.632425",
+          "stationID": "116108"
+         },
+         {
+          "index": 3,
+          "stationName": "킨텍스",
+          "lon": "126.748294",
+          "lat": "37.665194",
+          "stationID": "116109"
+         },
+         {
+          "index": 4,
+          "stationName": "운정중앙",
+          "lon": "126.728250",
+          "lat": "37.715892",
+          "stationID": "116110"
+         }
+        ]
+       },
+       "end": {
+        "name": "운정중앙",
+        "lon": 126.72825,
+        "lat": 37.715891666666664
+       },
+       "type": 125
+      },
+      {
+       "mode": "WALK",
+       "sectionTime": 38,
+       "distance": 46,
+       "start": {
+        "name": "운정중앙",
+        "lon": 126.72825,
+        "lat": 37.715891666666664
+       },
+       "end": {
+        "name": "운정중앙역",
+        "lon": 126.72801666666666,
+        "lat": 37.715980555555554
+       }
+      },
+      {
+       "mode": "BUS",
+       "routeColor": "FF3300",
+       "sectionTime": 1389,
+       "route": "좌석:101",
+       "routeId": "1018828001",
+       "distance": 13510,
+       "service": 1,
+       "start": {
+        "name": "운정중앙역",
+        "lon": 126.72801666666666,
+        "lat": 37.715980555555554
+       },
+       "passStopList": {
+        "stations": [
+         {
+          "index": 0,
+          "stationName": "운정중앙역",
+          "lon": "126.728017",
+          "lat": "37.715981",
+          "stationID": "1011515"
+         },
+         {
+          "index": 1,
+          "stationName": "금촌역",
+          "lon": "126.774736",
+          "lat": "37.765344",
+          "stationID": "743067"
+         },
+         {
+          "index": 2,
+          "stationName": "월롱역",
+          "lon": "126.791881",
+          "lat": "37.796564",
+          "stationID": "743550"
+         }
+        ]
+       },
+       "end": {
+        "name": "월롱역",
+        "lon": 126.79188055555555,
+        "lat": 37.79656388888889
+       },
+       "type": 2
+      },
+      {
+       "mode": "WALK",
+       "sectionTime": 20,
+       "distance": 28,
+       "start": {
+        "name": "월롱역",
+        "lon": 126.79188055555555,
+        "lat": 37.79656388888889
+       },
+       "end": {
+        "name": "도착지",
+        "lon": 126.792,
+        "lat": 37.7963
+       }
+      }
+     ],
+     "totalWalkTime": 454,
+     "transferCount": 2,
+     "totalDistance": 47987,
+     "pathType": 3,
+     "totalWalkDistance": 438
+    },
+    {
+     "fare": {
+      "regular": {
+       "totalFare": 5450,
+       "currency": {
+        "symbol": "￦",
+        "currency": "원",
+        "currencyCode": "KRW"
+       }
+      }
+     },
+     "totalTime": 3334,
+     "legs": [
+      {
+       "mode": "WALK",
+       "sectionTime": 143,
+       "distance": 151,
+       "start": {
+        "name": "출발지",
+        "lon": 126.986325,
+        "lat": 37.560989
+       },
+       "end": {
+        "name": "명동",
+        "lon": 126.98648888888889,
+        "lat": 37.56098055555555
+       }
+      },
+      {
+       "routeColor": "00A5DE",
+       "distance": 1643,
+       "start": {
+        "name": "명동",
+        "lon": 126.98648888888889,
+        "lat": 37.56098055555555
+       },
+       "Lane": [
+        {
+         "routeColor": "00A5DE",
+         "route": "수도권4호선(급행)",
+         "routeId": "111041002",
+         "service": 1,
+         "type": 119
+        }
+       ],
+       "type": 4,
+       "mode": "SUBWAY",
+       "sectionTime": 235,
+       "route": "수도권4호선",
+       "routeId": "110041021",
+       "service": 1,
+       "passStopList": {
+        "stations": [
+         {
+          "index": 0,
+          "stationName": "명동",
+          "lon": "126.986489",
+          "lat": "37.560981",
+          "stationID": "110419"
+         },
+         {
+          "index": 1,
+          "stationName": "회현",
+          "lon": "126.978564",
+          "lat": "37.558886",
+          "stationID": "110420"
+         },
+         {
+          "index": 2,
+          "stationName": "서울역",
+          "lon": "126.972797",
+          "lat": "37.553497",
+          "stationID": "110421"
+         }
+        ]
+       },
+       "end": {
+        "name": "서울역",
+        "lon": 126.97279722222223,
+        "lat": 37.55349722222222
+       }
+      },
+      {
+       "mode": "WALK",
+       "sectionTime": 253,
+       "distance": 213,
+       "start": {
+        "name": "서울역",
+        "lon": 126.97279722222223,
+        "lat": 37.55349722222222
+       },
+       "end": {
+        "name": "서울역",
+        "lon": 126.97264444444444,
+        "lat": 37.55533888888889
+       }
+      },
+      {
+       "mode": "SUBWAY",
+       "routeColor": "9A6292",
+       "sectionTime": 1260,
+       "route": "GTX-A_2",
+       "routeId": "110612001",
+       "distance": 32528,
+       "service": 1,
+       "start": {
+        "name": "서울역",
+        "lon": 126.97264444444444,
+        "lat": 37.55533888888889
+       },
+       "passStopList": {
+        "stations": [
+         {
+          "index": 0,
+          "stationName": "서울역",
+          "lon": "126.972644",
+          "lat": "37.555339",
+          "stationID": "116105"
+         },
+         {
+          "index": 1,
+          "stationName": "연신내",
+          "lon": "126.920733",
+          "lat": "37.618897",
+          "stationID": "116106"
+         },
+         {
+          "index": 2,
+          "stationName": "대곡",
+          "lon": "126.810081",
+          "lat": "37.632425",
+          "stationID": "116108"
+         },
+         {
+          "index": 3,
+          "stationName": "킨텍스",
+          "lon": "126.748294",
+          "lat": "37.665194",
+          "stationID": "116109"
+         },
+         {
+          "index": 4,
+          "stationName": "운정중앙",
+          "lon": "126.728250",
+          "lat": "37.715892",
+          "stationID": "116110"
+         }
+        ]
+       },
+       "end": {
+        "name": "운정중앙",
+        "lon": 126.72825,
+        "lat": 37.715891666666664
+       },
+       "type": 125
+      },
+      {
+       "mode": "WALK",
+       "sectionTime": 38,
+       "distance": 46,
+       "start": {
+        "name": "운정중앙",
+        "lon": 126.72825,
+        "lat": 37.715891666666664
+       },
+       "end": {
+        "name": "운정중앙역",
+        "lon": 126.72801666666666,
+        "lat": 37.715980555555554
+       }
+      },
+      {
+       "routeColor": "FF3300",
+       "distance": 9063,
+       "start": {
+        "name": "운정중앙역",
+        "lon": 126.72801666666666,
+        "lat": 37.715980555555554
+       },
+       "Lane": [
+        {
+         "routeColor": "53B332",
+         "route": "마을:072",
+         "routeId": "1020731001",
+         "service": 1,
+         "type": 3
+        }
+       ],
+       "type": 2,
+       "mode": "BUS",
+       "sectionTime": 878,
+       "route": "좌석:101",
+       "routeId": "1018828001",
+       "service": 1,
+       "passStopList": {
+        "stations": [
+         {
+          "index": 0,
+          "stationName": "운정중앙역",
+          "lon": "126.728017",
+          "lat": "37.715981",
+          "stationID": "1011515"
+         },
+         {
+          "index": 1,
+          "stationName": "금촌역",
+          "lon": "126.774736",
+          "lat": "37.765344",
+          "stationID": "743067"
+         }
+        ]
+       },
+       "end": {
+        "name": "금촌역",
+        "lon": 126.77473611111111,
+        "lat": 37.765344444444445
+       }
+      },
+      {
+       "mode": "WALK",
+       "sectionTime": 0,
+       "distance": 0,
+       "start": {
+        "name": "금촌역",
+        "lon": 126.77473611111111,
+        "lat": 37.765344444444445
+       },
+       "end": {
+        "name": "금촌역",
+        "lon": 126.77473611111111,
+        "lat": 37.765344444444445
+       }
+      },
+      {
+       "routeColor": "53B332",
+       "distance": 4187,
+       "start": {
+        "name": "금촌역",
+        "lon": 126.77473611111111,
+        "lat": 37.765344444444445
+       },
+       "Lane": [
+        {
+         "routeColor": "53B332",
+         "route": "일반:92",
+         "routeId": "1018769001",
+         "service": 1,
+         "type": 1
+        },
+        {
+         "routeColor": "53B332",
+         "route": "마을:021",
+         "routeId": "1020694001",
+         "service": 1,
+         "type": 3
+        },
+        {
+         "routeColor": "FF3300",
+         "route": "직행좌석:5000",
+         "routeId": "1019555001",
+         "service": 1,
+         "type": 4
+        }
+       ],
+       "type": 1,
+       "mode": "BUS",
+       "sectionTime": 507,
+       "route": "일반:600",
+       "routeId": "1018770001",
+       "service": 1,
+       "passStopList": {
+        "stations": [
+         {
+          "index": 0,
+          "stationName": "금촌역",
+          "lon": "126.774736",
+          "lat": "37.765344",
+          "stationID": "743067"
+         },
+         {
+          "index": 1,
+          "stationName": "금촌1동",
+          "lon": "126.778433",
+          "lat": "37.766953",
+          "stationID": "743081"
+         },
+         {
+          "index": 2,
+          "stationName": "주유소앞",
+          "lon": "126.782544",
+          "lat": "37.768439",
+          "stationID": "743093"
+         },
+         {
+          "index": 3,
+          "stationName": "순복음평화교회",
+          "lon": "126.786453",
+          "lat": "37.771069",
+          "stationID": "743127"
+         },
+         {
+          "index": 4,
+          "stationName": "파주여고.광일중",
+          "lon": "126.788478",
+          "lat": "37.773536",
+          "stationID": "743175"
+         },
+         {
+          "index": 5,
+          "stationName": "영태5리",
+          "lon": "126.788750",
+          "lat": "37.777781",
+          "stationID": "743249"
+         },
+         {
+          "index": 6,
+          "stationName": "영태1리",
+          "lon": "126.788244",
+          "lat": "37.782508",
+          "stationID": "743323"
+         },
+         {
+          "index": 7,
+          "stationName": "위전3리.신성레미콘",
+          "lon": "126.789292",
+          "lat": "37.786239",
+          "stationID": "743375"
+         },
+         {
+          "index": 8,
+          "stationName": "월롱역",
+          "lon": "126.791881",
+          "lat": "37.796564",
+          "stationID": "743550"
+         }
+        ]
+       },
+       "end": {
+        "name": "월롱역",
+        "lon": 126.79188055555555,
+        "lat": 37.79656388888889
+       }
+      },
+      {
+       "mode": "WALK",
+       "sectionTime": 20,
+       "distance": 28,
+       "start": {
+        "name": "월롱역",
+        "lon": 126.79188055555555,
+        "lat": 37.79656388888889
+       },
+       "end": {
+        "name": "도착지",
+        "lon": 126.792,
+        "lat": 37.7963
+       }
+      }
+     ],
+     "totalWalkTime": 454,
+     "transferCount": 3,
+     "totalDistance": 47727,
+     "pathType": 3,
+     "totalWalkDistance": 438
+    },
+    {
+     "fare": {
+      "regular": {
+       "totalFare": 5450,
+       "currency": {
+        "symbol": "￦",
+        "currency": "원",
+        "currencyCode": "KRW"
+       }
+      }
+     },
+     "totalTime": 3475,
+     "legs": [
+      {
+       "mode": "WALK",
+       "sectionTime": 143,
+       "distance": 151,
+       "start": {
+        "name": "출발지",
+        "lon": 126.986325,
+        "lat": 37.560989
+       },
+       "end": {
+        "name": "명동",
+        "lon": 126.98648888888889,
+        "lat": 37.56098055555555
+       }
+      },
+      {
+       "routeColor": "00A5DE",
+       "distance": 1643,
+       "start": {
+        "name": "명동",
+        "lon": 126.98648888888889,
+        "lat": 37.56098055555555
+       },
+       "Lane": [
+        {
+         "routeColor": "00A5DE",
+         "route": "수도권4호선(급행)",
+         "routeId": "111041002",
+         "service": 1,
+         "type": 119
+        }
+       ],
+       "type": 4,
+       "mode": "SUBWAY",
+       "sectionTime": 235,
+       "route": "수도권4호선",
+       "routeId": "110041021",
+       "service": 1,
+       "passStopList": {
+        "stations": [
+         {
+          "index": 0,
+          "stationName": "명동",
+          "lon": "126.986489",
+          "lat": "37.560981",
+          "stationID": "110419"
+         },
+         {
+          "index": 1,
+          "stationName": "회현",
+          "lon": "126.978564",
+          "lat": "37.558886",
+          "stationID": "110420"
+         },
+         {
+          "index": 2,
+          "stationName": "서울역",
+          "lon": "126.972797",
+          "lat": "37.553497",
+          "stationID": "110421"
+         }
+        ]
+       },
+       "end": {
+        "name": "서울역",
+        "lon": 126.97279722222223,
+        "lat": 37.55349722222222
+       }
+      },
+      {
+       "mode": "WALK",
+       "sectionTime": 253,
+       "distance": 213,
+       "start": {
+        "name": "서울역",
+        "lon": 126.97279722222223,
+        "lat": 37.55349722222222
+       },
+       "end": {
+        "name": "서울역",
+        "lon": 126.97264444444444,
+        "lat": 37.55533888888889
+       }
+      },
+      {
+       "mode": "SUBWAY",
+       "routeColor": "9A6292",
+       "sectionTime": 1260,
+       "route": "GTX-A_2",
+       "routeId": "110612001",
+       "distance": 32528,
+       "service": 1,
+       "start": {
+        "name": "서울역",
+        "lon": 126.97264444444444,
+        "lat": 37.55533888888889
+       },
+       "passStopList": {
+        "stations": [
+         {
+          "index": 0,
+          "stationName": "서울역",
+          "lon": "126.972644",
+          "lat": "37.555339",
+          "stationID": "116105"
+         },
+         {
+          "index": 1,
+          "stationName": "연신내",
+          "lon": "126.920733",
+          "lat": "37.618897",
+          "stationID": "116106"
+         },
+         {
+          "index": 2,
+          "stationName": "대곡",
+          "lon": "126.810081",
+          "lat": "37.632425",
+          "stationID": "116108"
+         },
+         {
+          "index": 3,
+          "stationName": "킨텍스",
+          "lon": "126.748294",
+          "lat": "37.665194",
+          "stationID": "116109"
+         },
+         {
+          "index": 4,
+          "stationName": "운정중앙",
+          "lon": "126.728250",
+          "lat": "37.715892",
+          "stationID": "116110"
+         }
+        ]
+       },
+       "end": {
+        "name": "운정중앙",
+        "lon": 126.72825,
+        "lat": 37.715891666666664
+       },
+       "type": 125
+      },
+      {
+       "mode": "WALK",
+       "sectionTime": 38,
+       "distance": 46,
+       "start": {
+        "name": "운정중앙",
+        "lon": 126.72825,
+        "lat": 37.715891666666664
+       },
+       "end": {
+        "name": "운정중앙역",
+        "lon": 126.72801666666666,
+        "lat": 37.715980555555554
+       }
+      },
+      {
+       "routeColor": "FF3300",
+       "distance": 9063,
+       "start": {
+        "name": "운정중앙역",
+        "lon": 126.72801666666666,
+        "lat": 37.715980555555554
+       },
+       "Lane": [
+        {
+         "routeColor": "53B332",
+         "route": "마을:072",
+         "routeId": "1020731001",
+         "service": 1,
+         "type": 3
+        }
+       ],
+       "type": 2,
+       "mode": "BUS",
+       "sectionTime": 878,
+       "route": "좌석:101",
+       "routeId": "1018828001",
+       "service": 1,
+       "passStopList": {
+        "stations": [
+         {
+          "index": 0,
+          "stationName": "운정중앙역",
+          "lon": "126.728017",
+          "lat": "37.715981",
+          "stationID": "1011515"
+         },
+         {
+          "index": 1,
+          "stationName": "금촌역",
+          "lon": "126.774736",
+          "lat": "37.765344",
+          "stationID": "743067"
+         }
+        ]
+       },
+       "end": {
+        "name": "금촌역",
+        "lon": 126.77473611111111,
+        "lat": 37.765344444444445
+       }
+      },
+      {
+       "mode": "WALK",
+       "sectionTime": 0,
+       "distance": 0,
+       "start": {
+        "name": "금촌역",
+        "lon": 126.77473611111111,
+        "lat": 37.765344444444445
+       },
+       "end": {
+        "name": "금촌역",
+        "lon": 126.77473611111111,
+        "lat": 37.765344444444445
+       }
+      },
+      {
+       "routeColor": "53B332",
+       "distance": 4125,
+       "start": {
+        "name": "금촌역",
+        "lon": 126.77473611111111,
+        "lat": 37.765344444444445
+       },
+       "Lane": [
+        {
+         "routeColor": "53B332",
+         "route": "마을:024",
+         "routeId": "1020728001",
+         "service": 1,
+         "type": 3
+        }
+       ],
+       "type": 3,
+       "mode": "BUS",
+       "sectionTime": 506,
+       "route": "마을:025",
+       "routeId": "1020714001",
+       "service": 1,
+       "passStopList": {
+        "stations": [
+         {
+          "index": 0,
+          "stationName": "금촌역",
+          "lon": "126.774736",
+          "lat": "37.765344",
+          "stationID": "743067"
+         },
+         {
+          "index": 1,
+          "stationName": "금촌1동",
+          "lon": "126.778433",
+          "lat": "37.766953",
+          "stationID": "743081"
+         },
+         {
+          "index": 2,
+          "stationName": "주유소앞",
+          "lon": "126.782544",
+          "lat": "37.768439",
+          "stationID": "743093"
+         },
+         {
+          "index": 3,
+          "stationName": "순복음평화교회",
+          "lon": "126.786453",
+          "lat": "37.771069",
+          "stationID": "743127"
+         },
+         {
+          "index": 4,
+          "stationName": "파주여고.광일중",
+          "lon": "126.788478",
+          "lat": "37.773536",
+          "stationID": "743175"
+         },
+         {
+          "index": 5,
+          "stationName": "영태5리",
+          "lon": "126.788750",
+          "lat": "37.777781",
+          "stationID": "743249"
+         },
+         {
+          "index": 6,
+          "stationName": "영태1리",
+          "lon": "126.788244",
+          "lat": "37.782508",
+          "stationID": "743323"
+         },
+         {
+          "index": 7,
+          "stationName": "위전3리.신성레미콘",
+          "lon": "126.789292",
+          "lat": "37.786239",
+          "stationID": "743375"
+         },
+         {
+          "index": 8,
+          "stationName": "월롱역.월롱파출소",
+          "lon": "126.791267",
+          "lat": "37.795800",
+          "stationID": "743546"
+         }
+        ]
+       },
+       "end": {
+        "name": "월롱역.월롱파출소",
+        "lon": 126.79126666666667,
+        "lat": 37.7958
+       }
+      },
+      {
+       "mode": "WALK",
+       "sectionTime": 162,
+       "distance": 187,
+       "start": {
+        "name": "월롱역.월롱파출소",
+        "lon": 126.79126666666667,
+        "lat": 37.7958
+       },
+       "end": {
+        "name": "도착지",
+        "lon": 126.792,
+        "lat": 37.7963
+       }
+      }
+     ],
+     "totalWalkTime": 596,
+     "transferCount": 3,
+     "totalDistance": 47719,
+     "pathType": 3,
+     "totalWalkDistance": 597
+    },
+    {
+     "fare": {
+      "regular": {
+       "totalFare": 4200,
+       "currency": {
+        "symbol": "￦",
+        "currency": "원",
+        "currencyCode": "KRW"
+       }
+      }
+     },
+     "totalTime": 3448,
+     "legs": [
+      {
+       "mode": "WALK",
+       "sectionTime": 143,
+       "distance": 151,
+       "start": {
+        "name": "출발지",
+        "lon": 126.986325,
+        "lat": 37.560989
+       },
+       "end": {
+        "name": "명동",
+        "lon": 126.98648888888889,
+        "lat": 37.56098055555555
+       }
+      },
+      {
+       "routeColor": "00A5DE",
+       "distance": 1643,
+       "start": {
+        "name": "명동",
+        "lon": 126.98648888888889,
+        "lat": 37.56098055555555
+       },
+       "Lane": [
+        {
+         "routeColor": "00A5DE",
+         "route": "수도권4호선(급행)",
+         "routeId": "111041002",
+         "service": 1,
+         "type": 119
+        }
+       ],
+       "type": 4,
+       "mode": "SUBWAY",
+       "sectionTime": 235,
+       "route": "수도권4호선",
+       "routeId": "110041021",
+       "service": 1,
+       "passStopList": {
+        "stations": [
+         {
+          "index": 0,
+          "stationName": "명동",
+          "lon": "126.986489",
+          "lat": "37.560981",
+          "stationID": "110419"
+         },
+         {
+          "index": 1,
+          "stationName": "회현",
+          "lon": "126.978564",
+          "lat": "37.558886",
+          "stationID": "110420"
+         },
+         {
+          "index": 2,
+          "stationName": "서울역",
+          "lon": "126.972797",
+          "lat": "37.553497",
+          "stationID": "110421"
+         }
+        ]
+       },
+       "end": {
+        "name": "서울역",
+        "lon": 126.97279722222223,
+        "lat": 37.55349722222222
+       }
+      },
+      {
+       "mode": "WALK",
+       "sectionTime": 253,
+       "distance": 213,
+       "start": {
+        "name": "서울역",
+        "lon": 126.97279722222223,
+        "lat": 37.55349722222222
+       },
+       "end": {
+        "name": "서울역",
+        "lon": 126.97264444444444,
+        "lat": 37.55533888888889
+       }
+      },
+      {
+       "mode": "SUBWAY",
+       "routeColor": "9A6292",
+       "sectionTime": 720,
+       "route": "GTX-A_2",
+       "routeId": "110612001",
+       "distance": 19408,
+       "service": 1,
+       "start": {
+        "name": "서울역",
+        "lon": 126.97264444444444,
+        "lat": 37.55533888888889
+       },
+       "passStopList": {
+        "stations": [
+         {
+          "index": 0,
+          "stationName": "서울역",
+          "lon": "126.972644",
+          "lat": "37.555339",
+          "stationID": "116105"
+         },
+         {
+          "index": 1,
+          "stationName": "연신내",
+          "lon": "126.920733",
+          "lat": "37.618897",
+          "stationID": "116106"
+         },
+         {
+          "index": 2,
+          "stationName": "대곡",
+          "lon": "126.810081",
+          "lat": "37.632425",
+          "stationID": "116108"
+         }
+        ]
+       },
+       "end": {
+        "name": "대곡",
+        "lon": 126.81008055555556,
+        "lat": 37.632425
+       },
+       "type": 125
+      },
+      {
+       "mode": "WALK",
+       "sectionTime": 385,
+       "distance": 391,
+       "start": {
+        "name": "대곡",
+        "lon": 126.81008055555556,
+        "lat": 37.632425
+       },
+       "end": {
+        "name": "대곡",
+        "lon": 126.80983055555555,
+        "lat": 37.63187777777778
+       }
+      },
+      {
+       "mode": "SUBWAY",
+       "routeColor": "77C4A3",
+       "sectionTime": 1620,
+       "route": "경의중앙선",
+       "routeId": "110121032",
+       "distance": 21329,
+       "service": 0,
+       "start": {
+        "name": "대곡",
+        "lon": 126.80983055555555,
+        "lat": 37.63187777777778
+       },
+       "passStopList": {
+        "stations": [
+         {
+          "index": 0,
+          "stationName": "대곡",
+          "lon": "126.809831",
+          "lat": "37.631878",
+          "stationID": "111243"
+         },
+         {
+          "index": 1,
+          "stationName": "곡산",
+          "lon": "126.801739",
+          "lat": "37.645769",
+          "stationID": "111244"
+         },
+         {
+          "index": 2,
+          "stationName": "백마",
+          "lon": "126.794389",
+          "lat": "37.658389",
+          "stationID": "111245"
+         },
+         {
+          "index": 3,
+          "stationName": "풍산",
+          "lon": "126.786267",
+          "lat": "37.672353",
+          "stationID": "111246"
+         },
+         {
+          "index": 4,
+          "stationName": "일산",
+          "lon": "126.770064",
+          "lat": "37.682003",
+          "stationID": "111247"
+         },
+         {
+          "index": 5,
+          "stationName": "탄현",
+          "lon": "126.761183",
+          "lat": "37.694106",
+          "stationID": "111248"
+         },
+         {
+          "index": 6,
+          "stationName": "야당",
+          "lon": "126.761489",
+          "lat": "37.713025",
+          "stationID": "111249"
+         },
+         {
+          "index": 7,
+          "stationName": "운정",
+          "lon": "126.767089",
+          "lat": "37.725444",
+          "stationID": "111250"
+         },
+         {
+          "index": 8,
+          "stationName": "금릉",
+          "lon": "126.765678",
+          "lat": "37.751261",
+          "stationID": "111251"
+         },
+         {
+          "index": 9,
+          "stationName": "금촌",
+          "lon": "126.774558",
+          "lat": "37.766131",
+          "stationID": "111252"
+         },
+         {
+          "index": 10,
+          "stationName": "월롱",
+          "lon": "126.792517",
+          "lat": "37.796006",
+          "stationID": "111253"
+         }
+        ]
+       },
+       "end": {
+        "name": "월롱",
+        "lon": 126.79251666666667,
+        "lat": 37.79600555555555
+       },
+       "type": 104
+      },
+      {
+       "mode": "WALK",
+       "sectionTime": 92,
+       "distance": 95,
+       "start": {
+        "name": "월롱",
+        "lon": 126.79251666666667,
+        "lat": 37.79600555555555
+       },
+       "end": {
+        "name": "도착지",
+        "lon": 126.792,
+        "lat": 37.7963
+       }
+      }
+     ],
+     "totalWalkTime": 873,
+     "transferCount": 2,
+     "totalDistance": 43056,
+     "pathType": 1,
+     "totalWalkDistance": 850
+    },
+    {
+     "fare": {
+      "regular": {
+       "totalFare": 2250,
+       "currency": {
+        "symbol": "￦",
+        "currency": "원",
+        "currencyCode": "KRW"
+       }
+      }
+     },
+     "totalTime": 4269,
+     "legs": [
+      {
+       "mode": "WALK",
+       "sectionTime": 143,
+       "distance": 151,
+       "start": {
+        "name": "출발지",
+        "lon": 126.986325,
+        "lat": 37.560989
+       },
+       "end": {
+        "name": "명동",
+        "lon": 126.98648888888889,
+        "lat": 37.56098055555555
+       }
+      },
+      {
+       "routeColor": "00A5DE",
+       "distance": 1643,
+       "start": {
+        "name": "명동",
+        "lon": 126.98648888888889,
+        "lat": 37.56098055555555
+       },
+       "Lane": [
+        {
+         "routeColor": "00A5DE",
+         "route": "수도권4호선(급행)",
+         "routeId": "111041002",
+         "service": 1,
+         "type": 119
+        }
+       ],
+       "type": 4,
+       "mode": "SUBWAY",
+       "sectionTime": 235,
+       "route": "수도권4호선",
+       "routeId": "110041021",
+       "service": 1,
+       "passStopList": {
+        "stations": [
+         {
+          "index": 0,
+          "stationName": "명동",
+          "lon": "126.986489",
+          "lat": "37.560981",
+          "stationID": "110419"
+         },
+         {
+          "index": 1,
+          "stationName": "회현",
+          "lon": "126.978564",
+          "lat": "37.558886",
+          "stationID": "110420"
+         },
+         {
+          "index": 2,
+          "stationName": "서울역",
+          "lon": "126.972797",
+          "lat": "37.553497",
+          "stationID": "110421"
+         }
+        ]
+       },
+       "end": {
+        "name": "서울역",
+        "lon": 126.97279722222223,
+        "lat": 37.55349722222222
+       }
+      },
+      {
+       "mode": "WALK",
+       "sectionTime": 384,
+       "distance": 491,
+       "start": {
+        "name": "서울역",
+        "lon": 126.97279722222223,
+        "lat": 37.55349722222222
+       },
+       "end": {
+        "name": "서울역",
+        "lon": 126.97134166666666,
+        "lat": 37.55639722222222
+       }
+      },
+      {
+       "mode": "SUBWAY",
+       "routeColor": "77C4A3",
+       "sectionTime": 3415,
+       "route": "경의중앙선",
+       "routeId": "110122003",
+       "distance": 39350,
+       "service": 1,
+       "start": {
+        "name": "서울역",
+        "lon": 126.97134166666666,
+        "lat": 37.55639722222222
+       },
+       "passStopList": {
+        "stations": [
+         {
+          "index": 0,
+          "stationName": "서울역",
+          "lon": "126.971342",
+          "lat": "37.556397",
+          "stationID": "111234"
+         },
+         {
+          "index": 1,
+          "stationName": "신촌",
+          "lon": "126.942114",
+          "lat": "37.559764",
+          "stationID": "111235"
+         },
+         {
+          "index": 2,
+          "stationName": "가좌",
+          "lon": "126.914889",
+          "lat": "37.568833",
+          "stationID": "111236"
+         },
+         {
+          "index": 3,
+          "stationName": "디지털미디어시티",
+          "lon": "126.900639",
+          "lat": "37.577411",
+          "stationID": "111237"
+         },
+         {
+          "index": 4,
+          "stationName": "수색",
+          "lon": "126.895600",
+          "lat": "37.580919",
+          "stationID": "111238"
+         },
+         {
+          "index": 5,
+          "stationName": "한국항공대",
+          "lon": "126.868378",
+          "lat": "37.602919",
+          "stationID": "111239"
+         },
+         {
+          "index": 6,
+          "stationName": "강매",
+          "lon": "126.844686",
+          "lat": "37.612272",
+          "stationID": "111240"
+         },
+         {
+          "index": 7,
+          "stationName": "행신",
+          "lon": "126.834283",
+          "lat": "37.612139",
+          "stationID": "111241"
+         },
+         {
+          "index": 8,
+          "stationName": "능곡",
+          "lon": "126.820806",
+          "lat": "37.618794",
+          "stationID": "111242"
+         },
+         {
+          "index": 9,
+          "stationName": "대곡",
+          "lon": "126.809831",
+          "lat": "37.631878",
+          "stationID": "111243"
+         },
+         {
+          "index": 10,
+          "stationName": "곡산",
+          "lon": "126.801739",
+          "lat": "37.645769",
+          "stationID": "111244"
+         },
+         {
+          "index": 11,
+          "stationName": "백마",
+          "lon": "126.794389",
+          "lat": "37.658389",
+          "stationID": "111245"
+         },
+         {
+          "index": 12,
+          "stationName": "풍산",
+          "lon": "126.786267",
+          "lat": "37.672353",
+          "stationID": "111246"
+         },
+         {
+          "index": 13,
+          "stationName": "일산",
+          "lon": "126.770064",
+          "lat": "37.682003",
+          "stationID": "111247"
+         },
+         {
+          "index": 14,
+          "stationName": "탄현",
+          "lon": "126.761183",
+          "lat": "37.694106",
+          "stationID": "111248"
+         },
+         {
+          "index": 15,
+          "stationName": "야당",
+          "lon": "126.761489",
+          "lat": "37.713025",
+          "stationID": "111249"
+         },
+         {
+          "index": 16,
+          "stationName": "운정",
+          "lon": "126.767089",
+          "lat": "37.725444",
+          "stationID": "111250"
+         },
+         {
+          "index": 17,
+          "stationName": "금릉",
+          "lon": "126.765678",
+          "lat": "37.751261",
+          "stationID": "111251"
+         },
+         {
+          "index": 18,
+          "stationName": "금촌",
+          "lon": "126.774558",
+          "lat": "37.766131",
+          "stationID": "111252"
+         },
+         {
+          "index": 19,
+          "stationName": "월롱",
+          "lon": "126.792517",
+          "lat": "37.796006",
+          "stationID": "111253"
+         }
+        ]
+       },
+       "end": {
+        "name": "월롱",
+        "lon": 126.79251666666667,
+        "lat": 37.79600555555555
+       },
+       "type": 104
+      },
+      {
+       "mode": "WALK",
+       "sectionTime": 92,
+       "distance": 95,
+       "start": {
+        "name": "월롱",
+        "lon": 126.79251666666667,
+        "lat": 37.79600555555555
+       },
+       "end": {
+        "name": "도착지",
+        "lon": 126.792,
+        "lat": 37.7963
+       }
+      }
+     ],
+     "totalWalkTime": 619,
+     "transferCount": 1,
+     "totalDistance": 41556,
+     "pathType": 1,
+     "totalWalkDistance": 737
+    },
+    {
+     "fare": {
+      "regular": {
+       "totalFare": 5450,
+       "currency": {
+        "symbol": "￦",
+        "currency": "원",
+        "currencyCode": "KRW"
+       }
+      }
+     },
+     "totalTime": 3930,
+     "legs": [
+      {
+       "mode": "WALK",
+       "sectionTime": 143,
+       "distance": 151,
+       "start": {
+        "name": "출발지",
+        "lon": 126.986325,
+        "lat": 37.560989
+       },
+       "end": {
+        "name": "명동",
+        "lon": 126.98648888888889,
+        "lat": 37.56098055555555
+       }
+      },
+      {
+       "routeColor": "00A5DE",
+       "distance": 1643,
+       "start": {
+        "name": "명동",
+        "lon": 126.98648888888889,
+        "lat": 37.56098055555555
+       },
+       "Lane": [
+        {
+         "routeColor": "00A5DE",
+         "route": "수도권4호선(급행)",
+         "routeId": "111041002",
+         "service": 1,
+         "type": 119
+        }
+       ],
+       "type": 4,
+       "mode": "SUBWAY",
+       "sectionTime": 235,
+       "route": "수도권4호선",
+       "routeId": "110041021",
+       "service": 1,
+       "passStopList": {
+        "stations": [
+         {
+          "index": 0,
+          "stationName": "명동",
+          "lon": "126.986489",
+          "lat": "37.560981",
+          "stationID": "110419"
+         },
+         {
+          "index": 1,
+          "stationName": "회현",
+          "lon": "126.978564",
+          "lat": "37.558886",
+          "stationID": "110420"
+         },
+         {
+          "index": 2,
+          "stationName": "서울역",
+          "lon": "126.972797",
+          "lat": "37.553497",
+          "stationID": "110421"
+         }
+        ]
+       },
+       "end": {
+        "name": "서울역",
+        "lon": 126.97279722222223,
+        "lat": 37.55349722222222
+       }
+      },
+      {
+       "mode": "WALK",
+       "sectionTime": 253,
+       "distance": 213,
+       "start": {
+        "name": "서울역",
+        "lon": 126.97279722222223,
+        "lat": 37.55349722222222
+       },
+       "end": {
+        "name": "서울역",
+        "lon": 126.97264444444444,
+        "lat": 37.55533888888889
+       }
+      },
+      {
+       "mode": "SUBWAY",
+       "routeColor": "9A6292",
+       "sectionTime": 1260,
+       "route": "GTX-A_2",
+       "routeId": "110612001",
+       "distance": 32528,
+       "service": 1,
+       "start": {
+        "name": "서울역",
+        "lon": 126.97264444444444,
+        "lat": 37.55533888888889
+       },
+       "passStopList": {
+        "stations": [
+         {
+          "index": 0,
+          "stationName": "서울역",
+          "lon": "126.972644",
+          "lat": "37.555339",
+          "stationID": "116105"
+         },
+         {
+          "index": 1,
+          "stationName": "연신내",
+          "lon": "126.920733",
+          "lat": "37.618897",
+          "stationID": "116106"
+         },
+         {
+          "index": 2,
+          "stationName": "대곡",
+          "lon": "126.810081",
+          "lat": "37.632425",
+          "stationID": "116108"
+         },
+         {
+          "index": 3,
+          "stationName": "킨텍스",
+          "lon": "126.748294",
+          "lat": "37.665194",
+          "stationID": "116109"
+         },
+         {
+          "index": 4,
+          "stationName": "운정중앙",
+          "lon": "126.728250",
+          "lat": "37.715892",
+          "stationID": "116110"
+         }
+        ]
+       },
+       "end": {
+        "name": "운정중앙",
+        "lon": 126.72825,
+        "lat": 37.715891666666664
+       },
+       "type": 125
+      },
+      {
+       "mode": "WALK",
+       "sectionTime": 38,
+       "distance": 46,
+       "start": {
+        "name": "운정중앙",
+        "lon": 126.72825,
+        "lat": 37.715891666666664
+       },
+       "end": {
+        "name": "운정중앙역",
+        "lon": 126.72801666666666,
+        "lat": 37.715980555555554
+       }
+      },
+      {
+       "routeColor": "FF3300",
+       "distance": 9063,
+       "start": {
+        "name": "운정중앙역",
+        "lon": 126.72801666666666,
+        "lat": 37.715980555555554
+       },
+       "Lane": [
+        {
+         "routeColor": "53B332",
+         "route": "마을:072",
+         "routeId": "1020731001",
+         "service": 1,
+         "type": 3
+        }
+       ],
+       "type": 2,
+       "mode": "BUS",
+       "sectionTime": 878,
+       "route": "좌석:101",
+       "routeId": "1018828001",
+       "service": 1,
+       "passStopList": {
+        "stations": [
+         {
+          "index": 0,
+          "stationName": "운정중앙역",
+          "lon": "126.728017",
+          "lat": "37.715981",
+          "stationID": "1011515"
+         },
+         {
+          "index": 1,
+          "stationName": "금촌역",
+          "lon": "126.774736",
+          "lat": "37.765344",
+          "stationID": "743067"
+         }
+        ]
+       },
+       "end": {
+        "name": "금촌역",
+        "lon": 126.77473611111111,
+        "lat": 37.765344444444445
+       }
+      },
+      {
+       "mode": "WALK",
+       "sectionTime": 0,
+       "distance": 0,
+       "start": {
+        "name": "금촌역",
+        "lon": 126.77473611111111,
+        "lat": 37.765344444444445
+       },
+       "end": {
+        "name": "금촌역",
+        "lon": 126.77473611111111,
+        "lat": 37.765344444444445
+       }
+      },
+      {
+       "mode": "BUS",
+       "routeColor": "53B332",
+       "sectionTime": 1027,
+       "route": "마을:024",
+       "routeId": "1020728001",
+       "distance": 6593,
+       "service": 1,
+       "start": {
+        "name": "금촌역",
+        "lon": 126.77473611111111,
+        "lat": 37.765344444444445
+       },
+       "passStopList": {
+        "stations": [
+         {
+          "index": 0,
+          "stationName": "금촌역",
+          "lon": "126.774736",
+          "lat": "37.765344",
+          "stationID": "743067"
+         },
+         {
+          "index": 1,
+          "stationName": "금촌1동",
+          "lon": "126.778433",
+          "lat": "37.766953",
+          "stationID": "743081"
+         },
+         {
+          "index": 2,
+          "stationName": "주유소앞",
+          "lon": "126.782544",
+          "lat": "37.768439",
+          "stationID": "743093"
+         },
+         {
+          "index": 3,
+          "stationName": "순복음평화교회",
+          "lon": "126.786453",
+          "lat": "37.771069",
+          "stationID": "743127"
+         },
+         {
+          "index": 4,
+          "stationName": "파주여고.광일중",
+          "lon": "126.788478",
+          "lat": "37.773536",
+          "stationID": "743175"
+         },
+         {
+          "index": 5,
+          "stationName": "쉰우물다리",
+          "lon": "126.792417",
+          "lat": "37.776831",
+          "stationID": "1012011"
+         },
+         {
+          "index": 6,
+          "stationName": "영태2리마을회관",
+          "lon": "126.795400",
+          "lat": "37.777731",
+          "stationID": "1012012"
+         },
+         {
+          "index": 7,
+          "stationName": "조인폴리아앞",
+          "lon": "126.800231",
+          "lat": "37.778731",
+          "stationID": "1012013"
+         },
+         {
+          "index": 8,
+          "stationName": "이지데코앞",
+          "lon": "126.801481",
+          "lat": "37.781417",
+          "stationID": "1012014"
+         },
+         {
+          "index": 9,
+          "stationName": "숲속애마을.황소바위마을",
+          "lon": "126.801731",
+          "lat": "37.783931",
+          "stationID": "1012015"
+         },
+         {
+          "index": 10,
+          "stationName": "영도초등학교",
+          "lon": "126.801967",
+          "lat": "37.787831",
+          "stationID": "1012016"
+         },
+         {
+          "index": 11,
+          "stationName": "위전4리",
+          "lon": "126.803481",
+          "lat": "37.791067",
+          "stationID": "1012017"
+         },
+         {
+          "index": 12,
+          "stationName": "금강산랜드",
+          "lon": "126.798614",
+          "lat": "37.792161",
+          "stationID": "743477"
+         },
+         {
+          "index": 13,
+          "stationName": "위전리",
+          "lon": "126.795394",
+          "lat": "37.792006",
+          "stationID": "743467"
+         },
+         {
+          "index": 14,
+          "stationName": "월롱역",
+          "lon": "126.791636",
+          "lat": "37.796333",
+          "stationID": "743549"
+         }
+        ]
+       },
+       "end": {
+        "name": "월롱역",
+        "lon": 126.79163611111112,
+        "lat": 37.79633333333334
+       },
+       "type": 3
+      },
+      {
+       "mode": "WALK",
+       "sectionTime": 96,
+       "distance": 95,
+       "start": {
+        "name": "월롱역",
+        "lon": 126.79163611111112,
+        "lat": 37.79633333333334
+       },
+       "end": {
+        "name": "도착지",
+        "lon": 126.792,
+        "lat": 37.7963
+       }
+      }
+     ],
+     "totalWalkTime": 530,
+     "transferCount": 3,
+     "totalDistance": 50134,
+     "pathType": 3,
+     "totalWalkDistance": 505
+    },
+    {
+     "fare": {
+      "regular": {
+       "totalFare": 6000,
+       "currency": {
+        "symbol": "￦",
+        "currency": "원",
+        "currencyCode": "KRW"
+       }
+      }
+     },
+     "totalTime": 3912,
+     "legs": [
+      {
+       "mode": "WALK",
+       "sectionTime": 143,
+       "distance": 151,
+       "start": {
+        "name": "출발지",
+        "lon": 126.986325,
+        "lat": 37.560989
+       },
+       "end": {
+        "name": "명동",
+        "lon": 126.98648888888889,
+        "lat": 37.56098055555555
+       }
+      },
+      {
+       "routeColor": "00A5DE",
+       "distance": 1643,
+       "start": {
+        "name": "명동",
+        "lon": 126.98648888888889,
+        "lat": 37.56098055555555
+       },
+       "Lane": [
+        {
+         "routeColor": "00A5DE",
+         "route": "수도권4호선(급행)",
+         "routeId": "111041002",
+         "service": 1,
+         "type": 119
+        }
+       ],
+       "type": 4,
+       "mode": "SUBWAY",
+       "sectionTime": 235,
+       "route": "수도권4호선",
+       "routeId": "110041021",
+       "service": 1,
+       "passStopList": {
+        "stations": [
+         {
+          "index": 0,
+          "stationName": "명동",
+          "lon": "126.986489",
+          "lat": "37.560981",
+          "stationID": "110419"
+         },
+         {
+          "index": 1,
+          "stationName": "회현",
+          "lon": "126.978564",
+          "lat": "37.558886",
+          "stationID": "110420"
+         },
+         {
+          "index": 2,
+          "stationName": "서울역",
+          "lon": "126.972797",
+          "lat": "37.553497",
+          "stationID": "110421"
+         }
+        ]
+       },
+       "end": {
+        "name": "서울역",
+        "lon": 126.97279722222223,
+        "lat": 37.55349722222222
+       }
+      },
+      {
+       "mode": "WALK",
+       "sectionTime": 253,
+       "distance": 213,
+       "start": {
+        "name": "서울역",
+        "lon": 126.97279722222223,
+        "lat": 37.55349722222222
+       },
+       "end": {
+        "name": "서울역",
+        "lon": 126.97264444444444,
+        "lat": 37.55533888888889
+       }
+      },
+      {
+       "mode": "SUBWAY",
+       "routeColor": "9A6292",
+       "sectionTime": 1260,
+       "route": "GTX-A_2",
+       "routeId": "110612001",
+       "distance": 32528,
+       "service": 1,
+       "start": {
+        "name": "서울역",
+        "lon": 126.97264444444444,
+        "lat": 37.55533888888889
+       },
+       "passStopList": {
+        "stations": [
+         {
+          "index": 0,
+          "stationName": "서울역",
+          "lon": "126.972644",
+          "lat": "37.555339",
+          "stationID": "116105"
+         },
+         {
+          "index": 1,
+          "stationName": "연신내",
+          "lon": "126.920733",
+          "lat": "37.618897",
+          "stationID": "116106"
+         },
+         {
+          "index": 2,
+          "stationName": "대곡",
+          "lon": "126.810081",
+          "lat": "37.632425",
+          "stationID": "116108"
+         },
+         {
+          "index": 3,
+          "stationName": "킨텍스",
+          "lon": "126.748294",
+          "lat": "37.665194",
+          "stationID": "116109"
+         },
+         {
+          "index": 4,
+          "stationName": "운정중앙",
+          "lon": "126.728250",
+          "lat": "37.715892",
+          "stationID": "116110"
+         }
+        ]
+       },
+       "end": {
+        "name": "운정중앙",
+        "lon": 126.72825,
+        "lat": 37.715891666666664
+       },
+       "type": 125
+      },
+      {
+       "mode": "WALK",
+       "sectionTime": 38,
+       "distance": 46,
+       "start": {
+        "name": "운정중앙",
+        "lon": 126.72825,
+        "lat": 37.715891666666664
+       },
+       "end": {
+        "name": "운정중앙역",
+        "lon": 126.72801666666666,
+        "lat": 37.715980555555554
+       }
+      },
+      {
+       "mode": "BUS",
+       "routeColor": "53B332",
+       "sectionTime": 471,
+       "route": "일반:80",
+       "routeId": "1018821001",
+       "distance": 3686,
+       "service": 1,
+       "start": {
+        "name": "운정중앙역",
+        "lon": 126.72801666666666,
+        "lat": 37.715980555555554
+       },
+       "passStopList": {
+        "stations": [
+         {
+          "index": 0,
+          "stationName": "운정중앙역",
+          "lon": "126.728017",
+          "lat": "37.715981",
+          "stationID": "1011515"
+         },
+         {
+          "index": 1,
+          "stationName": "산내마을중심상가(중)",
+          "lon": "126.735628",
+          "lat": "37.727883",
+          "stationID": "742427"
+         },
+         {
+          "index": 2,
+          "stationName": "산내마을8.12단지(중)",
+          "lon": "126.740589",
+          "lat": "37.729581",
+          "stationID": "742481"
+         },
+         {
+          "index": 3,
+          "stationName": "두레공원(중)",
+          "lon": "126.747364",
+          "lat": "37.729467",
+          "stationID": "742477"
+         },
+         {
+          "index": 4,
+          "stationName": "가람마을2.8단지(중)",
+          "lon": "126.756375",
+          "lat": "37.729897",
+          "stationID": "742483"
+         }
+        ]
+       },
+       "end": {
+        "name": "가람마을2.8단지(중)",
+        "lon": 126.756375,
+        "lat": 37.72989722222222
+       },
+       "type": 1
+      },
+      {
+       "mode": "WALK",
+       "sectionTime": 0,
+       "distance": 0,
+       "start": {
+        "name": "가람마을2.8단지(중)",
+        "lon": 126.756375,
+        "lat": 37.72989722222222
+       },
+       "end": {
+        "name": "가람마을2.8단지(중)",
+        "lon": 126.756375,
+        "lat": 37.72989722222222
+       }
+      },
+      {
+       "mode": "BUS",
+       "routeColor": "FF3300",
+       "sectionTime": 1492,
+       "route": "직행좌석:5000",
+       "routeId": "1019555001",
+       "distance": 11580,
+       "service": 1,
+       "start": {
+        "name": "가람마을2.8단지(중)",
+        "lon": 126.756375,
+        "lat": 37.72989722222222
+       },
+       "passStopList": {
+        "stations": [
+         {
+          "index": 0,
+          "stationName": "가람마을2.8단지(중)",
+          "lon": "126.756375",
+          "lat": "37.729897",
+          "stationID": "742483"
+         },
+         {
+          "index": 1,
+          "stationName": "가람마을3.4.6단지",
+          "lon": "126.760164",
+          "lat": "37.732850",
+          "stationID": "742554"
+         },
+         {
+          "index": 2,
+          "stationName": "금릉역",
+          "lon": "126.765831",
+          "lat": "37.751794",
+          "stationID": "742873"
+         },
+         {
+          "index": 3,
+          "stationName": "새꽃마을1단지",
+          "lon": "126.767194",
+          "lat": "37.757658",
+          "stationID": "742964"
+         },
+         {
+          "index": 4,
+          "stationName": "금촌역",
+          "lon": "126.774736",
+          "lat": "37.765344",
+          "stationID": "743067"
+         },
+         {
+          "index": 5,
+          "stationName": "월롱역",
+          "lon": "126.791881",
+          "lat": "37.796564",
+          "stationID": "743550"
+         }
+        ]
+       },
+       "end": {
+        "name": "월롱역",
+        "lon": 126.79188055555555,
+        "lat": 37.79656388888889
+       },
+       "type": 4
+      },
+      {
+       "mode": "WALK",
+       "sectionTime": 20,
+       "distance": 28,
+       "start": {
+        "name": "월롱역",
+        "lon": 126.79188055555555,
+        "lat": 37.79656388888889
+       },
+       "end": {
+        "name": "도착지",
+        "lon": 126.792,
+        "lat": 37.7963
+       }
+      }
+     ],
+     "totalWalkTime": 454,
+     "transferCount": 3,
+     "totalDistance": 49743,
+     "pathType": 3,
+     "totalWalkDistance": 438
+    },
+    {
+     "fare": {
+      "regular": {
+       "totalFare": 3400,
+       "currency": {
+        "symbol": "￦",
+        "currency": "원",
+        "currencyCode": "KRW"
+       }
+      }
+     },
+     "totalTime": 5629,
+     "legs": [
+      {
+       "mode": "WALK",
+       "sectionTime": 161,
+       "distance": 187,
+       "start": {
+        "name": "출발지",
+        "lon": 126.986325,
+        "lat": 37.560989
+       },
+       "end": {
+        "name": "퇴계로2가.명동역5번출구",
+        "lon": 126.9843861111111,
+        "lat": 37.56089166666667
+       }
+      },
+      {
+       "routeColor": "0068B7",
+       "distance": 1203,
+       "start": {
+        "name": "퇴계로2가.명동역5번출구",
+        "lon": 126.9843861111111,
+        "lat": 37.56089166666667
+       },
+       "Lane": [
+        {
+         "routeColor": "0068B7",
+         "route": "간선:507",
+         "routeId": "1021120001",
+         "service": 1,
+         "type": 11
+        }
+       ],
+       "type": 11,
+       "mode": "BUS",
+       "sectionTime": 302,
+       "route": "간선:421",
+       "routeId": "1021094001",
+       "service": 1,
+       "passStopList": {
+        "stations": [
+         {
+          "index": 0,
+          "stationName": "퇴계로2가.명동역5번출구",
+          "lon": "126.984386",
+          "lat": "37.560892",
+          "stationID": "757748"
+         },
+         {
+          "index": 1,
+          "stationName": "북창동.남대문시장",
+          "lon": "126.978156",
+          "lat": "37.561181",
+          "stationID": "757777"
+         },
+         {
+          "index": 2,
+          "stationName": "숭례문",
+          "lon": "126.973528",
+          "lat": "37.558469",
+          "stationID": "757582"
+         }
+        ]
+       },
+       "end": {
+        "name": "숭례문",
+        "lon": 126.97352777777778,
+        "lat": 37.55846944444444
+       }
+      },
+      {
+       "mode": "WALK",
+       "sectionTime": 0,
+       "distance": 0,
+       "start": {
+        "name": "숭례문",
+        "lon": 126.97352777777778,
+        "lat": 37.55846944444444
+       },
+       "end": {
+        "name": "숭례문",
+        "lon": 126.97352777777778,
+        "lat": 37.55846944444444
+       }
+      },
+      {
+       "routeColor": "FF3300",
+       "distance": 34629,
+       "start": {
+        "name": "숭례문",
+        "lon": 126.97352777777778,
+        "lat": 37.55846944444444
+       },
+       "Lane": [
+        {
+         "routeColor": "FF3300",
+         "route": "직행좌석:9710-1",
+         "routeId": "1018805001",
+         "service": 1,
+         "type": 4
+        }
+       ],
+       "type": 4,
+       "mode": "BUS",
+       "sectionTime": 5146,
+       "route": "직행좌석:9710",
+       "routeId": "1018759001",
+       "service": 1,
+       "passStopList": {
+        "stations": [
+         {
+          "index": 0,
+          "stationName": "숭례문",
+          "lon": "126.973528",
+          "lat": "37.558469",
+          "stationID": "757582"
+         },
+         {
+          "index": 1,
+          "stationName": "경찰청.동북아역사재단(중)",
+          "lon": "126.968125",
+          "lat": "37.564319",
+          "stationID": "829945"
+         },
+         {
+          "index": 2,
+          "stationName": "영천시장",
+          "lon": "126.963231",
+          "lat": "37.569522",
+          "stationID": "758176"
+         },
+         {
+          "index": 3,
+          "stationName": "독립문역.한성과학고",
+          "lon": "126.956736",
+          "lat": "37.575589",
+          "stationID": "758459"
+         },
+         {
+          "index": 4,
+          "stationName": "무악재역",
+          "lon": "126.950714",
+          "lat": "37.581900",
+          "stationID": "758738"
+         },
+         {
+          "index": 5,
+          "stationName": "인왕산.홍제원아파트",
+          "lon": "126.948900",
+          "lat": "37.584519",
+          "stationID": "758838"
+         },
+         {
+          "index": 6,
+          "stationName": "홍제역.서대문세무서",
+          "lon": "126.945283",
+          "lat": "37.588017",
+          "stationID": "758945"
+         },
+         {
+          "index": 7,
+          "stationName": "산골고개",
+          "lon": "126.940503",
+          "lat": "37.595078",
+          "stationID": "759230"
+         },
+         {
+          "index": 8,
+          "stationName": "녹번역",
+          "lon": "126.935383",
+          "lat": "37.601892",
+          "stationID": "759502"
+         },
+         {
+          "index": 9,
+          "stationName": "한전서대문은평.북한산푸르지오",
+          "lon": "126.934381",
+          "lat": "37.605600",
+          "stationID": "759628"
+         },
+         {
+          "index": 10,
+          "stationName": "불광역3호선.서울혁신파크",
+          "lon": "126.931667",
+          "lat": "37.608694",
+          "stationID": "759748"
+         },
+         {
+          "index": 11,
+          "stationName": "불광역3.6호선",
+          "lon": "126.928775",
+          "lat": "37.611906",
+          "stationID": "759844"
+         },
+         {
+          "index": 12,
+          "stationName": "동명여고.천주교불광동성당",
+          "lon": "126.925100",
+          "lat": "37.615600",
+          "stationID": "759981"
+         },
+         {
+          "index": 13,
+          "stationName": "연신내역.연서시장",
+          "lon": "126.921883",
+          "lat": "37.618392",
+          "stationID": "760088"
+         },
+         {
+          "index": 14,
+          "stationName": "세명컴퓨터고등학교",
+          "lon": "126.920003",
+          "lat": "37.624142",
+          "stationID": "760352"
+         },
+         {
+          "index": 15,
+          "stationName": "박석고개.신도고등학교",
+          "lon": "126.919392",
+          "lat": "37.629919",
+          "stationID": "760550"
+         },
+         {
+          "index": 16,
+          "stationName": "구파발역입구",
+          "lon": "126.917114",
+          "lat": "37.636047",
+          "stationID": "760689"
+         },
+         {
+          "index": 17,
+          "stationName": "은평뉴타운10단지(중)",
+          "lon": "126.915142",
+          "lat": "37.642917",
+          "stationID": "760906"
+         },
+         {
+          "index": 18,
+          "stationName": "삼송역사거리.지축차량기지입구",
+          "lon": "126.898064",
+          "lat": "37.654731",
+          "stationID": "761449"
+         },
+         {
+          "index": 19,
+          "stationName": "삼송주택앞",
+          "lon": "126.897008",
+          "lat": "37.657369",
+          "stationID": "761520"
+         },
+         {
+          "index": 20,
+          "stationName": "신원마을3단지",
+          "lon": "126.892742",
+          "lat": "37.663572",
+          "stationID": "761707"
+         },
+         {
+          "index": 21,
+          "stationName": "신원마을2.4단지",
+          "lon": "126.890933",
+          "lat": "37.665608",
+          "stationID": "761794"
+         },
+         {
+          "index": 22,
+          "stationName": "신원마을1단지.신원중",
+          "lon": "126.888836",
+          "lat": "37.667989",
+          "stationID": "740614"
+         },
+         {
+          "index": 23,
+          "stationName": "세원마을입구",
+          "lon": "126.887283",
+          "lat": "37.670381",
+          "stationID": "740680"
+         },
+         {
+          "index": 24,
+          "stationName": "서울시립승화원",
+          "lon": "126.887822",
+          "lat": "37.678619",
+          "stationID": "740909"
+         },
+         {
+          "index": 25,
+          "stationName": "대자동",
+          "lon": "126.887500",
+          "lat": "37.683008",
+          "stationID": "741038"
+         },
+         {
+          "index": 26,
+          "stationName": "필리핀참전비",
+          "lon": "126.873525",
+          "lat": "37.688250",
+          "stationID": "741210"
+         },
+         {
+          "index": 27,
+          "stationName": "새서울아파트",
+          "lon": "126.868564",
+          "lat": "37.687694",
+          "stationID": "741188"
+         },
+         {
+          "index": 28,
+          "stationName": "더퍼스트프라임",
+          "lon": "126.865994",
+          "lat": "37.687569",
+          "stationID": "741186"
+         },
+         {
+          "index": 29,
+          "stationName": "관산동.벽제시장",
+          "lon": "126.864564",
+          "lat": "37.687900",
+          "stationID": "741197"
+         },
+         {
+          "index": 30,
+          "stationName": "관산주공아파트.관산동행정복지센터",
+          "lon": "126.862117",
+          "lat": "37.688989",
+          "stationID": "741238"
+         },
+         {
+          "index": 31,
+          "stationName": "고양외고.고양제일중학교",
+          "lon": "126.859797",
+          "lat": "37.690142",
+          "stationID": "741275"
+         },
+         {
+          "index": 32,
+          "stationName": "관산삼거리",
+          "lon": "126.857328",
+          "lat": "37.695164",
+          "stationID": "741434"
+         },
+         {
+          "index": 33,
+          "stationName": "두포동.관산동성당",
+          "lon": "126.857878",
+          "lat": "37.702036",
+          "stationID": "741676"
+         },
+         {
+          "index": 34,
+          "stationName": "가장동",
+          "lon": "126.857531",
+          "lat": "37.705203",
+          "stationID": "741757"
+         },
+         {
+          "index": 35,
+          "stationName": "고골입구",
+          "lon": "126.856111",
+          "lat": "37.708117",
+          "stationID": "741844"
+         },
+         {
+          "index": 36,
+          "stationName": "서울시립고양병원입구",
+          "lon": "126.852242",
+          "lat": "37.712228",
+          "stationID": "741951"
+         },
+         {
+          "index": 37,
+          "stationName": "내유초등학교앞",
+          "lon": "126.850681",
+          "lat": "37.715767",
+          "stationID": "742059"
+         },
+         {
+          "index": 38,
+          "stationName": "윗내유동.희망양로원",
+          "lon": "126.849383",
+          "lat": "37.717636",
+          "stationID": "742109"
+         },
+         {
+          "index": 39,
+          "stationName": "중간내유동",
+          "lon": "126.848064",
+          "lat": "37.721011",
+          "stationID": "742198"
+         },
+         {
+          "index": 40,
+          "stationName": "내유동",
+          "lon": "126.843322",
+          "lat": "37.725383",
+          "stationID": "1006356"
+         },
+         {
+          "index": 41,
+          "stationName": "장곡삼거리",
+          "lon": "126.838931",
+          "lat": "37.729378",
+          "stationID": "742451"
+         },
+         {
+          "index": 42,
+          "stationName": "농협하나로클럽",
+          "lon": "126.834925",
+          "lat": "37.731967",
+          "stationID": "742532"
+         },
+         {
+          "index": 43,
+          "stationName": "한미해병참전비",
+          "lon": "126.831003",
+          "lat": "37.734183",
+          "stationID": "788303"
+         },
+         {
+          "index": 44,
+          "stationName": "파주삼릉",
+          "lon": "126.823583",
+          "lat": "37.737175",
+          "stationID": "742640"
+         },
+         {
+          "index": 45,
+          "stationName": "봉일천4리",
+          "lon": "126.819581",
+          "lat": "37.738875",
+          "stationID": "742665"
+         },
+         {
+          "index": 46,
+          "stationName": "조리농협삼일운동기념비",
+          "lon": "126.810522",
+          "lat": "37.742689",
+          "stationID": "742725"
+         },
+         {
+          "index": 47,
+          "stationName": "봉일천시장",
+          "lon": "126.806944",
+          "lat": "37.743817",
+          "stationID": "742749"
+         },
+         {
+          "index": 48,
+          "stationName": "조리읍행정복지센터",
+          "lon": "126.804731",
+          "lat": "37.744706",
+          "stationID": "742759"
+         },
+         {
+          "index": 49,
+          "stationName": "등원2리",
+          "lon": "126.803100",
+          "lat": "37.751933",
+          "stationID": "742871"
+         },
+         {
+          "index": 50,
+          "stationName": "낙머리",
+          "lon": "126.801600",
+          "lat": "37.756147",
+          "stationID": "742949"
+         },
+         {
+          "index": 51,
+          "stationName": "PX마을",
+          "lon": "126.795975",
+          "lat": "37.759103",
+          "stationID": "742984"
+         },
+         {
+          "index": 52,
+          "stationName": "은행마을",
+          "lon": "126.795731",
+          "lat": "37.761431",
+          "stationID": "743013"
+         },
+         {
+          "index": 53,
+          "stationName": "영태6리.파주이슬람성원",
+          "lon": "126.793681",
+          "lat": "37.767181",
+          "stationID": "743086"
+         },
+         {
+          "index": 54,
+          "stationName": "영태3리",
+          "lon": "126.791164",
+          "lat": "37.770167",
+          "stationID": "743116"
+         },
+         {
+          "index": 55,
+          "stationName": "영태4리.정목고앞",
+          "lon": "126.790156",
+          "lat": "37.773339",
+          "stationID": "743170"
+         },
+         {
+          "index": 56,
+          "stationName": "영태5리",
+          "lon": "126.788750",
+          "lat": "37.777781",
+          "stationID": "743249"
+         },
+         {
+          "index": 57,
+          "stationName": "영태1리",
+          "lon": "126.788244",
+          "lat": "37.782508",
+          "stationID": "743323"
+         },
+         {
+          "index": 58,
+          "stationName": "위전3리.신성레미콘",
+          "lon": "126.789292",
+          "lat": "37.786239",
+          "stationID": "743375"
+         },
+         {
+          "index": 59,
+          "stationName": "월롱역",
+          "lon": "126.791881",
+          "lat": "37.796564",
+          "stationID": "743550"
+         }
+        ]
+       },
+       "end": {
+        "name": "월롱역",
+        "lon": 126.79188055555555,
+        "lat": 37.79656388888889
+       }
+      },
+      {
+       "mode": "WALK",
+       "sectionTime": 20,
+       "distance": 28,
+       "start": {
+        "name": "월롱역",
+        "lon": 126.79188055555555,
+        "lat": 37.79656388888889
+       },
+       "end": {
+        "name": "도착지",
+        "lon": 126.792,
+        "lat": 37.7963
+       }
+      }
+     ],
+     "totalWalkTime": 181,
+     "transferCount": 1,
+     "totalDistance": 36036,
+     "pathType": 2,
+     "totalWalkDistance": 215
+    },
+    {
+     "fare": {
+      "regular": {
+       "totalFare": 3400,
+       "currency": {
+        "symbol": "￦",
+        "currency": "원",
+        "currencyCode": "KRW"
+       }
+      }
+     },
+     "totalTime": 5494,
+     "legs": [
+      {
+       "mode": "WALK",
+       "sectionTime": 102,
+       "distance": 104,
+       "start": {
+        "name": "출발지",
+        "lon": 126.986325,
+        "lat": 37.560989
+       },
+       "end": {
+        "name": "퇴계로2가.명동역7번출구",
+        "lon": 126.98531111111112,
+        "lat": 37.56097777777778
+       }
+      },
+      {
+       "routeColor": "0068B7",
+       "distance": 728,
+       "start": {
+        "name": "퇴계로2가.명동역7번출구",
+        "lon": 126.98531111111112,
+        "lat": 37.56097777777778
+       },
+       "Lane": [
+        {
+         "routeColor": "0068B7",
+         "route": "간선:463",
+         "routeId": "1021109001",
+         "service": 1,
+         "type": 11
+        },
+        {
+         "routeColor": "0068B7",
+         "route": "간선:105",
+         "routeId": "1020943001",
+         "service": 1,
+         "type": 11
+        },
+        {
+         "routeColor": "0068B7",
+         "route": "간선:604",
+         "routeId": "1021184001",
+         "service": 1,
+         "type": 11
+        },
+        {
+         "routeColor": "53B332",
+         "route": "지선:7011",
+         "routeId": "1021254001",
+         "service": 1,
+         "type": 12
+        }
+       ],
+       "type": 11,
+       "mode": "BUS",
+       "sectionTime": 170,
+       "route": "간선:104",
+       "routeId": "1020942001",
+       "service": 1,
+       "passStopList": {
+        "stations": [
+         {
+          "index": 0,
+          "stationName": "퇴계로2가.명동역7번출구",
+          "lon": "126.985311",
+          "lat": "37.560978",
+          "stationID": "833108"
+         },
+         {
+          "index": 1,
+          "stationName": "남대문시장.회현역",
+          "lon": "126.977961",
+          "lat": "37.558447",
+          "stationID": "757585"
+         }
+        ]
+       },
+       "end": {
+        "name": "남대문시장.회현역",
+        "lon": 126.97796111111111,
+        "lat": 37.55844722222222
+       }
+      },
+      {
+       "mode": "WALK",
+       "sectionTime": 0,
+       "distance": 0,
+       "start": {
+        "name": "남대문시장.회현역",
+        "lon": 126.97796111111111,
+        "lat": 37.55844722222222
+       },
+       "end": {
+        "name": "남대문시장.회현역",
+        "lon": 126.97796111111111,
+        "lat": 37.55844722222222
+       }
+      },
+      {
+       "routeColor": "0068B7",
+       "distance": 5731,
+       "start": {
+        "name": "남대문시장.회현역",
+        "lon": 126.97796111111111,
+        "lat": 37.55844722222222
+       },
+       "Lane": [
+        {
+         "routeColor": "0068B7",
+         "route": "간선:705",
+         "routeId": "1021269001",
+         "service": 1,
+         "type": 11
+        }
+       ],
+       "type": 11,
+       "mode": "BUS",
+       "sectionTime": 1118,
+       "route": "간선:707",
+       "routeId": "1021271001",
+       "service": 1,
+       "passStopList": {
+        "stations": [
+         {
+          "index": 0,
+          "stationName": "남대문시장.회현역",
+          "lon": "126.977961",
+          "lat": "37.558447",
+          "stationID": "757585"
+         },
+         {
+          "index": 1,
+          "stationName": "서울역",
+          "lon": "126.971928",
+          "lat": "37.557914",
+          "stationID": "757549"
+         },
+         {
+          "index": 2,
+          "stationName": "바비엥스위트",
+          "lon": "126.967658",
+          "lat": "37.565017",
+          "stationID": "757956"
+         },
+         {
+          "index": 3,
+          "stationName": "영천시장",
+          "lon": "126.963231",
+          "lat": "37.569522",
+          "stationID": "758176"
+         },
+         {
+          "index": 4,
+          "stationName": "독립문역.한성과학고",
+          "lon": "126.956736",
+          "lat": "37.575589",
+          "stationID": "758459"
+         },
+         {
+          "index": 5,
+          "stationName": "무악재역",
+          "lon": "126.950714",
+          "lat": "37.581900",
+          "stationID": "758738"
+         },
+         {
+          "index": 6,
+          "stationName": "인왕산.홍제원아파트",
+          "lon": "126.948900",
+          "lat": "37.584519",
+          "stationID": "758838"
+         },
+         {
+          "index": 7,
+          "stationName": "홍제역.서대문세무서",
+          "lon": "126.945283",
+          "lat": "37.588017",
+          "stationID": "758945"
+         },
+         {
+          "index": 8,
+          "stationName": "산골고개",
+          "lon": "126.940503",
+          "lat": "37.595078",
+          "stationID": "759230"
+         }
+        ]
+       },
+       "end": {
+        "name": "산골고개",
+        "lon": 126.94050277777778,
+        "lat": 37.595077777777774
+       }
+      },
+      {
+       "mode": "WALK",
+       "sectionTime": 0,
+       "distance": 0,
+       "start": {
+        "name": "산골고개",
+        "lon": 126.94050277777778,
+        "lat": 37.595077777777774
+       },
+       "end": {
+        "name": "산골고개",
+        "lon": 126.94050277777778,
+        "lat": 37.595077777777774
+       }
+      },
+      {
+       "routeColor": "FF3300",
+       "distance": 29347,
+       "start": {
+        "name": "산골고개",
+        "lon": 126.94050277777778,
+        "lat": 37.595077777777774
+       },
+       "Lane": [
+        {
+         "routeColor": "FF3300",
+         "route": "직행좌석:9710-1",
+         "routeId": "1018805001",
+         "service": 1,
+         "type": 4
+        }
+       ],
+       "type": 4,
+       "mode": "BUS",
+       "sectionTime": 4084,
+       "route": "직행좌석:9710",
+       "routeId": "1018759001",
+       "service": 1,
+       "passStopList": {
+        "stations": [
+         {
+          "index": 0,
+          "stationName": "산골고개",
+          "lon": "126.940503",
+          "lat": "37.595078",
+          "stationID": "759230"
+         },
+         {
+          "index": 1,
+          "stationName": "녹번역",
+          "lon": "126.935383",
+          "lat": "37.601892",
+          "stationID": "759502"
+         },
+         {
+          "index": 2,
+          "stationName": "한전서대문은평.북한산푸르지오",
+          "lon": "126.934381",
+          "lat": "37.605600",
+          "stationID": "759628"
+         },
+         {
+          "index": 3,
+          "stationName": "불광역3호선.서울혁신파크",
+          "lon": "126.931667",
+          "lat": "37.608694",
+          "stationID": "759748"
+         },
+         {
+          "index": 4,
+          "stationName": "불광역3.6호선",
+          "lon": "126.928775",
+          "lat": "37.611906",
+          "stationID": "759844"
+         },
+         {
+          "index": 5,
+          "stationName": "동명여고.천주교불광동성당",
+          "lon": "126.925100",
+          "lat": "37.615600",
+          "stationID": "759981"
+         },
+         {
+          "index": 6,
+          "stationName": "연신내역.연서시장",
+          "lon": "126.921883",
+          "lat": "37.618392",
+          "stationID": "760088"
+         },
+         {
+          "index": 7,
+          "stationName": "세명컴퓨터고등학교",
+          "lon": "126.920003",
+          "lat": "37.624142",
+          "stationID": "760352"
+         },
+         {
+          "index": 8,
+          "stationName": "박석고개.신도고등학교",
+          "lon": "126.919392",
+          "lat": "37.629919",
+          "stationID": "760550"
+         },
+         {
+          "index": 9,
+          "stationName": "구파발역입구",
+          "lon": "126.917114",
+          "lat": "37.636047",
+          "stationID": "760689"
+         },
+         {
+          "index": 10,
+          "stationName": "은평뉴타운10단지(중)",
+          "lon": "126.915142",
+          "lat": "37.642917",
+          "stationID": "760906"
+         },
+         {
+          "index": 11,
+          "stationName": "삼송역사거리.지축차량기지입구",
+          "lon": "126.898064",
+          "lat": "37.654731",
+          "stationID": "761449"
+         },
+         {
+          "index": 12,
+          "stationName": "삼송주택앞",
+          "lon": "126.897008",
+          "lat": "37.657369",
+          "stationID": "761520"
+         },
+         {
+          "index": 13,
+          "stationName": "신원마을3단지",
+          "lon": "126.892742",
+          "lat": "37.663572",
+          "stationID": "761707"
+         },
+         {
+          "index": 14,
+          "stationName": "신원마을2.4단지",
+          "lon": "126.890933",
+          "lat": "37.665608",
+          "stationID": "761794"
+         },
+         {
+          "index": 15,
+          "stationName": "신원마을1단지.신원중",
+          "lon": "126.888836",
+          "lat": "37.667989",
+          "stationID": "740614"
+         },
+         {
+          "index": 16,
+          "stationName": "세원마을입구",
+          "lon": "126.887283",
+          "lat": "37.670381",
+          "stationID": "740680"
+         },
+         {
+          "index": 17,
+          "stationName": "서울시립승화원",
+          "lon": "126.887822",
+          "lat": "37.678619",
+          "stationID": "740909"
+         },
+         {
+          "index": 18,
+          "stationName": "대자동",
+          "lon": "126.887500",
+          "lat": "37.683008",
+          "stationID": "741038"
+         },
+         {
+          "index": 19,
+          "stationName": "필리핀참전비",
+          "lon": "126.873525",
+          "lat": "37.688250",
+          "stationID": "741210"
+         },
+         {
+          "index": 20,
+          "stationName": "새서울아파트",
+          "lon": "126.868564",
+          "lat": "37.687694",
+          "stationID": "741188"
+         },
+         {
+          "index": 21,
+          "stationName": "더퍼스트프라임",
+          "lon": "126.865994",
+          "lat": "37.687569",
+          "stationID": "741186"
+         },
+         {
+          "index": 22,
+          "stationName": "관산동.벽제시장",
+          "lon": "126.864564",
+          "lat": "37.687900",
+          "stationID": "741197"
+         },
+         {
+          "index": 23,
+          "stationName": "관산주공아파트.관산동행정복지센터",
+          "lon": "126.862117",
+          "lat": "37.688989",
+          "stationID": "741238"
+         },
+         {
+          "index": 24,
+          "stationName": "고양외고.고양제일중학교",
+          "lon": "126.859797",
+          "lat": "37.690142",
+          "stationID": "741275"
+         },
+         {
+          "index": 25,
+          "stationName": "관산삼거리",
+          "lon": "126.857328",
+          "lat": "37.695164",
+          "stationID": "741434"
+         },
+         {
+          "index": 26,
+          "stationName": "두포동.관산동성당",
+          "lon": "126.857878",
+          "lat": "37.702036",
+          "stationID": "741676"
+         },
+         {
+          "index": 27,
+          "stationName": "가장동",
+          "lon": "126.857531",
+          "lat": "37.705203",
+          "stationID": "741757"
+         },
+         {
+          "index": 28,
+          "stationName": "고골입구",
+          "lon": "126.856111",
+          "lat": "37.708117",
+          "stationID": "741844"
+         },
+         {
+          "index": 29,
+          "stationName": "서울시립고양병원입구",
+          "lon": "126.852242",
+          "lat": "37.712228",
+          "stationID": "741951"
+         },
+         {
+          "index": 30,
+          "stationName": "내유초등학교앞",
+          "lon": "126.850681",
+          "lat": "37.715767",
+          "stationID": "742059"
+         },
+         {
+          "index": 31,
+          "stationName": "윗내유동.희망양로원",
+          "lon": "126.849383",
+          "lat": "37.717636",
+          "stationID": "742109"
+         },
+         {
+          "index": 32,
+          "stationName": "중간내유동",
+          "lon": "126.848064",
+          "lat": "37.721011",
+          "stationID": "742198"
+         },
+         {
+          "index": 33,
+          "stationName": "내유동",
+          "lon": "126.843322",
+          "lat": "37.725383",
+          "stationID": "1006356"
+         },
+         {
+          "index": 34,
+          "stationName": "장곡삼거리",
+          "lon": "126.838931",
+          "lat": "37.729378",
+          "stationID": "742451"
+         },
+         {
+          "index": 35,
+          "stationName": "농협하나로클럽",
+          "lon": "126.834925",
+          "lat": "37.731967",
+          "stationID": "742532"
+         },
+         {
+          "index": 36,
+          "stationName": "한미해병참전비",
+          "lon": "126.831003",
+          "lat": "37.734183",
+          "stationID": "788303"
+         },
+         {
+          "index": 37,
+          "stationName": "파주삼릉",
+          "lon": "126.823583",
+          "lat": "37.737175",
+          "stationID": "742640"
+         },
+         {
+          "index": 38,
+          "stationName": "봉일천4리",
+          "lon": "126.819581",
+          "lat": "37.738875",
+          "stationID": "742665"
+         },
+         {
+          "index": 39,
+          "stationName": "조리농협삼일운동기념비",
+          "lon": "126.810522",
+          "lat": "37.742689",
+          "stationID": "742725"
+         },
+         {
+          "index": 40,
+          "stationName": "봉일천시장",
+          "lon": "126.806944",
+          "lat": "37.743817",
+          "stationID": "742749"
+         },
+         {
+          "index": 41,
+          "stationName": "조리읍행정복지센터",
+          "lon": "126.804731",
+          "lat": "37.744706",
+          "stationID": "742759"
+         },
+         {
+          "index": 42,
+          "stationName": "등원2리",
+          "lon": "126.803100",
+          "lat": "37.751933",
+          "stationID": "742871"
+         },
+         {
+          "index": 43,
+          "stationName": "낙머리",
+          "lon": "126.801600",
+          "lat": "37.756147",
+          "stationID": "742949"
+         },
+         {
+          "index": 44,
+          "stationName": "PX마을",
+          "lon": "126.795975",
+          "lat": "37.759103",
+          "stationID": "742984"
+         },
+         {
+          "index": 45,
+          "stationName": "은행마을",
+          "lon": "126.795731",
+          "lat": "37.761431",
+          "stationID": "743013"
+         },
+         {
+          "index": 46,
+          "stationName": "영태6리.파주이슬람성원",
+          "lon": "126.793681",
+          "lat": "37.767181",
+          "stationID": "743086"
+         },
+         {
+          "index": 47,
+          "stationName": "영태3리",
+          "lon": "126.791164",
+          "lat": "37.770167",
+          "stationID": "743116"
+         },
+         {
+          "index": 48,
+          "stationName": "영태4리.정목고앞",
+          "lon": "126.790156",
+          "lat": "37.773339",
+          "stationID": "743170"
+         },
+         {
+          "index": 49,
+          "stationName": "영태5리",
+          "lon": "126.788750",
+          "lat": "37.777781",
+          "stationID": "743249"
+         },
+         {
+          "index": 50,
+          "stationName": "영태1리",
+          "lon": "126.788244",
+          "lat": "37.782508",
+          "stationID": "743323"
+         },
+         {
+          "index": 51,
+          "stationName": "위전3리.신성레미콘",
+          "lon": "126.789292",
+          "lat": "37.786239",
+          "stationID": "743375"
+         },
+         {
+          "index": 52,
+          "stationName": "월롱역",
+          "lon": "126.791881",
+          "lat": "37.796564",
+          "stationID": "743550"
+         }
+        ]
+       },
+       "end": {
+        "name": "월롱역",
+        "lon": 126.79188055555555,
+        "lat": 37.79656388888889
+       }
+      },
+      {
+       "mode": "WALK",
+       "sectionTime": 20,
+       "distance": 28,
+       "start": {
+        "name": "월롱역",
+        "lon": 126.79188055555555,
+        "lat": 37.79656388888889
+       },
+       "end": {
+        "name": "도착지",
+        "lon": 126.792,
+        "lat": 37.7963
+       }
+      }
+     ],
+     "totalWalkTime": 122,
+     "transferCount": 2,
+     "totalDistance": 35928,
+     "pathType": 2,
+     "totalWalkDistance": 132
+    },
+    {
+     "fare": {
+      "regular": {
+       "totalFare": 20200,
+       "currency": {
+        "symbol": "￦",
+        "currency": "원",
+        "currencyCode": "KRW"
+       }
+      }
+     },
+     "totalTime": 7048,
+     "legs": [
+      {
+       "mode": "WALK",
+       "sectionTime": 143,
+       "distance": 151,
+       "start": {
+        "name": "출발지",
+        "lon": 126.986325,
+        "lat": 37.560989
+       },
+       "end": {
+        "name": "명동",
+        "lon": 126.98648888888889,
+        "lat": 37.56098055555555
+       }
+      },
+      {
+       "routeColor": "00A5DE",
+       "distance": 1643,
+       "start": {
+        "name": "명동",
+        "lon": 126.98648888888889,
+        "lat": 37.56098055555555
+       },
+       "Lane": [
+        {
+         "routeColor": "00A5DE",
+         "route": "수도권4호선(급행)",
+         "routeId": "111041002",
+         "service": 1,
+         "type": 119
+        }
+       ],
+       "type": 4,
+       "mode": "SUBWAY",
+       "sectionTime": 235,
+       "route": "수도권4호선",
+       "routeId": "110041021",
+       "service": 1,
+       "passStopList": {
+        "stations": [
+         {
+          "index": 0,
+          "stationName": "명동",
+          "lon": "126.986489",
+          "lat": "37.560981",
+          "stationID": "110419"
+         },
+         {
+          "index": 1,
+          "stationName": "회현",
+          "lon": "126.978564",
+          "lat": "37.558886",
+          "stationID": "110420"
+         },
+         {
+          "index": 2,
+          "stationName": "서울역",
+          "lon": "126.972797",
+          "lat": "37.553497",
+          "stationID": "110421"
+         }
+        ]
+       },
+       "end": {
+        "name": "서울역",
+        "lon": 126.97279722222223,
+        "lat": 37.55349722222222
+       }
+      },
+      {
+       "mode": "WALK",
+       "sectionTime": 322,
+       "distance": 292,
+       "start": {
+        "name": "서울역",
+        "lon": 126.97279722222223,
+        "lat": 37.55349722222222
+       },
+       "end": {
+        "name": "서울역",
+        "lon": 126.96980555555555,
+        "lat": 37.55354166666667
+       }
+      },
+      {
+       "routeColor": "0090D2",
+       "distance": 57892,
+       "start": {
+        "name": "서울역",
+        "lon": 126.96980555555555,
+        "lat": 37.55354166666667
+       },
+       "Lane": [
+        {
+         "routeColor": "0090D2",
+         "route": "공항철도",
+         "routeId": "110131006",
+         "service": 1,
+         "type": 101
+        }
+       ],
+       "type": 124,
+       "mode": "SUBWAY",
+       "sectionTime": 2700,
+       "route": "공항철도(급행)",
+       "routeId": "111131002",
+       "service": 1,
+       "passStopList": {
+        "stations": [
+         {
+          "index": 0,
+          "stationName": "서울역",
+          "lon": "126.969806",
+          "lat": "37.553542",
+          "stationID": "111301"
+         },
+         {
+          "index": 1,
+          "stationName": "인천공항1터미널",
+          "lon": "126.452564",
+          "lat": "37.447458",
+          "stationID": "111313"
+         }
+        ]
+       },
+       "end": {
+        "name": "인천공항1터미널",
+        "lon": 126.45256388888889,
+        "lat": 37.44745833333333
+       }
+      },
+      {
+       "mode": "WALK",
+       "sectionTime": 253,
+       "distance": 242,
+       "start": {
+        "name": "인천공항1터미널",
+        "lon": 126.45256388888889,
+        "lat": 37.44745833333333
+       },
+       "end": {
+        "name": "인천공항T1",
+        "lon": 126.45182222222222,
+        "lat": 37.449086111111114
+       }
+      },
+      {
+       "routeColor": "4A51C2",
+       "distance": 48841,
+       "start": {
+        "name": "인천공항T1",
+        "lon": 126.45182222222222,
+        "lat": 37.449086111111114
+       },
+       "type": 22,
+       "mode": "EXPRESSBUS",
+       "sectionTime": 3300,
+       "route": "시외버스:인천공항T1-월롱역",
+       "routeId": "210027-210183-ITC-D001",
+       "service": 0,
+       "passStopList": {
+        "stations": [
+         {
+          "index": 0,
+          "stationName": "인천공항T1",
+          "lon": "126.451822",
+          "lat": "37.449086",
+          "stationID": "210027"
+         },
+         {
+          "index": 1,
+          "stationName": "월롱역",
+          "lon": "126.791517",
+          "lat": "37.796342",
+          "stationID": "210183"
+         }
+        ]
+       },
+       "end": {
+        "name": "월롱역",
+        "lon": 126.79151666666667,
+        "lat": 37.79634166666666
+       },
+       "routePayment": 15600
+      },
+      {
+       "mode": "WALK",
+       "sectionTime": 95,
+       "distance": 94,
+       "start": {
+        "name": "월롱역",
+        "lon": 126.79151666666667,
+        "lat": 37.79634166666666
+       },
+       "end": {
+        "name": "도착지",
+        "lon": 126.792,
+        "lat": 37.7963
+       }
+      }
+     ],
+     "totalWalkTime": 813,
+     "transferCount": 2,
+     "totalDistance": 108968,
+     "pathType": 4,
+     "totalWalkDistance": 779
+    }
+   ]
+  }
+ }
+}

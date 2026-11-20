@@ -3,14 +3,15 @@
 시간은 분(float 허용), 금액은 원(int), 거리는 m.
 """
 
+import re
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
 
 
 def station_base(name: str) -> str:
-    """'운정역' → '운정'. 역 이름 비교용."""
-    name = name.strip()
+    """'운정역' → '운정', '월롱(서영대학교)' → '월롱'. 역 이름 비교용."""
+    name = re.sub(r"\(.*?\)", "", name).strip()
     return name[:-1] if name.endswith("역") and len(name) > 1 else name
 
 
@@ -94,16 +95,30 @@ class DriveLeg:
 class TransitStep:
     """대중교통 경로의 한 구간."""
 
-    kind: str  # walk | subway | bus
+    kind: str  # walk | subway | bus | other (고속·시외버스, 기차 등)
     minutes: float
-    name: str = ""  # 노선 이름 (예: '경의중앙선', '버스 7011')
+    name: str = ""  # 화면용 노선 이름 (예: '경의중앙선', '버스 7011')
     start: str = ""
     end: str = ""
-    # 막차 계산용 (지하철 구간만)
-    station_id: int | None = None  # 출발역 ODsay ID
-    way_code: int | None = None  # 1 상행 · 2 하행
+    line: str = ""  # 지하철 표준 노선 이름 (engine.lines.canonical_line). 시각표를 찾는 데 쓴다
     stops: list[str] = field(default_factory=list)  # 출발역~도착역 정차역 이름
-    interval_min: float | None = None  # 배차 간격
+    interval_min: float | None = None  # 배차 간격 (모르면 None)
+
+    @property
+    def timetable_key(self) -> tuple[str, str, str, str] | None:
+        """(노선, 탑승역, 다음 정차역, 하차역). 지하철이 아니면 None.
+
+        다음 정차역으로 방향을 정하고, 하차역으로 그 역까지 실제로 가는 열차만 남긴다.
+        """
+        if self.kind != "subway" or not self.line:
+            return None
+        nxt = self.stops[1] if len(self.stops) >= 2 else self.end
+        return (self.line, station_base(self.start), station_base(nxt), station_base(self.end))
+
+    def reversed(self) -> "TransitStep":
+        """반대 방향 같은 구간 (귀가 경로를 가는 길에서 만들 때)."""
+        return TransitStep(self.kind, self.minutes, self.name, self.end, self.start, self.line,
+                           list(reversed(self.stops)), self.interval_min)
 
 
 @dataclass
@@ -127,15 +142,19 @@ class TransitPath:
 
     @property
     def subway_only(self) -> bool:
-        return all(s.kind in ("walk", "subway") for s in self.steps)
+        return any(s.kind == "subway" for s in self.steps) and all(
+            s.kind in ("walk", "subway") for s in self.steps)
+
+    def reversed(self) -> "TransitPath":
+        """반대 방향 경로 (구간 순서와 각 구간 방향을 뒤집는다). 요금·시간은 같다고 본다."""
+        return TransitPath(self.total_min, self.fare, [s.reversed() for s in reversed(self.steps)])
 
 
 @dataclass
 class Timetable:
     """한 역·한 방향의 출발 시각표. minutes는 그날 0시 기준 분 (자정 넘으면 1440 이상)."""
 
-    station_id: int
-    way_code: int
+    key: tuple  # TransitStep.timetable_key
     by_day: dict[DayType, list[tuple[int, str]]]  # [(출발 분, 종착역 이름)]
 
 

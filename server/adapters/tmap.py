@@ -4,11 +4,11 @@
 - 소요시간(sectionTime·totalTime)은 초이고 대기 시간이 들어 있지 않다. 배차 간격·탑승 시각은 주지 않는다.
 - 약관: 받은 결과를 저장 후 24시간 넘게 쓸 수 없다 (캐시 TTL은 config.CACHE_TTL_TRANSIT_H).
 - 무료는 하루 10건, 종량제는 건당 0.88원. 실패해도 한도가 줄 수 있어 다시 시도하지 않는다.
+  한도를 넘으면 그날(한국 날짜)은 더 부르지 않고 QuotaExceededError를 낸다 (캐시된 경로는 계속 쓴다).
 """
 
-from datetime import datetime
+from datetime import date, datetime, timedelta, timezone
 
-import config
 from config import env
 from engine.lines import canonical_line
 from engine.models import Point, TransitPath, TransitStep
@@ -21,11 +21,33 @@ SUBWAY_ONLY_PATH_TYPE = 1  # pathType 1 지하철, 2 버스, 3 버스+지하철,
 NO_ROUTE_CODES = {11, 12, 13, 14}  # 근거리, 출발·도착 정류장 매핑 실패, 경로 없음
 
 
+KST = timezone(timedelta(hours=9))
+QUOTA_MESSAGE = "오늘 TMAP 대중교통 조회 한도를 다 썼어요"
+
+
 class NoRouteError(ExternalApiError):
     """경로 없음 (출발·도착이 너무 가깝거나 대중교통이 닿지 않음)."""
 
 
+class QuotaExceededError(ExternalApiError):
+    """일일 호출 한도 초과. 실패한 호출도 한도를 쓸 수 있어 그날은 더 부르지 않는다."""
+
+
+_quota_hit_on: date | None = None  # 한도를 넘은 날 (한국 날짜). 프로세스가 살아 있는 동안 기억한다
+
+
+def _today() -> date:
+    return datetime.now(KST).date()
+
+
+def quota_exhausted() -> bool:
+    return _quota_hit_on == _today()
+
+
 def fetch_routes(start: Point, end: Point, search_at: datetime | None) -> dict:
+    global _quota_hit_on
+    if quota_exhausted():
+        raise QuotaExceededError(QUOTA_MESSAGE)
     key = env("TMAP_APP_KEY")
     body = {"startX": f"{start.lng}", "startY": f"{start.lat}", "endX": f"{end.lng}", "endY": f"{end.lat}",
             "count": 10, "lang": 0, "format": "json"}
@@ -37,7 +59,8 @@ def fetch_routes(start: Point, end: Point, search_at: datetime | None) -> dict:
     except ExternalApiError as e:
         msg = str(e)
         if "HTTP 429" in msg or "QUOTA" in msg.upper() or "LIMIT" in msg.upper():
-            raise ExternalApiError("TMAP 대중교통 일일 호출 한도를 넘었어요. 캐시된 경로만 계산돼요") from e
+            _quota_hit_on = _today()
+            raise QuotaExceededError(QUOTA_MESSAGE) from e
         if "HTTP 400" in msg and '"code"' in msg:
             _raise_status(msg)
         raise
@@ -93,8 +116,8 @@ def _step(leg: dict) -> TransitStep:
         line = canonical_line(route)
         return TransitStep("subway", minutes, name=line or route, start=start, end=end, line=line, stops=stops)
     if kind == "bus":
-        return TransitStep("bus", minutes, name=_bus_name(route), start=start, end=end, stops=stops,
-                           interval_min=config.BUS_DEFAULT_INTERVAL_MIN)
+        # TMAP은 배차 간격을 주지 않고 시골 노선은 간격이 넓어 값을 짐작해 넣지 않는다 (대기 시간은 뺀다)
+        return TransitStep("bus", minutes, name=_bus_name(route), start=start, end=end, stops=stops)
     return TransitStep("other", minutes, name=route, start=start, end=end, stops=stops)
 
 

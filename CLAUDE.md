@@ -8,6 +8,6 @@
 - 비밀 값은 .env. 앱 코드에 API 키를 넣지 않는다.
 - 주차 상태는 문구 3단계로만 표시하고 확률·퍼센트는 쓰지 않는다. 모든 결과에 플랜 B를 붙인다.
 - 범위 밖의 기능을 만들기 전에 먼저 물어본다.
-- 서버 명령은 server/에서 ../.venv/Scripts/python으로 실행한다 (batch.load, batch.collect_live, batch.timetables, batch.export_map, cli.plan, uvicorn api.main:app, pytest). 원천 데이터와 실행 방법은 docs/data-sources.md, 경로 엔진은 docs/route-engine.md, 앱·HTTP API는 docs/app-mvp.md.
+- 서버 명령은 server/에서 ../.venv/Scripts/python으로 실행한다 (batch.load, batch.collect_live, batch.timetables, batch.ridership, batch.export_map, cli.plan, uvicorn api.main:app, pytest). 원천 데이터와 실행 방법은 docs/data-sources.md, 경로 엔진은 docs/route-engine.md, 앱·HTTP API는 docs/app-mvp.md.
 - Flutter는 C:/src/flutter/bin/flutter (PATH에 없음), Android 빌드는 JAVA_HOME을 Unity OpenJDK 17로 잡는다 (docs/app-mvp.md). 앱 화면은 material_ui 패키지를 import한다.
-- 대중교통 경로는 TMAP(무료 하루 10건, 새 검색 1번에 약 9건), 지하철 시각표는 DB(TAGO 배치)다. 개발 중 같은 조건을 반복하면 route_cache(23시간)를 쓰고, 새 장소를 여러 번 돌리지 않는다. TMAP 결과는 약관상 24시간 넘게 저장하지 않는다.
+- 대중교통 경로는 TMAP(무료 하루 10건, 새 검색 1번에 약 9건), 지하철 시각표는 DB(TAGO 배치)다. 개발 중 같은 조건을 반복하면 route_cache(23시간)를 쓰고, 새 장소를 여러 번 돌리지 않는다. TMAP 결과는 약관상 24시간 넘게 저장하지 않는다. data/fixtures/tmap은 make_fixtures.py로 만든 가짜 응답이고, 실제 TMAP 응답은 커밋하지 않는다.

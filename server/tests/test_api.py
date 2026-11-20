@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from adapters.http import ExternalApiError
 from api.main import Backend, app, get_backend
 from engine.models import Point, StationGroup
+from service.plan_store import PlanStore
 
 from .test_planner import DEST, FAKE, ORIGIN, WOLLONG, FakeRepo, FixtureGateway, lot
 
@@ -43,7 +44,8 @@ def client():
     def places(q):
         raise ExternalApiError("카카오 로컬 API가 꺼져 있어요")
 
-    backend = Backend(repo=ApiRepo(_groups()), gateway=FixtureGateway(), search_places=places, clock=lambda: NOW)
+    backend = Backend(repo=ApiRepo(_groups()), gateway=FixtureGateway(), search_places=places, clock=lambda: NOW,
+                      plans=PlanStore())
     app.dependency_overrides[get_backend] = lambda: backend
     yield TestClient(app)
     app.dependency_overrides.clear()
@@ -82,6 +84,9 @@ def test_plans_cards(client):
     assert wollong["deadline"]["limited_by"] == "lot_close" and wollong["deadline"]["leave_by"] < "2026-11-20T22:00"
     assert wollong["plan_b"]["kind"] == "same_station" and wollong["plan_b"]["lot"]["name"] == "월롱 제2"
     assert wollong["plan_b"]["extra_min"] >= 0
+    for o in data["options"]:  # 주차 상태 문구 3단계
+        assert o["parking_status"]["text"] and o["parking_status"]["level"] in ("relaxed", "caution", "crowded")
+    assert wollong["plan_b"]["parking_status"]["text"]
 
 
 def test_plans_no_probability_wording(client):
@@ -127,3 +132,51 @@ def test_parking_detail(client):
     assert data["name"] == "월롱역 환승" and data["address"].startswith("경기도")
     assert data["fee_text"].startswith("기본 30분 500원") and data["reference_date"] == "2026-10-15"
     assert client.get("/parking/none:0").status_code == 404
+
+
+def test_replan_flow(client):
+    data = client.post("/plans", json=BODY).json()
+    pid = data["plan_id"]
+    assert pid
+    wollong = next(o for o in data["options"] if o["station"]["name"] == "월롱")
+    full = [wollong["lot"]["lot_id"]]
+    res = client.post(f"/plans/{pid}/replan", json={"rank": wollong["rank"], "full_lot_ids": full})
+    assert res.status_code == 200, res.text
+    rp = res.json()
+    assert rp["found"] and rp["current"]["kind"] == "same_station"
+    assert rp["current"]["lot"]["name"] == "월롱 제2" == wollong["plan_b"]["lot"]["name"]
+    assert rp["current"]["nav"]["lat"] == rp["current"]["lot"]["lat"]
+    assert rp["current"]["deadline"]["leave_by"] and rp["plan_b"]  # 다음 플랜 B도 붙인다
+    assert "플랜 B" in rp["message"]
+    assert rp["current"]["parking_status"]["text"]
+    assert not re.search(r"확률|퍼센트|\d+\s*%", json.dumps(rp, ensure_ascii=False))
+
+    full.append(rp["current"]["lot"]["lot_id"])
+    rp2 = client.post(f"/plans/{pid}/replan", json={"rank": wollong["rank"], "full_lot_ids": full}).json()
+    assert rp2["current"]["kind"] == "next_station" and rp2["current"]["station"]["name"] == "가짜"
+
+
+def test_replan_errors(client):
+    assert client.post("/plans/none/replan", json={"rank": 1, "full_lot_ids": ["x"]}).status_code == 404
+    pid = client.post("/plans", json=BODY).json()["plan_id"]
+    assert client.post(f"/plans/{pid}/replan", json={"rank": 1, "full_lot_ids": ["none:0"]}).status_code == 400
+    assert client.post(f"/plans/{pid}/replan", json={"rank": 1, "full_lot_ids": []}).status_code == 422
+
+
+def test_plans_report_quota(client):
+    data = client.post("/plans", json=BODY).json()
+    assert data["quota_exceeded"] is False and data["notices"] == []
+
+
+def test_plan_store_expires_before_tmap_limit():
+    from datetime import timedelta
+
+    now = [datetime(2026, 11, 20, 8, 0)]
+    store = PlanStore(clock=lambda: now[0], max_items=2)
+    assert store.ttl < timedelta(hours=24)  # TMAP 약관: 24시간 넘게 저장 금지
+    a = store.put("a")
+    assert store.get(a) == "a"
+    now[0] += store.ttl
+    assert store.get(a) is None
+    ids = [store.put(x) for x in "xyz"]
+    assert store.get(ids[0]) is None and store.get(ids[2]) == "z"  # 오래된 것부터 버린다

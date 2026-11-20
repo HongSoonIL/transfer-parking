@@ -69,6 +69,18 @@ def return_deadline(*, service_date: date, dt: DayType, lot: Lot, return_paths: 
     return Deadline(_floor5(leave - timedelta(minutes=buffer_min)), last_train, lot_close, kind, notes)
 
 
+def drive_through_deadline(*, service_date: date, dt: DayType, lot: Lot, buffer_min: float) -> Deadline:
+    """자가용으로 끝까지: 차가 도착지 주차장에 있어 막차는 상관없고 운영 종료만 본다."""
+    close_m = close_minutes(lot.hours, dt)
+    if close_m is None:
+        if lot.hours.is_24h or _has_hours(lot, dt):  # 00:00–24:00도 24시간으로 본다
+            return Deadline(None, None, None, "none", ["24시간 주차장이라 귀가 마감이 없어요"])
+        return Deadline(None, None, None, "none", ["주차장 운영시간 정보가 없어요"])
+    lot_close = at_minutes(service_date, close_m)
+    leave = lot_close - timedelta(minutes=lot.walk_min + buffer_min)
+    return Deadline(_floor5(leave), None, lot_close, "lot_close", [])
+
+
 def _has_hours(lot: Lot, dt: DayType) -> bool:
     h = lot.hours
     return bool({DayType.WEEKDAY: h.weekday_close, DayType.SATURDAY: h.saturday_close,

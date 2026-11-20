@@ -2,21 +2,23 @@
 
 엔진(순수 함수)을 순서대로 부르고, 필요한 외부 데이터는 Gateway, DB 데이터는 Repo에서 받는다.
 CLI(cli.plan)와 POST /plans가 같이 쓴다. 대중교통 경로는 TMAP, 지하철 시각표는 DB(TAGO 배치)에서 받는다.
+'자리 없어요'(F8, POST /plans/{id}/replan)는 계획 때 받은 경로를 다시 쓰고 TMAP을 부르지 않는다.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 
 import config
 from adapters.http import ExternalApiError
-from adapters.tmap import NoRouteError
-from engine import fees, ranking
+from adapters.tmap import QUOTA_MESSAGE, NoRouteError, QuotaExceededError
+from engine import fees, parking_status, ranking
 from engine.candidates import ordered_lots, select_candidates
-from engine.deadline import return_deadline
+from engine.deadline import drive_through_deadline, return_deadline
 from engine.models import (
-    Baseline, DayType, Deadline, Lot, Option, Point, StationGroup, Timetable, TransitPath,
+    Baseline, DayType, Deadline, Lot, Option, PlanB, Point, StationGroup, Timetable, TransitPath,
     station_base,
 )
+from engine.ranking import Replacement
 from engine.timeutil import day_type, minutes_of
 from engine.transit import Outbound, expected_min, interval_from_timetable, outbound, starts_here
 
@@ -50,9 +52,37 @@ class PlanResult:
     skipped: list[tuple[str, str]] = field(default_factory=list)  # (역 이름, 이유)
     dominated: list[str] = field(default_factory=list)  # 자가용보다 느리고 비싸서 뺀 역
     evaluated: list[Option] = field(default_factory=list)  # 정밀 계산한 후보 전체 (검증용)
+    quota_exceeded: bool = False  # TMAP 일일 한도에 걸려 일부(또는 전부)를 계산하지 못함
+    notices: list[str] = field(default_factory=list)  # 결과 전체에 대한 안내
+
+
+@dataclass
+class Replan:
+    """'자리 없어요' 결과 (F8). switch가 None이면 더 안내할 주차장이 없다."""
+
+    switch: PlanB | None  # 이번에 바꾼 곳: 종류·추가 시간·귀가 마감
+    option: Option | None  # 역 경유면 그 역 후보(주차장을 바꾼 사본, 마감·다음 플랜 B 포함). 자가용이면 None
+    plan_b: PlanB | None  # 바꾼 곳도 차 있을 때의 다음 플랜 B
+    full_lot_ids: list[str]
+
+
+QUOTA_NOTICE = (f"{QUOTA_MESSAGE}. 최근 23시간 안에 같은 조건으로 찾은 경로만 계산했고, "
+                "나머지 역은 빠졌어요. 내일 다시 검색해 주세요. 플랜 B 전환은 새 조회 없이 돼요.")
+QUOTA_SKIP = "대중교통 조회 한도 초과"
+BUS_WAIT_NOTE = "버스 배차 간격을 몰라 버스 대기 시간은 빼고 계산했어요"
+
+
+def _has_bus(path: TransitPath) -> bool:
+    return any(s.kind == "bus" for s in path.steps)
 
 
 class Planner:
+    TH = parking_status.Thresholds(
+        relaxed_ratio=config.PARKING_RELAXED_RATIO, crowded_ratio=config.PARKING_CROWDED_RATIO,
+        live_fresh_min=config.PARKING_LIVE_FRESH_MIN, live_lookahead_min=config.PARKING_LIVE_LOOKAHEAD_MIN,
+        riders_per_space_relaxed=config.PARKING_RIDERS_PER_SPACE_RELAXED,
+        riders_per_space_crowded=config.PARKING_RIDERS_PER_SPACE_CROWDED)
+
     def __init__(self, repo, gateway: Gateway, *, now: datetime | None = None):
         self.repo = repo
         self.gw = gateway
@@ -61,6 +91,9 @@ class Planner:
         self._return_paths: dict[str, list[TransitPath]] = {}
         self._return_errors: dict[str, str] = {}
         self._timetables: dict[tuple, Timetable | None] = {}
+        self.dest_lots: list[Lot] = []  # 도착지 주차장 (선호 순). 자가용으로 끝까지·플랜 B ③
+        self.quota_hit = False
+        self.result: PlanResult | None = None
 
     # ---------- 진입점 ----------
     def plan(self, req: PlanRequest) -> PlanResult:
@@ -83,6 +116,9 @@ class Planner:
         for g in cands:
             try:
                 options.append(self._option(g))
+            except QuotaExceededError:
+                self.quota_hit = True
+                skipped.append((g.name, QUOTA_SKIP))
             except ExternalApiError as e:
                 skipped.append((g.name, str(e)))
 
@@ -91,11 +127,14 @@ class Planner:
         for o in ranked:
             o.deadline = self._deadline(o.station, o.lot)
             self._deadline_warnings(o)
+            o.parking_status = self._parking_status(o.lot, o.station, self._parked_at(o))
         for o in ranked:
             o.plan_b = self._plan_b(o, ranked)
 
-        return PlanResult(req, depart, self.dt, self.fuel_price, fuel_region, ranked,
-                          drive_base, transit_base, skipped, dominated, options)
+        self.result = PlanResult(req, depart, self.dt, self.fuel_price, fuel_region, ranked,
+                                 drive_base, transit_base, skipped, dominated, options,
+                                 quota_exceeded=self.quota_hit, notices=[QUOTA_NOTICE] if self.quota_hit else [])
+        return self.result
 
     # ---------- 후보 하나 ----------
     def _stay_min(self, parked_at: datetime, back_min: float) -> float | None:
@@ -131,6 +170,8 @@ class Planner:
             opt.warnings.append("부설주차장이라 건물 이용자만 댈 수 있을 수 있어요")
         if parking.amount is None:
             opt.warnings.append("주차 요금 정보가 없어 비용에서 뺐어요")
+        if _has_bus(path):
+            opt.warnings.append(BUS_WAIT_NOTE)
         first = path.first_ride
         if first and station_base(first.start) != station_base(g.name):
             opt.warnings.append(f"이 역이 아니라 {first.start}에서 {first.name}을 타는 경로예요")
@@ -185,6 +226,10 @@ class Planner:
                     paths = self.gw.transit(self.req.dest, g.point, self._return_search_at(), subway_only=True)
                 except NoRouteError:
                     paths = []
+                except QuotaExceededError as e:
+                    paths = []
+                    self.quota_hit = True
+                    self._return_errors[g.key] = str(e)
                 except ExternalApiError as e:
                     paths = []
                     self._return_errors[g.key] = str(e)
@@ -210,28 +255,113 @@ class Planner:
             o.warnings.append(f"귀가 예정 {ret:%H:%M}보다 마감 {d.leave_by:%H:%M}이 빨라요")
 
     # ---------- 플랜 B ----------
-    def _plan_b(self, o: Option, shown: list[Option]):
+    def _replacement(self, current: Option | None, shown: list[Option], full: set[str]) -> Replacement | None:
+        return ranking.next_replacement(current, shown, self.dest_lots, full,
+                                        detour_factor=config.SHORT_DRIVE_DETOUR,
+                                        m_per_min=config.ROUGH_DRIVE_M_PER_MIN)
+
+    def _plan_b(self, o: Option, shown: list[Option]) -> PlanB | None:
         """① 같은 역 다른 주차장 → ② 다른 후보 역 → ③ 자가용으로 끝까지."""
-        parked_at = o.depart_at + timedelta(minutes=o.drive.duration_min)
+        parked_at = self._parked_at(o)
         drive_at = parked_at if self.drive_at else None
-        if o.other_lots:
-            alt = o.other_lots[0]
-            return ranking.plan_b_same_station(
-                o, alt, self._deadline(o.station, alt),
-                detour_factor=config.SHORT_DRIVE_DETOUR, m_per_min=config.SHORT_DRIVE_M_PER_MIN)
-        nxt = ranking.pick_other_station(o, shown, detour_factor=config.SHORT_DRIVE_DETOUR,
-                                         m_per_min=config.ROUGH_DRIVE_M_PER_MIN)
-        try:
-            if nxt is not None:
-                move = self.gw.drive(o.lot.point, nxt.lot.point, drive_at)
-                return ranking.plan_b_next_station(o, nxt, move.duration_min)
-            target = self.dest_lot.point if self.dest_lot else self.req.dest
-            move = self.gw.drive(o.lot.point, target, drive_at)
-        except ExternalApiError as e:
-            o.warnings.append(f"플랜 B 운전 시간을 계산하지 못했어요: {e}")
+        return self._to_plan_b(o, o.lot, self._replacement(o, shown, set()), drive_at, parked_at)
+
+    @staticmethod
+    def _parked_at(o: Option) -> datetime:
+        return o.depart_at + timedelta(minutes=o.drive.duration_min)
+
+    def _parking_status(self, lot: Lot, station: StationGroup | None, arrive_at: datetime):
+        """주차 상태 문구 3단계: 서울 실시간이 있으면 실시간, 없으면 역 시간대별 승차 인원."""
+        dt = DayType.HOLIDAY if self.req.holiday else day_type(arrive_at.date())
+        live = self.repo.live_snapshot(lot.seoul_code, self.now, arrive_at, dt) if lot.seoul_code else None
+        riders = self.repo.station_riders(station.name, arrive_at.hour) if station else None
+        return parking_status.predict(live=live, riders=riders, capacity=lot.capacity, now=self.now,
+                                      arrive_at=arrive_at, th=self.TH)
+
+    def _to_plan_b(self, cur: Option | None, cur_lot: Lot, r: Replacement | None,
+                   drive_at: datetime | None, at: datetime) -> PlanB | None:
+        """지금 주차장(cur_lot, at에 도착)에서 r로 옮겨 가는 플랜 B: 추가 시간, 그곳 기준 귀가 마감과 주차 상태.
+        cur가 None이면 지금 주차장이 도착지 주차장(자가용으로 끝까지)이다."""
+        b = self._to_plan_b_inner(cur, cur_lot, r, drive_at)
+        if b is not None and b.lot is not None:
+            station = b.station or (cur.station if cur and b.kind == "same_station" else None)
+            b.parking_status = self._parking_status(b.lot, station, at + timedelta(minutes=b.extra_min))
+        return b
+
+    def _to_plan_b_inner(self, cur: Option | None, cur_lot: Lot, r: Replacement | None,
+                         drive_at: datetime | None) -> PlanB | None:
+        if r is None:
             return None
-        walk = self.dest_lot.walk_min if self.dest_lot else 0
-        return ranking.plan_b_drive_through(o, move.duration_min, walk, config.PARK_MIN)
+        if r.kind == "same_station":
+            return ranking.plan_b_same_station(
+                cur, r.lot, self._deadline(cur.station, r.lot),
+                detour_factor=config.SHORT_DRIVE_DETOUR, m_per_min=config.SHORT_DRIVE_M_PER_MIN)
+        if cur is None:
+            return ranking.plan_b_dest_lot(cur_lot, r.lot, self._dest_deadline(r.lot),
+                                           detour_factor=config.SHORT_DRIVE_DETOUR,
+                                           m_per_min=config.SHORT_DRIVE_M_PER_MIN)
+        try:
+            if r.kind == "next_station":
+                move = self.gw.drive(cur_lot.point, r.lot.point, drive_at)
+                r.option.deadline = self._deadline(r.option.station, r.lot)
+                return ranking.plan_b_next_station(cur, r.option, move.duration_min)
+            move = self.gw.drive(cur_lot.point, r.lot.point if r.lot else self.req.dest, drive_at)
+        except ExternalApiError as e:
+            cur.warnings.append(f"플랜 B 운전 시간을 계산하지 못했어요: {e}")
+            return None
+        walk = r.lot.walk_min if r.lot else 0
+        return ranking.plan_b_drive_through(cur, move.duration_min, walk, config.PARK_MIN, r.lot,
+                                            self._dest_deadline(r.lot) if r.lot else None)
+
+    def _dest_deadline(self, lot: Lot) -> Deadline:
+        return drive_through_deadline(service_date=self.service_date, dt=self.dt, lot=lot,
+                                      buffer_min=config.RETURN_BUFFER_MIN)
+
+    # ---------- 자리 없어요 (F8) ----------
+    def replan(self, rank: int, full_lot_ids: list[str], now: datetime | None = None) -> Replan:
+        """rank번째 후보로 가다가 full_lot_ids(자리 없던 순서대로) 주차장이 모두 차 있을 때 다음 갈 곳.
+
+        마지막으로 자리 없던 주차장에서 출발한다고 보고, 플랜 B 우선순위를 그대로 따른다.
+        운전은 지금 출발(실시간 교통), 대중교통은 계획 때 받은 경로를 다시 써서 TMAP을 부르지 않는다.
+        """
+        if self.result is None:
+            raise ValueError("계획이 없어요")
+        if now is not None:
+            self.now = now  # 주차 상태 문구는 지금 기준 (실시간 기록·도착까지 남은 시간)
+        shown = self.result.options
+        if not 1 <= rank <= len(shown):
+            raise ValueError("후보 번호가 없어요")
+        if not full_lot_ids:
+            raise ValueError("자리 없던 주차장을 알려 주세요")
+        full = set(full_lot_ids)
+        here_id = full_lot_ids[-1]
+        cur: Option | None = None
+        here: Lot | None = None
+        for o in [shown[rank - 1], *shown]:
+            here = next((l for l in ranking.station_lots(o) if l.lot_id == here_id), None)
+            if here:
+                cur = replace(o, lot=here, warnings=[])
+                break
+        if here is None:
+            here = next((l for l in self.dest_lots if l.lot_id == here_id), None)
+        if here is None:
+            raise ValueError("이 계획에 없는 주차장이에요")
+
+        r = self._replacement(cur, shown, full)
+        switch = self._to_plan_b(cur, here, r, None, self.now)
+        if r is None or switch is None:
+            return Replan(None, None, None, list(full_lot_ids))
+        full_after = full | ({r.lot.lot_id} if r.lot else set())
+        if r.option is not None:
+            new = replace(r.option, deadline=switch.deadline, parking_status=switch.parking_status, warnings=[])
+            arrive = self.now + timedelta(minutes=switch.extra_min)
+            new.plan_b = self._to_plan_b(new, new.lot, self._replacement(new, shown, full_after), None, arrive)
+            return Replan(switch, new, new.plan_b, list(full_lot_ids))
+        # 자가용으로 끝까지: 다음 플랜 B는 도착지의 다른 주차장
+        arrive = self.now + timedelta(minutes=switch.extra_min)
+        nxt = (self._to_plan_b(None, r.lot, self._replacement(None, shown, full_after), None, arrive)
+               if r.lot else None)
+        return Replan(switch, None, nxt, list(full_lot_ids))
 
     # ---------- 비교 기준 ----------
     def _drive_baseline(self) -> tuple[Baseline | None, Lot | None]:
@@ -239,9 +369,10 @@ class Planner:
         lots = self.repo.dest_lots(req.dest, config.DEST_PARKING_RADIUS_M)
         lot = None
         if lots:
-            lot = ordered_lots(StationGroup("dest", "", [], req.dest, lots),
-                               lambda l: self._fee(l, self._stay_min(self.depart, 0)).amount,
-                               min_capacity=config.LOT_MIN_CAPACITY)[0]
+            self.dest_lots = ordered_lots(StationGroup("dest", "", [], req.dest, lots),
+                                          lambda l: self._fee(l, self._stay_min(self.depart, 0)).amount,
+                                          min_capacity=config.LOT_MIN_CAPACITY)
+            lot = self.dest_lots[0]
         try:
             drive = self.gw.drive(req.origin, lot.point if lot else req.dest, self.drive_at)
         except ExternalApiError as e:
@@ -261,6 +392,9 @@ class Planner:
     def _transit_baseline(self) -> Baseline | None:
         try:
             paths = self.gw.transit(self.req.origin, self.req.dest, self.depart)
+        except QuotaExceededError:
+            self.quota_hit = True
+            return Baseline("transit_only", None, None, False, QUOTA_SKIP)
         except ExternalApiError as e:
             return Baseline("transit_only", None, None, False, f"경로 없음: {e}")
         tables = self._tables_for(paths)
@@ -268,5 +402,5 @@ class Planner:
             self._fill_intervals(p, minutes_of(self.depart, self.depart.date()), tables, self.out_dt)
         p = min(paths, key=lambda p: (expected_min(p, config.TRANSIT_WAIT_FACTOR), p.fare))
         rides = [s.name for s in p.steps if s.kind != "walk"]
-        return Baseline("transit_only", expected_min(p, config.TRANSIT_WAIT_FACTOR), 2 * p.fare, True,
-                        " → ".join(rides))
+        detail = " → ".join(rides) + (f" ({BUS_WAIT_NOTE})" if _has_bus(p) else "")
+        return Baseline("transit_only", expected_min(p, config.TRANSIT_WAIT_FACTOR), 2 * p.fare, True, detail)

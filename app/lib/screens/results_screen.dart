@@ -135,13 +135,19 @@ class ResultList extends StatelessWidget {
       children: [
         Text('${r.departNow ? '지금' : dateTimeLabel(r.departAt)} 출발 · $ret · ${r.dayLabel}', style: muted),
         Text(r.fuelText, style: muted),
+        for (final n in r.notices) _Notice(text: n),
         const SizedBox(height: 12),
         Text('비교 기준', style: Theme.of(context).textTheme.titleSmall),
         const SizedBox(height: 4),
         for (final b in r.baselines) _BaselineRow(b),
         const SizedBox(height: 16),
         if (r.options.isEmpty)
-          const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('조건에 맞는 후보 역이 없어요.'))),
+          Padding(
+              padding: const EdgeInsets.all(24),
+              child: Center(
+                  child: Text(r.quotaExceeded
+                      ? '대중교통 조회 한도 때문에 후보 역을 계산하지 못했어요.'
+                      : '조건에 맞는 후보 역이 없어요.'))),
         for (final o in r.options)
           _OptionCard(
             option: o,
@@ -153,6 +159,28 @@ class ResultList extends StatelessWidget {
         if (r.dominated.isNotEmpty) Text('자가용으로 끝까지보다 느리고 비싸서 뺀 역: ${r.dominated.join(', ')}', style: muted),
         for (final s in r.skipped) Text('계산하지 못한 역: $s', style: muted),
       ],
+    );
+  }
+}
+
+/// 결과 전체 안내 (예: TMAP 대중교통 일일 한도 초과)
+class _Notice extends StatelessWidget {
+  final String text;
+  const _Notice({required this.text});
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Card(
+      margin: const EdgeInsets.only(top: 12),
+      color: cs.errorContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(Icons.info_outline, size: 18, color: cs.onErrorContainer),
+          const SizedBox(width: 8),
+          Expanded(child: Text(text, style: TextStyle(color: cs.onErrorContainer, fontSize: 13))),
+        ]),
+      ),
     );
   }
 }
@@ -232,9 +260,13 @@ class _OptionCard extends StatelessWidget {
             Text('${o.routeLabel} · ${hhmm(o.departAt)} 출발 → ${hhmm(o.arriveAt)} 도착', style: muted),
             Text('${o.lot.name} · 도보 ${o.lot.walkMin.round()}분', style: muted),
             const Divider(height: 20),
+            if (o.parkingStatus != null) _Line(icon: parkingIcon(o.parkingStatus!), text: o.parkingStatus!.text),
             _Line(
               icon: Icons.alt_route,
-              text: b == null ? '플랜 B를 계산하지 못했어요' : '플랜 B: ${b.label} (${extraMin(b.extraMin)})',
+              text: b == null
+                  ? '플랜 B를 계산하지 못했어요'
+                  : '플랜 B: ${b.label} (${extraMin(b.extraMin)})'
+                      '${b.parkingStatus == null ? '' : ' · ${b.parkingStatus!.text}'}',
             ),
             _Line(
               icon: Icons.nightlight_outlined,
@@ -249,6 +281,13 @@ class _OptionCard extends StatelessWidget {
     );
   }
 }
+
+/// 주차 상태 아이콘 (색 대신 모양으로도 구분)
+IconData parkingIcon(ParkingStatusInfo s) => switch (s.level) {
+      'relaxed' => Icons.local_parking,
+      'crowded' => Icons.do_not_disturb_on_outlined,
+      _ => Icons.error_outline,
+    };
 
 class _Line extends StatelessWidget {
   final IconData icon;

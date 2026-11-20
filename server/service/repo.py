@@ -1,10 +1,12 @@
 """경로 계산에 쓰는 DB 조회 (1단계에서 적재한 역·주차장·매칭)."""
 
-from datetime import date
+from datetime import date, datetime, timedelta
 
 import config
 from engine.geo import haversine_m
-from engine.models import FeeRule, Hours, Lot, Point, StationGroup
+from engine.models import DayType, FeeRule, Hours, Lot, Point, StationGroup, station_base
+from engine.parking_status import LiveSnapshot, fill_rate
+from engine.timeutil import day_type
 
 _LOT_COLS = """
     l.lot_id, l.name, ST_Y(l.geom::geometry), ST_X(l.geom::geometry), l.capacity, l.lot_type,
@@ -24,7 +26,7 @@ def _lot(row, walk_m: float, walk_min: float) -> Lot:
         fee=FeeRule(is_free, bmin, bfee, umin, ufee, daily, tnote),
         hours=Hours(wo, wc, so, sc, ho, hc, is_24h),
         reference_date=ref.isoformat() if isinstance(ref, date) else None,
-        has_live=seoul_code is not None,
+        seoul_code=seoul_code,
     )
 
 
@@ -97,6 +99,40 @@ class Repo:
             (f"%{base}%", base, limit),
         ).fetchall()
         return [(name, line, Point(lat, lng)) for name, line, lat, lng in rows]
+
+    # ---------- 주차 상태 문구 (PRD 계산 로직 5) ----------
+    def live_snapshot(self, seoul_code: str, now: datetime, arrive_at: datetime, dt: DayType) -> LiveSnapshot | None:
+        """가장 최근 실시간 기록 + 지금부터 도착 시간대까지 같은 요일 유형에서 차는 속도."""
+        row = self.conn.execute(
+            "SELECT available, capacity, observed_at FROM parking_live WHERE seoul_code = %s "
+            "AND available IS NOT NULL AND capacity IS NOT NULL ORDER BY observed_at DESC LIMIT 1",
+            (seoul_code,),
+        ).fetchone()
+        if not row:
+            return None
+        hours = {(now + timedelta(hours=h)).hour
+                 for h in range(int((arrive_at - now).total_seconds() // 3600) + 1)} | {arrive_at.hour}
+        rows = self.conn.execute(
+            "SELECT observed_at, available FROM parking_live WHERE seoul_code = %s AND available IS NOT NULL "
+            "AND observed_at > %s AND extract(hour FROM observed_at) = ANY(%s)",
+            (seoul_code, now - timedelta(days=config.PARKING_FILL_HISTORY_DAYS), list(hours)),
+        ).fetchall()
+        points = [(t, a) for t, a in rows if day_type(t.date()) == dt]
+        rate = fill_rate(points, min_pairs=config.PARKING_FILL_MIN_PAIRS)
+        return LiveSnapshot(row[0], row[1], row[2], rate)
+
+    def station_riders(self, station_name: str, hour: int) -> float | None:
+        """첫차(4시)부터 hour시까지 그 역 하루 평균 누적 승차 인원. 자료가 없는 역이면 None.
+
+        환승주차장은 아침에 차고 낮에 잘 비지 않아서, 그 시간 한 시간보다 그때까지 누적이 주차장 상태에 가깝다.
+        요일 구분이 없는 월 평균이다 (batch.ridership).
+        """
+        hours = list(range(4, hour + 1)) if hour >= 4 else [*range(4, 24), *range(0, hour + 1)]
+        row = self.conn.execute(
+            "SELECT count(*), sum(riders_per_day) FROM ridership_hourly WHERE station_name = %s AND hour = ANY(%s)",
+            (station_base(station_name), hours),
+        ).fetchone()
+        return float(row[1]) if row and row[0] else None
 
     def lot_detail(self, lot_id: str) -> tuple[Lot, str | None] | None:
         """주차장 하나 (GET /parking/{id}). (Lot, 주소). 도보 거리는 역과 무관하므로 0."""

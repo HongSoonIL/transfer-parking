@@ -8,6 +8,8 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
 
+from .parking_status import ParkingStatus
+
 
 def station_base(name: str) -> str:
     """'운정역' → '운정', '월롱(서영대학교)' → '월롱'. 역 이름 비교용."""
@@ -70,7 +72,11 @@ class Lot:
     fee: FeeRule = field(default_factory=FeeRule)
     hours: Hours = field(default_factory=Hours)
     reference_date: str | None = None  # 'YYYY-MM-DD'
-    has_live: bool = False  # 서울 실시간 연결 여부 (4단계 주차 문구에서 사용)
+    seoul_code: str | None = None  # 서울 실시간 주차장 코드 (있으면 주차 문구를 실시간으로 판단)
+
+    @property
+    def has_live(self) -> bool:
+        return self.seoul_code is not None
 
 
 @dataclass
@@ -200,6 +206,7 @@ class PlanB:
     lot: Lot | None
     station: StationGroup | None
     deadline: Deadline | None
+    parking_status: ParkingStatus | None = None  # 플랜 B 주차장에 도착할 때쯤 주차 상태
 
 
 @dataclass
@@ -219,6 +226,7 @@ class Option:
     other_lots: list[Lot] = field(default_factory=list)  # 같은 역의 다른 주차장 (선호 순)
     deadline: Deadline | None = None
     plan_b: PlanB | None = None
+    parking_status: ParkingStatus | None = None  # 대표 주차장 도착 때 주차 상태 문구
     warnings: list[str] = field(default_factory=list)
 
     @property

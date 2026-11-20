@@ -108,3 +108,12 @@ CREATE TABLE IF NOT EXISTS subway_timetables (
     loaded_at    timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (tago_id, day_type, up_down)
 );
+
+-- 역별 시간대별 승차 인원 (서울 열린데이터 CardSubwayTime, 월 합계 ÷ 일수). 주차 상태 문구(실시간 없는 곳)에 쓴다.
+CREATE TABLE IF NOT EXISTS ridership_hourly (
+    station_name    text NOT NULL,           -- station_base 이름 (노선별 행은 합침)
+    hour            smallint NOT NULL,       -- 0~23시 (그 1시간 동안 승차)
+    riders_per_day  real NOT NULL,
+    use_month       text NOT NULL,           -- YYYYMM
+    PRIMARY KEY (station_name, hour)
+);

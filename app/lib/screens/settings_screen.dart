@@ -1,10 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../alarm.dart';
 import '../config.dart';
 import '../settings.dart';
 import 'search_screen.dart';
 
-/// F2 차량 설정 (연비·유종, 기기에 저장) + 서버 주소 + 자주 쓰는 내비.
+/// F2 차량 설정 (연비·유종, 기기에 저장) + 서버 주소 + 자주 쓰는 내비 + F9 귀가 알림 시간.
 class SettingsScreen extends StatefulWidget {
   final AppSettings settings;
   final bool firstRun;
@@ -20,6 +21,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late final _server = TextEditingController(text: widget.settings.apiBaseUrl);
   late String _fuel = widget.settings.fuel;
   late String? _nav = widget.settings.navApp;
+  late int _lead = widget.settings.alarmLeadMin;
+  late bool _auto = widget.settings.alarmAuto;
 
   @override
   void dispose() {
@@ -34,6 +37,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await s.saveVehicle(kmPerL: double.parse(_kmpl.text.trim()), fuel: _fuel);
     await s.saveApiBaseUrl(_server.text);
     await s.saveNavApp(_nav);
+    await s.saveAlarm(leadMin: _lead, auto: _auto);
     if (!mounted) return;
     if (widget.firstRun) {
       Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => SearchScreen(settings: s)));
@@ -87,6 +91,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onSelectionChanged: (v) => setState(() => _nav = v.first.isEmpty ? null : v.first),
               ),
               const SizedBox(height: 28),
+              Text('귀가 마감 알림', style: t.titleSmall),
+              const SizedBox(height: 8),
+              SegmentedButton<int>(
+                segments: [for (final m in alarmLeadChoices) ButtonSegment(value: m, label: Text('$m분 전'))],
+                selected: {_lead},
+                showSelectedIcon: false,
+                onSelectionChanged: (v) => setState(() => _lead = v.first),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _auto,
+                onChanged: (v) => setState(() => _auto = v),
+                title: const Text('운전 안내를 시작하면 알림 맞추기'),
+              ),
+              const SizedBox(height: 20),
               TextFormField(
                 controller: _server,
                 keyboardType: TextInputType.url,

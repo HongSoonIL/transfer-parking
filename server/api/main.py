@@ -6,9 +6,8 @@
 - GET  /health
 - GET  /places?q=명동         F1 장소 검색 (DB 역 이름 + 카카오 로컬)
 - POST /plans                 F3~F6 후보 목록·비교 기준·플랜 B·귀가 마감
+- POST /plans/{id}/replan     F8 '자리 없어요' → 다음 플랜 B 확정, 귀가 마감 다시 계산 (TMAP을 부르지 않는다)
 - GET  /parking/{lot_id}      주차장 상세 (요금·운영시간·데이터 기준일)
-
-POST /plans/{id}/replan(F8 플랜 B 전환)은 4단계에서 붙인다.
 """
 
 import logging
@@ -29,12 +28,14 @@ from engine import ranking
 from engine.models import Point
 from engine.timeutil import day_type
 from service.gateway import Gateway, LiveGateway
+from service.plan_store import PlanStore
 from service.planner import Planner, PlanRequest
 
-from .serialize import lot_out, plan_out
+from .serialize import lot_out, plan_out, replan_out
 
 log = logging.getLogger("uvicorn.error")  # uvicorn 기본 설정에서 INFO가 보이는 로거
 KST = timezone(timedelta(hours=9))
+PLANS = PlanStore()  # POST /plans 결과 → replan (서버 메모리, 12시간)
 
 
 # ---------- 의존성 (테스트에서 get_backend를 가짜로 바꾼다) ----------
@@ -49,6 +50,7 @@ class Backend:
     search_places: Callable[[str], list[tuple[str, Point, str]]] = kakao_places
     clock: Callable[[], datetime] = datetime.now
     cache: ResponseCache | None = field(default=None)
+    plans: PlanStore = field(default_factory=lambda: PLANS)
 
 
 def get_backend() -> Iterator[Backend]:
@@ -92,6 +94,12 @@ class PlanIn(BaseModel):
     fuel: Literal["gasoline", "diesel", "lpg"] = config.DEFAULT_FUEL
     order: Literal["fast", "cheap"] = ranking.FAST
     holiday: bool = False
+
+
+class ReplanIn(BaseModel):
+    rank: int = Field(ge=1, le=20, description="자리 없어요를 누른 후보의 순위 (POST /plans 응답의 rank)")
+    full_lot_ids: list[str] = Field(min_length=1, max_length=20,
+                                    description="자리 없던 주차장 ID, 확인한 순서대로 (마지막이 지금 위치)")
 
 
 def to_kst_naive(t: datetime | None) -> datetime | None:
@@ -139,8 +147,9 @@ def plans(body: PlanIn, be: Backend = Depends(get_backend)) -> dict:
         depart_at=depart, return_at=ret, km_per_l=body.km_per_l, fuel=body.fuel, order=body.order,
         holiday=body.holiday,
     )
+    planner = Planner(be.repo, be.gateway, now=now)
     try:
-        result = Planner(be.repo, be.gateway, now=now).plan(req)
+        result = planner.plan(req)
     except ExternalApiError as e:
         raise HTTPException(502, f"외부 경로 서비스 오류: {e}") from e
     except RuntimeError as e:  # .env 키 없음 등 서버 설정 문제
@@ -148,7 +157,24 @@ def plans(body: PlanIn, be: Backend = Depends(get_backend)) -> dict:
     if be.cache is not None:
         log.info("plan %s → %s: 외부 호출 %d건 · 캐시 %d건", req.origin_label, req.dest_label,
                  be.cache.misses, be.cache.hits)
-    return plan_out(result)
+    if result.quota_exceeded:
+        log.warning("TMAP 대중교통 일일 한도 초과: 캐시된 경로만 계산함")
+    return plan_out(result, be.plans.put(planner))
+
+
+@app.post("/plans/{plan_id}/replan")
+def replan(plan_id: str, body: ReplanIn, be: Backend = Depends(get_backend)) -> dict:
+    planner = be.plans.get(plan_id)
+    if planner is None:
+        raise HTTPException(404, "저장된 계획이 없어요 (서버를 다시 켰거나 12시간이 지났어요).")
+    planner.repo, planner.gw = be.repo, be.gateway  # 계획 때의 DB 연결은 닫혔다
+    try:
+        rp = planner.replan(body.rank, body.full_lot_ids, now=be.clock())
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from e
+    except ExternalApiError as e:
+        raise HTTPException(502, f"외부 경로 서비스 오류: {e}") from e
+    return replan_out(rp, plan_id, body.rank, planner.req, planner.dt)
 
 
 @app.get("/parking/{lot_id}")

@@ -1,6 +1,6 @@
-# 3단계 앱 MVP 작업 메모
+# 앱 MVP 작업 메모 (3·4단계)
 
-PRD "개발 로드맵 3. 앱 MVP"(화면 F1~F6, 외부 내비 F7, 서버 연결)의 구현 메모. 완료 기준은 **폰으로 출발부터 도착까지 한 번 완주**다.
+PRD "개발 로드맵 3. 앱 MVP"(화면 F1~F6, 외부 내비 F7, 서버 연결)와 "4. 플랜 B·알림"(F8, F9, 주차 문구 3단계)의 구현 메모. 3단계 완료 기준은 **폰으로 출발부터 도착까지 한 번 완주**, 4단계는 **만차 때 플랜 B로 이어짐**이다.
 
 ## 실행
 
@@ -38,13 +38,15 @@ C:\src\flutter\bin\flutter analyze
 
 | 위치 | 하는 일 |
 |---|---|
-| `server/api/main.py` | FastAPI 라우트: `GET /health`, `GET /places`, `POST /plans`, `GET /parking/{lot_id}` |
+| `server/api/main.py` | FastAPI 라우트: `GET /health`, `GET /places`, `POST /plans`, `POST /plans/{id}/replan`, `GET /parking/{lot_id}` |
+| `server/service/plan_store.py` | replan까지 계획을 들고 있는 메모리 보관소 (12시간) |
 | `server/api/serialize.py` | `PlanResult` → 앱 JSON (숫자 + 서버 지식이 필요한 문구: 요금 규칙, 운영시간, 마감 근거, 타임라인) |
 | `server/service/present.py` | CLI와 API가 같이 쓰는 화면 문구 (CLI에서 옮김) |
 | `app/lib/api.dart` · `models.dart` | 서버 호출과 응답 모델 |
-| `app/lib/settings.dart` | 기기 저장: 연비·유종(F2), 서버 주소, 자주 쓰는 내비 |
+| `app/lib/settings.dart` | 기기 저장: 연비·유종(F2), 서버 주소, 자주 쓰는 내비, 귀가 알림 시간(F9) |
+| `app/lib/alarm.dart` | F9 귀가 마감 로컬 알림 (flutter_local_notifications, Asia/Seoul 기준 예약) |
 | `app/lib/navigation.dart` | F7 티맵·네이버 지도 URL Scheme, 없으면 스토어 |
-| `app/lib/screens/` | 검색(F1) · 장소 검색 · 결과 목록(F3~F5) · 경로 상세(F6·F7) · 설정(F2) |
+| `app/lib/screens/` | 검색(F1) · 장소 검색 · 결과 목록(F3~F5) · 경로 상세(F6~F9) · 설정(F2·F9) |
 | `app/lib/widgets/route_map.dart` | 네이버 지도: 주차장 · 역 · 플랜 B 주차장 |
 
 ## 정한 것
@@ -57,11 +59,20 @@ C:\src\flutter\bin\flutter analyze
 - **외부 내비(F7)**: 티맵 `tmap://route?rGoName&rGoX&rGoY`, 네이버 지도 `nmap://route/car?dlat&dlng&dname&appname`. 앱이 없으면 스토어. 카카오내비는 URL Scheme이 없어 SDK가 필요하므로 PRD 리스크 대응대로 뒤로 미룬다. 매번 묻거나, 고른 앱을 기억한다(설정에서 변경).
 - **개발용 HTTP 허용**: 서버가 PC의 `http://` 주소라 Android `usesCleartextTraffic`, iOS `NSAllowsLocalNetworking`을 켰다. 서버를 HTTPS로 올리면 끈다.
 
-## 아직 안 되는 것 (4단계 이후)
+## 4단계에서 정한 것
 
-- 주차 상태 문구 3단계 — 4단계. 카드와 상세에 아직 표시하지 않는다.
-- "자리 없어요 → 플랜 B로 안내"(F8, `POST /plans/{id}/replan`)와 귀가 알림(F9) — 4단계. 지금은 상세에 플랜 B 정보와 지도 위치만 보여준다.
-- 플랜 B가 '자가용으로 끝까지'면 목적 주차장 좌표가 응답에 없어 지도에 표시하지 않는다 (F8에서 함께 처리).
+- **자리 없어요(F8)**: 상세 화면 아래 버튼. 누르면 지금 안내 중인 주차장을 '자리 없음'으로 서버(replan)에 보내고, 받은 곳으로 내비를 바로 다시 부른다. 위에 '플랜 B로 바꿨어요' 카드(추가 시간·귀가 마감·자리 없던 곳)가 뜨고, 주차장·플랜 B·귀가 마감 칸이 바뀐 곳 기준으로 바뀐다. 구간·비용은 처음 계획 기준이라고 적는다. 다시 누르면 그다음 플랜 B. 더 없으면 버튼이 꺼진다.
+- 서버에 계획이 없거나(재시작·12시간) 연결이 안 되면 **처음 받은 플랜 B로 안내**한다 (처음 대표 주차장에서 한 번만).
+- 플랜 B가 '자가용으로 끝까지'면 도착지 주차장 좌표가 응답에 들어가 지도에 표시하고 그곳으로 안내한다.
+- **귀가 알림(F9)**: 운전 안내를 시작하면 귀가 마감 30분 전(설정에서 10·20·30·45·60분, 자동 끄기 가능) 알림을 맞춘다. 상세의 귀가 마감 칸에서 켜고 끄거나 시간을 바꾼다. 플랜 B로 바꾸면 바뀐 마감으로 다시 맞춘다. 알림은 하나만 둔다. 이미 알림 시각이 지났으면 맞추지 않고 이유를 보여준다.
+- Android: 알림 권한(13+)을 묻고, 정확한 알람 권한이 없으면 설정 화면을 연다. 허용하지 않으면 정확하지 않은 알림(몇 분 늦을 수 있음)으로 맞춘다. `flutter_local_notifications` 23이 compileSdk 37과 desugaring을 요구해 `android/app/build.gradle.kts`에 넣었다.
+- **주차 상태 문구(3단계)**: 결과 카드에 한 줄, 상세 주차장 칸에 문구 + 근거(실시간이면 'HH:MM 기준 남은 N면 / M면'), 플랜 B에도 붙인다. 확률·퍼센트는 쓰지 않는다. 판단 방법은 docs/route-engine.md.
+- **TMAP 한도 초과**: 결과 목록 위에 안내 카드. 상세에는 '플랜 B 전환은 새 조회 없이 계산해요'.
+
+## 아직 안 되는 것
+
+- 승차 인원 자료가 없는 역(GTX-A·신분당선)의 주차장 문구는 '주의'로 나온다.
+- 귀가 알림과 '자리 없어요'는 위젯 테스트와 Android debug APK 빌드까지만 확인했다. 실기기에서 알림이 제시간에 오는지, 내비가 플랜 B로 다시 열리는지 확인이 필요하다. iOS는 확인하지 않았다.
 - 카카오내비 연결.
 - 티맵 URL Scheme 파라미터는 공식 문서로 확인하지 못했다. 실기기에서 목적지가 제대로 잡히는지 확인이 필요하다.
 - iOS 빌드는 Mac이 없어 확인하지 않았다 (Info.plist 권한·스킴만 넣어 둠).

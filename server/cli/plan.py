@@ -139,11 +139,14 @@ def render(r: PlanResult) -> str:
             f"   주차장: {o.lot.name} · {o.lot.capacity or '?'}면 · {fee_text(o.lot.fee)} · {hours_text(o.lot.hours, r.day_type)}"
             f" · 기준일 {o.lot.reference_date or '-'}",
         ]
+        if o.parking_status:
+            out.append(f"   주차 상태: {o.parking_status.text} ({o.parking_status.basis})")
         if o.plan_b:
             b = o.plan_b
             dl = f" · 귀가 {b.deadline.leave_by:%H:%M}까지" if b.deadline and b.deadline.leave_by else ""
             extra = f"+{round(b.extra_min)}분" if round(b.extra_min) > 0 else "추가 시간 거의 없음"
-            out.append(f"   플랜 B: {b.label} ({extra}){dl}")
+            ps = f" · {b.parking_status.text}" if b.parking_status else ""
+            out.append(f"   플랜 B: {b.label} ({extra}){dl}{ps}")
         out.append(f"   귀가: {deadline_text(o.deadline)}")
         for w in o.warnings:
             out.append(f"   ! {w}")
@@ -152,6 +155,8 @@ def render(r: PlanResult) -> str:
         out.append(f"자가용으로 끝까지보다 느리고 비싸서 뺀 역: {', '.join(r.dominated)}")
     for name, why in r.skipped:
         out.append(f"계산하지 못한 역: {name} ({why})")
+    for n in r.notices:
+        out.append(f"! {n}")
     return "\n".join(out).rstrip() + "\n"
 
 

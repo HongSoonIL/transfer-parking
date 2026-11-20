@@ -102,14 +102,34 @@ class DeadlineInfo {
   static DeadlineInfo? maybe(Object? v) => v == null ? null : DeadlineInfo.fromJson(v as Map<String, dynamic>);
 }
 
+/// 주차 상태 문구 3단계 (여유·주의·혼잡). 확률·퍼센트 없이 문구와 근거만 온다.
+class ParkingStatusInfo {
+  final String level; // relaxed | caution | crowded
+  final String label;
+  final String text;
+  final String basis;
+  final bool live; // 서울 실시간으로 판단
+
+  ParkingStatusInfo.fromJson(Map<String, dynamic> j)
+      : level = j['level'] as String,
+        label = j['label'] as String? ?? '',
+        text = j['text'] as String,
+        basis = j['basis'] as String? ?? '',
+        live = j['live'] as bool? ?? false;
+
+  static ParkingStatusInfo? maybe(Object? v) =>
+      v == null ? null : ParkingStatusInfo.fromJson(v as Map<String, dynamic>);
+}
+
 class PlanBInfo {
-  final String kind; // same_station | next_station | drive_through
+  final String kind; // same_station | next_station | drive_through (lot이 있으면 도착지 주차장)
   final String kindLabel;
   final String label;
   final int extraMin;
   final LotInfo? lot;
   final StationInfo? station;
   final DeadlineInfo? deadline;
+  final ParkingStatusInfo? parkingStatus;
 
   PlanBInfo.fromJson(Map<String, dynamic> j)
       : kind = j['kind'] as String,
@@ -118,7 +138,8 @@ class PlanBInfo {
         extraMin = _int(j['extra_min']) ?? 0,
         lot = _map(j['lot']) == null ? null : LotInfo.fromJson(_map(j['lot'])!),
         station = _map(j['station']) == null ? null : StationInfo.fromJson(_map(j['station'])!),
-        deadline = DeadlineInfo.maybe(j['deadline']);
+        deadline = DeadlineInfo.maybe(j['deadline']),
+        parkingStatus = ParkingStatusInfo.maybe(j['parking_status']);
 }
 
 class CostInfo {
@@ -165,6 +186,7 @@ class PlanOption {
   final LotInfo lot;
   final PlanBInfo? planB;
   final DeadlineInfo? deadline;
+  final ParkingStatusInfo? parkingStatus;
   final List<String> warnings;
 
   PlanOption.fromJson(Map<String, dynamic> j)
@@ -179,6 +201,7 @@ class PlanOption {
         lot = LotInfo.fromJson(_map(j['lot'])!),
         planB = _map(j['plan_b']) == null ? null : PlanBInfo.fromJson(_map(j['plan_b'])!),
         deadline = DeadlineInfo.maybe(j['deadline']),
+        parkingStatus = ParkingStatusInfo.maybe(j['parking_status']),
         warnings = _strs(j['warnings']);
 }
 
@@ -202,6 +225,7 @@ class BaselineInfo {
 }
 
 class PlanResult {
+  final String? planId; // POST /plans/{id}/replan에 쓴다 (서버 메모리 12시간)
   final String originLabel;
   final String destLabel;
   final double destLat;
@@ -216,9 +240,12 @@ class PlanResult {
   final List<PlanOption> options;
   final List<String> dominated;
   final List<String> skipped;
+  final bool quotaExceeded; // TMAP 대중교통 일일 한도에 걸림
+  final List<String> notices;
 
   PlanResult.fromJson(Map<String, dynamic> j)
-      : originLabel = _map(j['origin'])!['label'] as String,
+      : planId = j['plan_id'] as String?,
+        originLabel = _map(j['origin'])!['label'] as String,
         destLabel = _map(j['dest'])!['label'] as String,
         destLat = _d(_map(j['dest'])!['lat']),
         destLng = _d(_map(j['dest'])!['lng']),
@@ -233,8 +260,105 @@ class PlanResult {
         dominated = _strs(j['dominated']),
         skipped = (j['skipped'] as List? ?? const [])
             .map((e) => '${(e as Map)['station']}역 (${e['reason']})')
-            .toList();
+            .toList(),
+        quotaExceeded = j['quota_exceeded'] as bool? ?? false,
+        notices = _strs(j['notices']);
 
   static String _fuelText(Map<String, dynamic> f) =>
       '${f['region']} ${f['label']} ${f['price']}원/L · 연비 ${(f['km_per_l'] as num).toStringAsFixed(1)}km/L';
+}
+
+/// 지금 안내 중인 곳. 처음엔 고른 후보의 대표 주차장, '자리 없어요'를 누르면 플랜 B로 바뀐다 (F8).
+class Choice {
+  final String kind; // planned | same_station | next_station | drive_through
+  final String label;
+  final int extraMin; // 직전 주차장에서 옮겨 가는 추가 시간
+  final LotInfo? lot; // 자가용으로 끝까지인데 도착지 주차장 정보가 없으면 null
+  final StationInfo? station;
+  final String? transitLabel;
+  final DeadlineInfo? deadline;
+  final ParkingStatusInfo? parkingStatus;
+  final String navName;
+  final double navLat;
+  final double navLng;
+  final PlanBInfo? planB; // 여기도 차 있을 때 갈 곳
+
+  const Choice({
+    required this.kind,
+    required this.label,
+    required this.navName,
+    required this.navLat,
+    required this.navLng,
+    this.extraMin = 0,
+    this.lot,
+    this.station,
+    this.transitLabel,
+    this.deadline,
+    this.parkingStatus,
+    this.planB,
+  });
+
+  bool get switched => kind != 'planned';
+
+  factory Choice.planned(PlanOption o) => Choice(
+        kind: 'planned',
+        label: o.lot.name,
+        lot: o.lot,
+        station: o.station,
+        deadline: o.deadline,
+        parkingStatus: o.parkingStatus,
+        navName: o.lot.name,
+        navLat: o.lot.lat,
+        navLng: o.lot.lng,
+        planB: o.planB,
+      );
+
+  /// 서버에 계획이 없을 때(서버 재시작 등) 처음 받은 플랜 B로 바꾼다. 그다음 플랜 B는 알 수 없다.
+  factory Choice.fromPlanB(PlanBInfo b, PlanResult r) => Choice(
+        kind: b.kind,
+        label: b.label,
+        extraMin: b.extraMin,
+        lot: b.lot,
+        station: b.station,
+        deadline: b.deadline,
+        parkingStatus: b.parkingStatus,
+        navName: b.lot?.name ?? r.destLabel,
+        navLat: b.lot?.lat ?? r.destLat,
+        navLng: b.lot?.lng ?? r.destLng,
+      );
+
+  factory Choice.fromJson(Map<String, dynamic> j, PlanBInfo? planB) {
+    final nav = _map(j['nav'])!;
+    return Choice(
+      kind: j['kind'] as String,
+      label: j['label'] as String,
+      extraMin: _int(j['extra_min']) ?? 0,
+      lot: _map(j['lot']) == null ? null : LotInfo.fromJson(_map(j['lot'])!),
+      station: _map(j['station']) == null ? null : StationInfo.fromJson(_map(j['station'])!),
+      transitLabel: j['transit_label'] as String?,
+      deadline: DeadlineInfo.maybe(j['deadline']),
+      parkingStatus: ParkingStatusInfo.maybe(j['parking_status']),
+      navName: nav['name'] as String,
+      navLat: _d(nav['lat']),
+      navLng: _d(nav['lng']),
+      planB: planB,
+    );
+  }
+}
+
+/// POST /plans/{id}/replan 응답 (F8)
+class ReplanResult {
+  final bool found;
+  final Choice? current;
+  final String message;
+  final List<String> fullLotIds;
+
+  ReplanResult.fromJson(Map<String, dynamic> j)
+      : found = j['found'] as bool? ?? false,
+        current = _map(j['current']) == null
+            ? null
+            : Choice.fromJson(
+                _map(j['current'])!, _map(j['plan_b']) == null ? null : PlanBInfo.fromJson(_map(j['plan_b'])!)),
+        message = j['message'] as String? ?? '',
+        fullLotIds = _strs(j['full_lot_ids']);
 }

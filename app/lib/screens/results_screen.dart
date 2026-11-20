@@ -260,9 +260,13 @@ class _OptionCard extends StatelessWidget {
             Text('${o.routeLabel} · ${hhmm(o.departAt)} 출발 → ${hhmm(o.arriveAt)} 도착', style: muted),
             Text('${o.lot.name} · 도보 ${o.lot.walkMin.round()}분', style: muted),
             const Divider(height: 20),
+            if (o.parkingStatus != null) _Line(icon: parkingIcon(o.parkingStatus!), text: o.parkingStatus!.text),
             _Line(
               icon: Icons.alt_route,
-              text: b == null ? '플랜 B를 계산하지 못했어요' : '플랜 B: ${b.label} (${extraMin(b.extraMin)})',
+              text: b == null
+                  ? '플랜 B를 계산하지 못했어요'
+                  : '플랜 B: ${b.label} (${extraMin(b.extraMin)})'
+                      '${b.parkingStatus == null ? '' : ' · ${b.parkingStatus!.text}'}',
             ),
             _Line(
               icon: Icons.nightlight_outlined,
@@ -277,6 +281,13 @@ class _OptionCard extends StatelessWidget {
     );
   }
 }
+
+/// 주차 상태 아이콘 (색 대신 모양으로도 구분)
+IconData parkingIcon(ParkingStatusInfo s) => switch (s.level) {
+      'relaxed' => Icons.local_parking,
+      'crowded' => Icons.do_not_disturb_on_outlined,
+      _ => Icons.error_outline,
+    };
 
 class _Line extends StatelessWidget {
   final IconData icon;

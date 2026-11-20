@@ -116,6 +116,15 @@ void main() {
     expect(find.textContaining('대중교통만 ·'), findsOneWidget);
     expect(find.textContaining('플랜 B:'), findsNWidgets(r.options.length));
     expect(find.textContaining('귀가:'), findsNWidgets(r.options.length));
+    // 주차 상태 문구 3단계: 카드마다 한 줄
+    for (final o in r.options) {
+      expect(o.parkingStatus, isNotNull);
+      expect(['relaxed', 'caution', 'crowded'], contains(o.parkingStatus!.level));
+    }
+    final texts = r.options.map((o) => o.parkingStatus!.text).toSet();
+    for (final t in texts) {
+      expect(find.text(t), findsWidgets);
+    }
   });
 
   test('replan response parses', () {

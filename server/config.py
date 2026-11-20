@@ -67,6 +67,18 @@ CACHE_TTL_DRIVE_FUTURE_H = 24  # 미래 출발 (예측 교통)
 CACHE_TTL_TRANSIT_H = 23  # TMAP 약관: 결과를 저장 후 24시간 넘게 쓸 수 없다
 TRANSIT_SEARCH_SLOT_MIN = 60  # 대중교통 검색 시각을 이 단위로 내려 같은 시간대 검색은 캐시를 함께 쓴다
 CACHE_TTL_FUEL_H = 12
+# --- 주차 상태 문구 3단계 (PRD 계산 로직 5). 모두 초기값: 서울 실시간을 몇 주 모은 뒤 정한다 (PRD 미결) ---
+PARKING_RELAXED_RATIO = 0.2  # 도착 때 빈 면이 주차면수의 이만큼 이상이면 여유
+PARKING_CROWDED_RATIO = 0.05  # 지금 빈 면이 주차면수의 이만큼 미만이면 혼잡 ('지금 거의 찼어요')
+PARKING_LIVE_FRESH_MIN = 30  # 실시간 기록이 이보다 오래됐으면 쓰지 않는다 (수집기를 켜 두지 않은 경우)
+PARKING_LIVE_LOOKAHEAD_MIN = 60  # 차는 속도를 모를 때 지금 빈 면으로 말할 수 있는 도착까지 시간
+PARKING_FILL_HISTORY_DAYS = 28  # 차는 속도를 볼 실시간 기록 기간
+PARKING_FILL_MIN_PAIRS = 6  # 차는 속도를 믿을 최소 기록 쌍 수
+# 실시간 없는 곳: 첫차부터 도착 시각까지 역 누적 승차(하루 평균) / 주차면수.
+# 2026-10 기준 9시: 월롱 1.2, 운정 6.2, 탄현 15.6, 삼송 41.5 (대표 주차장 면수 기준)
+PARKING_RIDERS_PER_SPACE_RELAXED = 3.0
+PARKING_RIDERS_PER_SPACE_CROWDED = 15.0
+
 # F8 '자리 없어요': POST /plans 결과를 replan까지 메모리에 둔다. TMAP 결과가 들어 있어 24시간보다 짧게.
 PLAN_STORE_TTL_H = 12
 PLAN_STORE_MAX = 200

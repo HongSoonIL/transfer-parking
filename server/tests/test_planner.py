@@ -1,7 +1,8 @@
 """플래너 통합 테스트: DB·외부 API 대신 가짜 Repo와 저장된 응답(fixtures)을 쓰는 Gateway."""
 
 import re
-from datetime import datetime
+from dataclasses import replace
+from datetime import datetime, timedelta
 
 import pytest
 
@@ -42,6 +43,16 @@ class FakeRepo:
 
     def nearest_address(self, p):
         return "경기도 파주시 파평면 율곡리 1"
+
+    live: dict = {}  # seoul_code → LiveSnapshot
+
+    def live_snapshot(self, seoul_code, now, arrive_at, dt):
+        return self.live.get(seoul_code)
+
+    riders: dict = {}  # 역 이름 → 첫차부터 누적 승차 (없으면 None)
+
+    def station_riders(self, station_name, hour):
+        return self.riders.get(station_name)
 
 
 class FixtureGateway:
@@ -266,3 +277,40 @@ def test_quota_exceeded_is_reported_once():
     assert r.skipped == [("월롱", "대중교통 조회 한도 초과")]
     assert not r.transit_baseline.total_min and "한도" in r.transit_baseline.detail
     assert "한도" in render(r)
+
+
+# ---------- 주차 상태 문구 3단계 ----------
+def test_every_option_and_plan_b_has_parking_status(result):
+    r, _ = result
+    for o in r.options:
+        assert o.parking_status is not None and o.parking_status.text
+        if o.plan_b.lot is not None:
+            assert o.plan_b.parking_status is not None
+
+
+def test_live_lot_uses_realtime_wording():
+    from engine.parking_status import LiveSnapshot
+
+    planner, _, rank = make_planner()
+    o = planner.result.options[rank - 1]
+    assert not o.parking_status.live  # 실시간 연결이 없는 주차장
+    live_lot = replace(o.lot, seoul_code="171721")
+    planner.repo.live = {"171721": LiveSnapshot(3, 191, planner.now - timedelta(minutes=5))}
+    s = planner._parking_status(live_lot, o.station, planner.now + timedelta(minutes=20))
+    assert s.live and s.text == "지금 거의 찼어요" and "남은 3면" in s.basis
+    planner.repo.live = {}
+
+
+def test_replan_result_has_parking_status():
+    planner, _, rank = make_planner()
+    rp = planner.replan(rank, ["national:1"], now=datetime(2026, 11, 20, 9, 30))
+    assert rp.switch.parking_status is not None and rp.option.parking_status is rp.switch.parking_status
+
+
+def test_station_without_live_uses_ridership():
+    planner, _, rank = make_planner()
+    o = planner.result.options[rank - 1]
+    planner.repo.riders = {"월롱": 230.0}  # 191면, 9시까지 하루 평균 누적 230명 → 여유
+    s = planner._parking_status(o.lot, o.station, datetime(2026, 11, 20, 9, 0))
+    assert not s.live and s.text == "평소엔 자리가 있는 시간이에요"
+    planner.repo.riders = {}

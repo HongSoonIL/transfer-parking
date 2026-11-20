@@ -84,6 +84,9 @@ def test_plans_cards(client):
     assert wollong["deadline"]["limited_by"] == "lot_close" and wollong["deadline"]["leave_by"] < "2026-11-20T22:00"
     assert wollong["plan_b"]["kind"] == "same_station" and wollong["plan_b"]["lot"]["name"] == "월롱 제2"
     assert wollong["plan_b"]["extra_min"] >= 0
+    for o in data["options"]:  # 주차 상태 문구 3단계
+        assert o["parking_status"]["text"] and o["parking_status"]["level"] in ("relaxed", "caution", "crowded")
+    assert wollong["plan_b"]["parking_status"]["text"]
 
 
 def test_plans_no_probability_wording(client):
@@ -145,6 +148,7 @@ def test_replan_flow(client):
     assert rp["current"]["nav"]["lat"] == rp["current"]["lot"]["lat"]
     assert rp["current"]["deadline"]["leave_by"] and rp["plan_b"]  # 다음 플랜 B도 붙인다
     assert "플랜 B" in rp["message"]
+    assert rp["current"]["parking_status"]["text"]
     assert not re.search(r"확률|퍼센트|\d+\s*%", json.dumps(rp, ensure_ascii=False))
 
     full.append(rp["current"]["lot"]["lot_id"])

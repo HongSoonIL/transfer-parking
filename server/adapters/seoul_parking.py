@@ -3,6 +3,7 @@
 - GetParkInfo: 서울시 공영주차장 안내 정보 (좌표·요금·운영시간, 노상은 구간별 여러 줄)
 - GetParkingInfo: 서울시 시영주차장 실시간 주차대수 (좌표 없음, PKLT_CD로 GetParkInfo와 연결)
 - subwayStationMaster: 서울시 역사마스터 정보 (수도권 도시철도역 좌표)
+- CardSubwayTime: 지하철 호선별 역별 시간대별 승하차 인원 (월 합계, 주차 상태 문구용)
 """
 
 from config import env
@@ -13,12 +14,12 @@ BASE = "http://openapi.seoul.go.kr:8088"
 PAGE = 1000
 
 
-def _fetch_all(service: str) -> list[dict]:
+def _fetch_all(service: str, extra: str = "") -> list[dict]:
     key = env("SEOUL_OPEN_API_KEY")
     rows: list[dict] = []
     start = 1
     while True:
-        data = get_json(f"{BASE}/{key}/json/{service}/{start}/{start + PAGE - 1}/", secret=key)
+        data = get_json(f"{BASE}/{key}/json/{service}/{start}/{start + PAGE - 1}/{extra}", secret=key)
         body = data.get(service)
         if body is None:
             # 오류 시 {"RESULT": {"CODE": ..., "MESSAGE": ...}} 형태
@@ -40,3 +41,8 @@ def fetch_live() -> list[dict]:
 
 def fetch_station_master() -> list[dict]:
     return _fetch_all("subwayStationMaster")
+
+
+def fetch_card_subway_time(month: str) -> list[dict]:
+    """month: YYYYMM. 보통 다음 달 초에 공개된다."""
+    return _fetch_all("CardSubwayTime", f"{month}/")

@@ -8,6 +8,7 @@ from datetime import datetime
 
 from engine import ranking
 from engine.models import Baseline, DayType, Deadline, Lot, Option, PlanB, StationGroup, TransitPath
+from engine.parking_status import ParkingStatus
 from service.planner import PlanRequest, PlanResult, Replan
 from service.present import (
     DAY_LABEL, FUEL_LABEL, PARK_BASIS, PLAN_B_KIND, deadline_basis, deadline_text, fee_text, hours_text,
@@ -39,6 +40,13 @@ def lot_out(lot: Lot, dt: DayType) -> dict:
     }
 
 
+def status_out(s: ParkingStatus | None) -> dict | None:
+    """주차 상태 문구 3단계. 확률·퍼센트 없이 문구와 근거(면 수·시각)만."""
+    if s is None:
+        return None
+    return {"level": s.level, "label": s.label, "text": s.text, "basis": s.basis, "live": s.live}
+
+
 def station_out(g: StationGroup) -> dict:
     return {"key": g.key, "name": g.name, "lines": g.lines, "lat": g.point.lat, "lng": g.point.lng}
 
@@ -68,6 +76,7 @@ def plan_b_out(b: PlanB | None, dt: DayType) -> dict | None:
         "lot": lot_out(b.lot, dt) if b.lot else None,
         "station": station_out(b.station) if b.station else None,
         "deadline": deadline_out(b.deadline),
+        "parking_status": status_out(b.parking_status),
     }
 
 
@@ -133,6 +142,7 @@ def option_out(rank: int, o: Option, dt: DayType, dest_label: str) -> dict:
         },
         "lot": lot_out(o.lot, dt),
         "plan_b": plan_b_out(o.plan_b, dt),
+        "parking_status": status_out(o.parking_status),
         "deadline": deadline_out(o.deadline),
         "warnings": o.warnings,
     }
@@ -198,6 +208,7 @@ def replan_out(rp: Replan, plan_id: str, rank: int, req: PlanRequest, dt: DayTyp
         "station": station_out(o.station) if o else None,
         "transit_label": transit_label(o.transit) if o else None,
         "deadline": deadline_out(o.deadline if o else b.deadline),
+        "parking_status": status_out(b.parking_status),
         "nav": nav,
     }
     extra = f"+{round(b.extra_min)}분" if round(b.extra_min) > 0 else "추가 시간 거의 없음"

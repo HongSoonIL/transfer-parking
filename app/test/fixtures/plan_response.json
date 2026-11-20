@@ -212,7 +212,21 @@
      "basis": "주차장 운영 종료 22:00 기준 · 막차로는 23:19까지",
      "text": "20:15까지 도착지에서 출발하세요 (주차장 운영 종료 22:00 기준 · 막차로는 23:19까지)",
      "notes": []
+    },
+    "parking_status": {
+     "level": "caution",
+     "label": "주의",
+     "text": "자리가 없을 수 있어요",
+     "basis": "실시간 정보가 없는 주차장이에요",
+     "live": false
     }
+   },
+   "parking_status": {
+    "level": "caution",
+    "label": "주의",
+    "text": "자리가 없을 수 있어요",
+    "basis": "실시간 정보가 없는 주차장이에요",
+    "live": false
    },
    "deadline": {
     "leave_by": "2026-11-20T20:20",
@@ -360,7 +374,21 @@
      "basis": "주차장 운영 종료 22:00 기준 · 막차로는 23:19까지",
      "text": "20:20까지 도착지에서 출발하세요 (주차장 운영 종료 22:00 기준 · 막차로는 23:19까지)",
      "notes": []
+    },
+    "parking_status": {
+     "level": "caution",
+     "label": "주의",
+     "text": "자리가 없을 수 있어요",
+     "basis": "실시간 정보가 없는 주차장이에요",
+     "live": false
     }
+   },
+   "parking_status": {
+    "level": "caution",
+    "label": "주의",
+    "text": "자리가 없을 수 있어요",
+    "basis": "실시간 정보가 없는 주차장이에요",
+    "live": false
    },
    "deadline": {
     "leave_by": null,

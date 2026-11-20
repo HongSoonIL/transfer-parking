@@ -11,7 +11,7 @@ from datetime import date, datetime, timedelta
 import config
 from adapters.http import ExternalApiError
 from adapters.tmap import QUOTA_MESSAGE, NoRouteError, QuotaExceededError
-from engine import fees, ranking
+from engine import fees, parking_status, ranking
 from engine.candidates import ordered_lots, select_candidates
 from engine.deadline import drive_through_deadline, return_deadline
 from engine.models import (
@@ -72,6 +72,12 @@ QUOTA_SKIP = "대중교통 조회 한도 초과"
 
 
 class Planner:
+    TH = parking_status.Thresholds(
+        relaxed_ratio=config.PARKING_RELAXED_RATIO, crowded_ratio=config.PARKING_CROWDED_RATIO,
+        live_fresh_min=config.PARKING_LIVE_FRESH_MIN, live_lookahead_min=config.PARKING_LIVE_LOOKAHEAD_MIN,
+        riders_per_space_relaxed=config.PARKING_RIDERS_PER_SPACE_RELAXED,
+        riders_per_space_crowded=config.PARKING_RIDERS_PER_SPACE_CROWDED)
+
     def __init__(self, repo, gateway: Gateway, *, now: datetime | None = None):
         self.repo = repo
         self.gw = gateway
@@ -116,6 +122,7 @@ class Planner:
         for o in ranked:
             o.deadline = self._deadline(o.station, o.lot)
             self._deadline_warnings(o)
+            o.parking_status = self._parking_status(o.lot, o.station, self._parked_at(o))
         for o in ranked:
             o.plan_b = self._plan_b(o, ranked)
 
@@ -248,14 +255,34 @@ class Planner:
 
     def _plan_b(self, o: Option, shown: list[Option]) -> PlanB | None:
         """① 같은 역 다른 주차장 → ② 다른 후보 역 → ③ 자가용으로 끝까지."""
-        parked_at = o.depart_at + timedelta(minutes=o.drive.duration_min)
+        parked_at = self._parked_at(o)
         drive_at = parked_at if self.drive_at else None
-        return self._to_plan_b(o, o.lot, self._replacement(o, shown, set()), drive_at)
+        return self._to_plan_b(o, o.lot, self._replacement(o, shown, set()), drive_at, parked_at)
+
+    @staticmethod
+    def _parked_at(o: Option) -> datetime:
+        return o.depart_at + timedelta(minutes=o.drive.duration_min)
+
+    def _parking_status(self, lot: Lot, station: StationGroup | None, arrive_at: datetime):
+        """주차 상태 문구 3단계: 서울 실시간이 있으면 실시간, 없으면 역 시간대별 승차 인원."""
+        dt = DayType.HOLIDAY if self.req.holiday else day_type(arrive_at.date())
+        live = self.repo.live_snapshot(lot.seoul_code, self.now, arrive_at, dt) if lot.seoul_code else None
+        riders = self.repo.station_riders(station.name, arrive_at.hour) if station else None
+        return parking_status.predict(live=live, riders=riders, capacity=lot.capacity, now=self.now,
+                                      arrive_at=arrive_at, th=self.TH)
 
     def _to_plan_b(self, cur: Option | None, cur_lot: Lot, r: Replacement | None,
-                   drive_at: datetime | None) -> PlanB | None:
-        """지금 주차장(cur_lot)에서 r로 옮겨 가는 플랜 B: 추가 시간과 그곳 기준 귀가 마감.
+                   drive_at: datetime | None, at: datetime) -> PlanB | None:
+        """지금 주차장(cur_lot, at에 도착)에서 r로 옮겨 가는 플랜 B: 추가 시간, 그곳 기준 귀가 마감과 주차 상태.
         cur가 None이면 지금 주차장이 도착지 주차장(자가용으로 끝까지)이다."""
+        b = self._to_plan_b_inner(cur, cur_lot, r, drive_at)
+        if b is not None and b.lot is not None:
+            station = b.station or (cur.station if cur and b.kind == "same_station" else None)
+            b.parking_status = self._parking_status(b.lot, station, at + timedelta(minutes=b.extra_min))
+        return b
+
+    def _to_plan_b_inner(self, cur: Option | None, cur_lot: Lot, r: Replacement | None,
+                         drive_at: datetime | None) -> PlanB | None:
         if r is None:
             return None
         if r.kind == "same_station":
@@ -284,7 +311,7 @@ class Planner:
                                       buffer_min=config.RETURN_BUFFER_MIN)
 
     # ---------- 자리 없어요 (F8) ----------
-    def replan(self, rank: int, full_lot_ids: list[str]) -> Replan:
+    def replan(self, rank: int, full_lot_ids: list[str], now: datetime | None = None) -> Replan:
         """rank번째 후보로 가다가 full_lot_ids(자리 없던 순서대로) 주차장이 모두 차 있을 때 다음 갈 곳.
 
         마지막으로 자리 없던 주차장에서 출발한다고 보고, 플랜 B 우선순위를 그대로 따른다.
@@ -292,6 +319,8 @@ class Planner:
         """
         if self.result is None:
             raise ValueError("계획이 없어요")
+        if now is not None:
+            self.now = now  # 주차 상태 문구는 지금 기준 (실시간 기록·도착까지 남은 시간)
         shown = self.result.options
         if not 1 <= rank <= len(shown):
             raise ValueError("후보 번호가 없어요")
@@ -312,16 +341,19 @@ class Planner:
             raise ValueError("이 계획에 없는 주차장이에요")
 
         r = self._replacement(cur, shown, full)
-        switch = self._to_plan_b(cur, here, r, None)
+        switch = self._to_plan_b(cur, here, r, None, self.now)
         if r is None or switch is None:
             return Replan(None, None, None, list(full_lot_ids))
         full_after = full | ({r.lot.lot_id} if r.lot else set())
         if r.option is not None:
-            new = replace(r.option, deadline=switch.deadline, warnings=[])
-            new.plan_b = self._to_plan_b(new, new.lot, self._replacement(new, shown, full_after), None)
+            new = replace(r.option, deadline=switch.deadline, parking_status=switch.parking_status, warnings=[])
+            arrive = self.now + timedelta(minutes=switch.extra_min)
+            new.plan_b = self._to_plan_b(new, new.lot, self._replacement(new, shown, full_after), None, arrive)
             return Replan(switch, new, new.plan_b, list(full_lot_ids))
         # 자가용으로 끝까지: 다음 플랜 B는 도착지의 다른 주차장
-        nxt = self._to_plan_b(None, r.lot, self._replacement(None, shown, full_after), None) if r.lot else None
+        arrive = self.now + timedelta(minutes=switch.extra_min)
+        nxt = (self._to_plan_b(None, r.lot, self._replacement(None, shown, full_after), None, arrive)
+               if r.lot else None)
         return Replan(switch, None, nxt, list(full_lot_ids))
 
     # ---------- 비교 기준 ----------

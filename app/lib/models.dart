@@ -102,6 +102,25 @@ class DeadlineInfo {
   static DeadlineInfo? maybe(Object? v) => v == null ? null : DeadlineInfo.fromJson(v as Map<String, dynamic>);
 }
 
+/// 주차 상태 문구 3단계 (여유·주의·혼잡). 확률·퍼센트 없이 문구와 근거만 온다.
+class ParkingStatusInfo {
+  final String level; // relaxed | caution | crowded
+  final String label;
+  final String text;
+  final String basis;
+  final bool live; // 서울 실시간으로 판단
+
+  ParkingStatusInfo.fromJson(Map<String, dynamic> j)
+      : level = j['level'] as String,
+        label = j['label'] as String? ?? '',
+        text = j['text'] as String,
+        basis = j['basis'] as String? ?? '',
+        live = j['live'] as bool? ?? false;
+
+  static ParkingStatusInfo? maybe(Object? v) =>
+      v == null ? null : ParkingStatusInfo.fromJson(v as Map<String, dynamic>);
+}
+
 class PlanBInfo {
   final String kind; // same_station | next_station | drive_through (lot이 있으면 도착지 주차장)
   final String kindLabel;
@@ -110,6 +129,7 @@ class PlanBInfo {
   final LotInfo? lot;
   final StationInfo? station;
   final DeadlineInfo? deadline;
+  final ParkingStatusInfo? parkingStatus;
 
   PlanBInfo.fromJson(Map<String, dynamic> j)
       : kind = j['kind'] as String,
@@ -118,7 +138,8 @@ class PlanBInfo {
         extraMin = _int(j['extra_min']) ?? 0,
         lot = _map(j['lot']) == null ? null : LotInfo.fromJson(_map(j['lot'])!),
         station = _map(j['station']) == null ? null : StationInfo.fromJson(_map(j['station'])!),
-        deadline = DeadlineInfo.maybe(j['deadline']);
+        deadline = DeadlineInfo.maybe(j['deadline']),
+        parkingStatus = ParkingStatusInfo.maybe(j['parking_status']);
 }
 
 class CostInfo {
@@ -165,6 +186,7 @@ class PlanOption {
   final LotInfo lot;
   final PlanBInfo? planB;
   final DeadlineInfo? deadline;
+  final ParkingStatusInfo? parkingStatus;
   final List<String> warnings;
 
   PlanOption.fromJson(Map<String, dynamic> j)
@@ -179,6 +201,7 @@ class PlanOption {
         lot = LotInfo.fromJson(_map(j['lot'])!),
         planB = _map(j['plan_b']) == null ? null : PlanBInfo.fromJson(_map(j['plan_b'])!),
         deadline = DeadlineInfo.maybe(j['deadline']),
+        parkingStatus = ParkingStatusInfo.maybe(j['parking_status']),
         warnings = _strs(j['warnings']);
 }
 
@@ -254,6 +277,7 @@ class Choice {
   final StationInfo? station;
   final String? transitLabel;
   final DeadlineInfo? deadline;
+  final ParkingStatusInfo? parkingStatus;
   final String navName;
   final double navLat;
   final double navLng;
@@ -270,6 +294,7 @@ class Choice {
     this.station,
     this.transitLabel,
     this.deadline,
+    this.parkingStatus,
     this.planB,
   });
 
@@ -281,6 +306,7 @@ class Choice {
         lot: o.lot,
         station: o.station,
         deadline: o.deadline,
+        parkingStatus: o.parkingStatus,
         navName: o.lot.name,
         navLat: o.lot.lat,
         navLng: o.lot.lng,
@@ -295,6 +321,7 @@ class Choice {
         lot: b.lot,
         station: b.station,
         deadline: b.deadline,
+        parkingStatus: b.parkingStatus,
         navName: b.lot?.name ?? r.destLabel,
         navLat: b.lot?.lat ?? r.destLat,
         navLng: b.lot?.lng ?? r.destLng,
@@ -310,6 +337,7 @@ class Choice {
       station: _map(j['station']) == null ? null : StationInfo.fromJson(_map(j['station'])!),
       transitLabel: j['transit_label'] as String?,
       deadline: DeadlineInfo.maybe(j['deadline']),
+      parkingStatus: ParkingStatusInfo.maybe(j['parking_status']),
       navName: nav['name'] as String,
       navLat: _d(nav['lat']),
       navLng: _d(nav['lng']),

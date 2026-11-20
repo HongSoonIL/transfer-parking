@@ -259,6 +259,11 @@ class _DetailScreenState extends State<DetailScreen> {
               Text('도착지(${ch.navName}) 근처 주차장 정보가 없어요. 도착지로 안내해요.')
             else ...[
               Text(lot.name, style: t.titleMedium),
+              if (ch.parkingStatus != null) ...[
+                const SizedBox(height: 4),
+                Text(ch.parkingStatus!.text, style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
+                Text(ch.parkingStatus!.basis, style: muted.copyWith(fontSize: 12)),
+              ],
               const SizedBox(height: 4),
               _kv('요금', lot.feeText),
               _kv('운영시간', lot.hoursText),
@@ -286,6 +291,7 @@ class _DetailScreenState extends State<DetailScreen> {
             else ...[
               Text(b.label, style: t.titleSmall),
               _kv('추가 시간', extraMin(b.extraMin)),
+              if (b.parkingStatus != null) _kv('주차 상태', b.parkingStatus!.text),
               if (b.lot != null) ...[
                 _kv('요금', b.lot!.feeText),
                 _kv('운영시간', b.lot!.hoursText),

@@ -13,10 +13,11 @@ PRD "개발 로드맵 1. 데이터 기반"의 작업 메모. 원천 파일은 `d
 | 서울 공영주차장 안내 — `GetParkInfo` | API 자동 (`SEOUL_OPEN_API_KEY`) | `data/raw/cache/`에 캐시 | 좌표는 899곳 중 122곳에만 있음. 실시간 주차장 코드 연결용 |
 | 서울 실시간 — `GetParkingInfo` | API 자동 | DB `parking_live` | 122곳, 좌표 없음 → `PKLT_CD`로 위 데이터와 연결 |
 | 지하철 시각표 — 국토교통부(TAGO) 지하철정보 | API (`DATA_GO_KR_SERVICE_KEY`, [활용신청](https://www.data.go.kr/data/15098554/openapi.do)) | DB `subway_stations_tago`, `subway_timetables` | `batch.timetables`. 수도권 역(ID 접두어)만. 코레일·GTX-A·공항철도·서해선 포함. 코레일은 토요일 시각표가 비어 휴일 것을 쓴다 |
+| 시간대별 승차 인원 — 서울 열린데이터 `CardSubwayTime` (지하철 호선별 역별 시간대별 승하차) | API 자동 (`SEOUL_OPEN_API_KEY`) | DB `ridership_hourly` | `batch.ridership`. 월 합계라 하루 평균(÷ 일수)으로 넣고 요일 구분은 없다. 노선별 행은 역 이름으로 합친다. 경의선·일산선·경원선 등 코레일 포함, **GTX-A·신분당선 없음**. 2026-10 기준 529역 |
 
 data.go.kr 파일 다운로드는 캡차 인증이 있어서 자동으로 받지 않는다. 직접 받아 폴더에 넣는다.
 
-1단계에서 아직 하지 않은 적재: 시간대별 승하차 인원(4단계 주차 문구에 필요). 유가는 2단계에서 배치 대신 오피넷을 요청 때 불러 `route_cache`에 12시간 캐시한다 (docs/route-engine.md).
+유가는 2단계에서 배치 대신 오피넷을 요청 때 불러 `route_cache`에 12시간 캐시한다 (docs/route-engine.md).
 
 ## 처음 한 번
 
@@ -37,6 +38,7 @@ cd server
 ..\.venv\Scripts\python -m batch.collect_live --loop   # 서울 실시간 5분 수집 (켜 두기)
 ..\.venv\Scripts\python -m batch.timetables       # 지하철 시각표 (처음 약 30분, 받은 역은 건너뜀)
 ..\.venv\Scripts\python -m batch.timetables --refresh   # 시각표 다시 받기 (월 1회)
+..\.venv\Scripts\python -m batch.ridership      # 시간대별 승차 인원, 가장 최근 달 (월 1회, API 1건)
 ..\.venv\Scripts\python -m batch.export_map        # data/out/match_map.html 생성 → 브라우저로 열기
 ..\.venv\Scripts\python -m pytest                  # 테스트 (외부 API 호출 없음)
 ```

@@ -169,7 +169,7 @@ def replan(plan_id: str, body: ReplanIn, be: Backend = Depends(get_backend)) -> 
         raise HTTPException(404, "저장된 계획이 없어요 (서버를 다시 켰거나 12시간이 지났어요).")
     planner.repo, planner.gw = be.repo, be.gateway  # 계획 때의 DB 연결은 닫혔다
     try:
-        rp = planner.replan(body.rank, body.full_lot_ids)
+        rp = planner.replan(body.rank, body.full_lot_ids, now=be.clock())
     except ValueError as e:
         raise HTTPException(400, str(e)) from e
     except ExternalApiError as e:

@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:transfer_parking/alarm.dart';
 import 'package:transfer_parking/api.dart';
 import 'package:transfer_parking/format.dart';
 import 'package:transfer_parking/main.dart';
@@ -22,6 +23,19 @@ Map<String, dynamic> samplePlan() =>
 /// POST /plans/{id}/replan 응답 예시 (위 계획에서 월롱역 환승이 차 있을 때).
 Map<String, dynamic> sampleReplan() =>
     jsonDecode(File('test/fixtures/replan_response.json').readAsStringSync()) as Map<String, dynamic>;
+
+class FakeAlarms implements DeadlineAlarms {
+  final List<AlarmPlan> scheduled = [];
+  int cancels = 0;
+  @override
+  Future<AlarmResult> schedule(AlarmPlan plan) async {
+    scheduled.add(plan);
+    return const AlarmResult(true);
+  }
+
+  @override
+  Future<void> cancel() async => cancels++;
+}
 
 const _origin = Place(name: '파평면', lat: 37.9147, lng: 126.8410);
 const _dest = Place(name: '명동역', lat: 37.560989, lng: 126.986325, kind: 'station');
@@ -120,6 +134,7 @@ void main() {
     late PlanResult r;
     late PlanOption wollong;
     late List<NavTarget> navigated;
+    late FakeAlarms alarms;
 
     setUp(() async {
       SharedPreferences.setMockInitialValues({'vehicle.km_per_l': 12.0, 'nav.app': 'tmap'});
@@ -127,6 +142,7 @@ void main() {
       r = PlanResult.fromJson(samplePlan());
       wollong = r.options.firstWhere((o) => o.station.name == '월롱');
       navigated = [];
+      alarms = FakeAlarms();
     });
 
     Widget detail(MockClient client) => MaterialApp(
@@ -139,6 +155,8 @@ void main() {
               navigated.add(t);
               return true;
             },
+            alarms: alarms,
+            clock: () => DateTime(2026, 11, 20, 8, 0),
           ),
         );
 
@@ -157,6 +175,27 @@ void main() {
       expect(navigated.single.name, '월롱 제2');
       expect(find.textContaining('플랜 B로 바꿨어요'), findsWidgets);
       expect(find.textContaining('자리 없던 곳: ${wollong.lot.name}'), findsOneWidget);
+      // F9: 바꾼 곳의 귀가 마감 30분 전으로 알림을 맞춘다
+      final leave = ReplanResult.fromJson(sampleReplan()).current!.deadline!.leaveBy!;
+      expect(alarms.scheduled.last.at, leave.subtract(const Duration(minutes: 30)));
+    });
+
+    testWidgets('F9 starting navigation sets the return alarm, switch turns it off', (tester) async {
+      final client = MockClient((_) async => http.Response('{}', 500));
+      await tester.pumpWidget(detail(client));
+      await tester.tap(find.textContaining('운전 안내 시작'));
+      await tester.pumpAndSettle();
+      final leave = wollong.deadline!.leaveBy!;
+      expect(alarms.scheduled.single.at, leave.subtract(const Duration(minutes: 30)));
+      expect(alarms.scheduled.single.body, contains(wollong.lot.name));
+      expect(navigated.single.name, wollong.lot.name);
+      await tester.scrollUntilVisible(find.byKey(const Key('alarm-switch')), 300,
+          scrollable: find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)));
+      expect(find.textContaining('${hhmm(leave.subtract(const Duration(minutes: 30)))}에 알려요'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('alarm-switch')));
+      await tester.pumpAndSettle();
+      expect(alarms.cancels, 1);
+      expect(find.text('꺼져 있어요'), findsOneWidget);
     });
 
     testWidgets('falls back to the first plan B when the server lost the plan', (tester) async {
@@ -168,6 +207,20 @@ void main() {
       expect(navigated.single.name, wollong.planB!.lot!.name);
       expect(find.textContaining('처음 받은 플랜 B'), findsOneWidget);
     });
+  });
+
+  test('F9 deadline alarm time and wording', () {
+    final leave = DateTime(2026, 11, 20, 21, 45);
+    final a = deadlineAlarm(
+        leaveBy: leave, leadMin: 30, now: DateTime(2026, 11, 20, 8), carAt: '월롱역 환승', destLabel: '명동역', basis: '막차 기준')!;
+    expect(a.at, DateTime(2026, 11, 20, 21, 15));
+    expect(a.title, '귀가 마감 21:45 · 30분 남았어요');
+    expect(a.body, '월롱역 환승에 둔 차를 찾으려면 21:45까지 명동역에서 출발하세요 (막차 기준)');
+    expect('${a.title} ${a.body}', isNot(matches(RegExp(r'확률|퍼센트|\d+\s*%'))));
+    // 알림 시각이 지났으면 맞추지 않는다
+    expect(deadlineAlarm(leaveBy: leave, leadMin: 30, now: DateTime(2026, 11, 20, 21, 20), carAt: '', destLabel: ''), isNull);
+    expect(alarmSkipReason(leave, 30, DateTime(2026, 11, 20, 21, 20)), contains('30분이 안 남아'));
+    expect(alarmSkipReason(null, 30, DateTime(2026, 11, 20, 8)), contains('계산하지 못해'));
   });
 
   testWidgets('quota notice is shown on results', (tester) async {

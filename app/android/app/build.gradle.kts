@@ -6,10 +6,13 @@ plugins {
 
 android {
     namespace = "kr.transferparking.transfer_parking"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications 23(F9 귀가 알림)이 37 이상을 요구한다 (Flutter 기본값은 36)
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        // F9 귀가 알림(flutter_local_notifications)의 예약 알림에 필요
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -46,4 +49,8 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

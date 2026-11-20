@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../alarm.dart';
 import '../api.dart';
 import '../format.dart';
 import '../models.dart';
@@ -11,12 +12,16 @@ import '../widgets/route_map.dart';
 /// F7 운전 안내 연결: 지금 안내 중인 주차장 좌표로 티맵·네이버 지도 호출.
 /// F8 플랜 B 전환: "자리 없어요"를 누르면 서버(replan)가 다음 갈 곳과 귀가 마감을 다시 계산하고, 내비를 다시 부른다.
 /// 거기도 차 있으면 다시 누른다. 서버에 계획이 없으면(재시작·12시간 경과) 처음 받은 플랜 B로 안내한다.
+/// F9 귀가 마감 알림: 운전 안내를 시작하면 마감 N분 전 알림을 맞추고(설정에서 끌 수 있음), 플랜 B로 바꾸면 다시 맞춘다.
 class DetailScreen extends StatefulWidget {
   final PlanOption option;
   final PlanResult result;
   final AppSettings settings;
-  final ApiClient? api; // 테스트에서 바꿔 넣는다
+  // 테스트에서 바꿔 넣는다
+  final ApiClient? api;
   final Future<bool> Function(String app, NavTarget target) navigate;
+  final DeadlineAlarms? alarms;
+  final DateTime Function()? clock;
   const DetailScreen({
     super.key,
     required this.option,
@@ -24,6 +29,8 @@ class DetailScreen extends StatefulWidget {
     required this.settings,
     this.api,
     this.navigate = openNavigation,
+    this.alarms,
+    this.clock,
   });
 
   @override
@@ -36,11 +43,72 @@ class _DetailScreenState extends State<DetailScreen> {
   final List<String> _fullNames = [];
   bool _replanning = false;
   bool _exhausted = false; // 더 안내할 주차장이 없음
+  late final DeadlineAlarms _alarms = widget.alarms ?? LocalDeadlineAlarms();
+  AlarmPlan? _alarm; // 맞춰 둔 귀가 알림
+  String? _alarmNote; // 알림을 못 맞춘 이유 등
 
   AppSettings get settings => widget.settings;
   PlanOption get option => widget.option;
 
+  /// F9: 지금 안내 중인 곳의 귀가 마감으로 알림을 (다시) 맞춘다. 화면에 보여줄 문구를 돌려준다.
+  Future<String?> _setAlarm() async {
+    final d = _choice.deadline;
+    final lead = settings.alarmLeadMin;
+    final now = (widget.clock ?? DateTime.now)();
+    final plan = d?.leaveBy == null
+        ? null
+        : deadlineAlarm(
+            leaveBy: d!.leaveBy!,
+            leadMin: lead,
+            now: now,
+            carAt: _choice.lot?.name ?? _choice.navName,
+            destLabel: widget.result.destLabel,
+            basis: d.basis);
+    if (plan == null) {
+      if (_alarm != null) await _alarms.cancel(); // 바꾸기 전 마감으로 맞춘 알림은 지운다
+      if (mounted) {
+        setState(() {
+          _alarm = null;
+          _alarmNote = alarmSkipReason(d?.leaveBy, lead, now);
+        });
+      }
+      return _alarmNote;
+    }
+    final r = await _alarms.schedule(plan);
+    if (!mounted) return null;
+    setState(() {
+      _alarm = r.scheduled ? plan : null;
+      _alarmNote = !r.scheduled ? r.reason : (r.exact ? null : '정확한 알람 권한이 없어 몇 분 늦게 올 수 있어요');
+    });
+    return r.scheduled ? '${hhmm(plan.at)}에 귀가 알림을 맞췄어요 (마감 ${hhmm(plan.leaveBy)})' : r.reason;
+  }
+
+  Future<void> _clearAlarm() async {
+    await _alarms.cancel();
+    if (mounted) {
+      setState(() {
+        _alarm = null;
+        _alarmNote = null;
+      });
+    }
+  }
+
+  Future<void> _changeLead(int m) async {
+    await settings.saveAlarm(leadMin: m);
+    if (_alarm != null) {
+      final msg = await _setAlarm();
+      if (msg != null && mounted) _snack(msg);
+    } else if (mounted) {
+      setState(() {});
+    }
+  }
+
   Future<void> _startNavigation() async {
+    if (settings.alarmAuto && _alarm == null && _alarmNote == null) {
+      final msg = await _setAlarm();
+      if (msg != null && mounted) _snack(msg);
+    }
+    if (!mounted) return;
     final app = settings.navApp ?? await _chooseNavApp(context);
     if (app == null) return;
     final c = _choice;
@@ -92,6 +160,13 @@ class _DetailScreenState extends State<DetailScreen> {
     } finally {
       if (mounted) setState(() => _replanning = false);
     }
+    _alarmNote = null;
+    if (_alarm != null) {
+      // 귀가 마감이 바뀌었을 수 있다 (다른 역은 막차·운영 종료가 다르다)
+      await _setAlarm();
+      if (_alarm != null) message += ' · 귀가 알림을 ${hhmm(_alarm!.at)}로 다시 맞췄어요';
+    }
+    if (!mounted) return;
     _snack(message);
     await _startNavigation();
   }
@@ -226,6 +301,21 @@ class _DetailScreenState extends State<DetailScreen> {
             ] else
               Text(ch.deadline?.text.isNotEmpty == true ? ch.deadline!.text : '귀가 마감을 계산하지 못했어요'),
             for (final n in ch.deadline?.notes ?? const <String>[]) Text(n, style: muted.copyWith(fontSize: 12)),
+            _AlarmRow(
+              alarm: _alarm,
+              note: _alarmNote,
+              leadMin: settings.alarmLeadMin,
+              enabled: ch.deadline?.leaveBy != null,
+              onToggle: (on) async {
+                if (on) {
+                  final msg = await _setAlarm();
+                  if (msg != null && mounted) _snack(msg);
+                } else {
+                  await _clearAlarm();
+                }
+              },
+              onLead: _changeLead,
+            ),
           ]),
           if (o.warnings.isNotEmpty && !ch.switched)
             _Section(title: '확인할 점', children: [
@@ -270,6 +360,49 @@ class _DetailScreenState extends State<DetailScreen> {
           Expanded(child: Text(v)),
         ]),
       );
+}
+
+/// F9 귀가 알림 켜기·끄기와 몇 분 전에 알릴지
+class _AlarmRow extends StatelessWidget {
+  final AlarmPlan? alarm;
+  final String? note;
+  final int leadMin;
+  final bool enabled;
+  final ValueChanged<bool> onToggle;
+  final ValueChanged<int> onLead;
+  const _AlarmRow({
+    required this.alarm,
+    required this.note,
+    required this.leadMin,
+    required this.enabled,
+    required this.onToggle,
+    required this.onLead,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final a = alarm;
+    final sub = a != null ? '${hhmm(a.at)}에 알려요${note == null ? '' : ' · $note'}' : (note ?? '꺼져 있어요');
+    return Row(children: [
+      Expanded(
+        child: SwitchListTile(
+          key: const Key('alarm-switch'),
+          contentPadding: EdgeInsets.zero,
+          value: a != null,
+          onChanged: enabled ? onToggle : null,
+          title: Text('마감 $leadMin분 전 알림'),
+          subtitle: Text(sub),
+        ),
+      ),
+      PopupMenuButton<int>(
+        tooltip: '알림 시간 바꾸기',
+        icon: const Icon(Icons.schedule),
+        initialValue: leadMin,
+        onSelected: onLead,
+        itemBuilder: (_) => [for (final m in alarmLeadChoices) PopupMenuItem(value: m, child: Text('$m분 전'))],
+      ),
+    ]);
+  }
 }
 
 class _SwitchedBanner extends StatelessWidget {

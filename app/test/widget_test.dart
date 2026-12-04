@@ -14,8 +14,12 @@ import 'package:transfer_parking/main.dart';
 import 'package:transfer_parking/models.dart';
 import 'package:transfer_parking/navigation.dart';
 import 'package:transfer_parking/screens/detail_screen.dart';
+import 'package:transfer_parking/route_legs.dart';
 import 'package:transfer_parking/screens/results_screen.dart';
+import 'package:transfer_parking/screens/search_screen.dart';
 import 'package:transfer_parking/settings.dart';
+import 'package:transfer_parking/ui/route_line.dart';
+import 'package:transfer_parking/ui/theme.dart';
 
 /// 서버 POST /plans 응답 예시 (server/tests/test_api.py와 같은 조건의 가짜 데이터 결과).
 Map<String, dynamic> samplePlan() =>
@@ -157,10 +161,15 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(body: ResultList(result: r, settings: settings)),
     ));
-    expect(find.textContaining('자가용으로 끝까지 ·'), findsOneWidget);
-    expect(find.textContaining('대중교통만 ·'), findsOneWidget);
-    expect(find.textContaining('플랜 B:'), findsNWidgets(r.options.length));
-    expect(find.textContaining('귀가:'), findsNWidgets(r.options.length));
+    expect(find.text('자가용으로 끝까지'), findsOneWidget);
+    expect(find.text('대중교통만'), findsOneWidget);
+    expect(find.textContaining('플랜 B ·'), findsNWidgets(r.options.length));
+    // 귀가 마감: 계산된 카드는 시각, 못 한 카드는 그렇다고 쓴다
+    final withDeadline = r.options.where((o) => o.deadline?.leaveBy != null).length;
+    expect(find.textContaining('까지 출발하세요', findRichText: true), findsNWidgets(withDeadline));
+    expect(find.text('귀가 마감을 계산하지 못했어요'), findsNWidgets(r.options.length - withDeadline));
+    // 후보끼리 같은 눈금의 노선도 띠가 카드마다 하나
+    expect(find.byType(RouteStrip), findsNWidgets(r.options.length));
     // 주차 상태 문구 3단계: 카드마다 한 줄
     for (final o in r.options) {
       expect(o.parkingStatus, isNotNull);
@@ -227,8 +236,10 @@ void main() {
       expect(sent!['rank'], wollong.rank);
       expect(sent!['full_lot_ids'], [wollong.lot.lotId]);
       expect(navigated.single.name, '월롱 제2');
-      expect(find.textContaining('플랜 B로 바꿨어요'), findsWidgets);
-      expect(find.textContaining('자리 없던 곳: ${wollong.lot.name}'), findsOneWidget);
+      expect(find.textContaining('플랜 B로\n바꿨어요'), findsOneWidget);
+      expect(find.text('지금 가는 주차장'), findsOneWidget);
+      expect(tester.widget<Text>(find.byKey(const Key('full-lots'))).data, wollong.lot.name);
+      expect(find.text('여기도 자리 없어요 → 다음 플랜 B'), findsOneWidget);
       // F9: 바꾼 곳의 귀가 마감 30분 전으로 알림을 맞춘다
       final leave = ReplanResult.fromJson(sampleReplan()).current!.deadline!.leaveBy!;
       expect(alarms.scheduled.last.at, leave.subtract(const Duration(minutes: 30)));
@@ -245,6 +256,8 @@ void main() {
       expect(navigated.single.name, wollong.lot.name);
       await tester.scrollUntilVisible(find.byKey(const Key('alarm-switch')), 300,
           scrollable: find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)));
+      await tester.ensureVisible(find.byKey(const Key('alarm-switch')));
+      await tester.pumpAndSettle();
       expect(find.textContaining('${hhmm(leave.subtract(const Duration(minutes: 30)))}에 알려요'), findsOneWidget);
       await tester.tap(find.byKey(const Key('alarm-switch')));
       await tester.pumpAndSettle();
@@ -275,6 +288,58 @@ void main() {
     expect(deadlineAlarm(leaveBy: leave, leadMin: 30, now: DateTime(2026, 11, 20, 21, 20), carAt: '', destLabel: ''), isNull);
     expect(alarmSkipReason(leave, 30, DateTime(2026, 11, 20, 21, 20)), contains('30분이 안 남아'));
     expect(alarmSkipReason(null, 30, DateTime(2026, 11, 20, 8)), contains('계산하지 못해'));
+  });
+
+  test('route legs for the line strip and rail', () {
+    final r = PlanResult.fromJson(samplePlan());
+    final wollong = r.options.firstWhere((o) => o.station.name == '월롱');
+    final legs = routeLegs(wollong);
+    expect(legs.driveMin, 25);
+    expect(legs.parkMin, 7);
+    expect(legs.rides.map((l) => l.name), ['경의중앙선', 'GTX-A', '버스 900']);
+    expect(legs.rides.first.walkBefore, 13);
+    expect(legs.rides[1].walkBefore, 4);
+    expect(legs.walkAfter, 2);
+    expect(routeLines(legs).map((l) => l.name), ['경의중앙선', 'GTX-A', '버스']);
+    expect(stopName(legs.rides.first, '월롱'), '월롱역');
+    expect(stopName(legs.rides.last, '가짜정류장A'), '가짜정류장A');
+  });
+
+  test('compare to driving reads as one Korean sentence', () {
+    final r = PlanResult.fromJson(samplePlan());
+    final drive = r.baselines.first;
+    final wollong = r.options.firstWhere((o) => o.station.name == '월롱');
+    expect(compareToDrive(wollong, drive), '자가용보다 13분 느리고 54,096원 저렴해요');
+  });
+
+  testWidgets('screens fit a small phone with large text', (tester) async {
+    SharedPreferences.setMockInitialValues({'vehicle.km_per_l': 12.0, 'nav.app': 'tmap'});
+    final settings = await AppSettings.load();
+    final r = PlanResult.fromJson(samplePlan());
+    addTearDown(tester.view.reset);
+    Widget wrap(Widget child) => MaterialApp(
+          theme: buildTheme(),
+          home: MediaQuery.withClampedTextScaling(minScaleFactor: 1.3, maxScaleFactor: 1.3, child: child),
+        );
+    Future<void> fits(String name, Widget screen) async {
+      await tester.pumpWidget(wrap(screen));
+      await tester.pump();
+      expect(tester.takeException(), isNull, reason: name);
+    }
+
+    // 320px 폭, 그리고 목록 끝까지 한 번에 그려지도록 아주 긴 화면
+    for (final height in [640.0, 4000.0]) {
+      tester.view.physicalSize = Size(320, height);
+      tester.view.devicePixelRatio = 1;
+      await fits('results', Scaffold(body: ResultList(result: r, settings: settings)));
+      await fits('search', SearchScreen(settings: settings));
+      for (final o in r.options) {
+        await fits(
+          'detail ${o.station.name}',
+          DetailScreen(option: o, result: r, settings: settings, alarms: FakeAlarms(), navigate: (_, _) async => true),
+        );
+      }
+    }
   });
 
   testWidgets('quota notice is shown on results', (tester) async {

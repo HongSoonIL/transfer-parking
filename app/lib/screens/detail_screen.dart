@@ -1,3 +1,4 @@
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../alarm.dart';
@@ -5,7 +6,14 @@ import '../api.dart';
 import '../format.dart';
 import '../models.dart';
 import '../navigation.dart';
+import '../route_legs.dart';
 import '../settings.dart';
+import '../ui/gokkal.dart';
+import '../ui/icons.dart';
+import '../ui/kit.dart';
+import '../ui/lines.dart';
+import '../ui/route_line.dart';
+import '../ui/theme.dart';
 import '../widgets/route_map.dart';
 
 /// F6 경로 상세: 구간별 타임라인, 지도(주차장·역·플랜 B), 주차장 요금·운영시간·기준일.
@@ -182,306 +190,471 @@ class _DetailScreenState extends State<DetailScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => SafeArea(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const ListTile(title: Text('어떤 앱으로 안내할까요?')),
-            for (final e in availableNavLabels().entries)
-              ListTile(
-                leading: const Icon(Icons.navigation_outlined),
-                title: Text(e.value),
-                onTap: () async {
-                  if (remember) await settings.saveNavApp(e.key);
-                  if (ctx.mounted) Navigator.of(ctx).pop(e.key);
-                },
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 18, 8, 4),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Text('어떤 앱으로 안내할까요?', style: jua(20)),
               ),
-            CheckboxListTile(
-              value: remember,
-              onChanged: (v) => setState(() => remember = v ?? false),
-              title: const Text('다음부터 묻지 않기 (설정에서 바꿀 수 있어요)'),
-            ),
-          ]),
+              for (final e in availableNavLabels().entries)
+                ListTile(
+                  leading: const Ico(AppIcon.navigate, size: 22, color: AppColors.brand),
+                  title: Text(e.value, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  onTap: () async {
+                    if (remember) await settings.saveNavApp(e.key);
+                    if (ctx.mounted) Navigator.of(ctx).pop(e.key);
+                  },
+                ),
+              CheckboxListTile(
+                value: remember,
+                onChanged: (v) => setState(() => remember = v ?? false),
+                controlAffinity: ListTileControlAffinity.leading,
+                title: const Text('다음부터 묻지 않기 (설정에서 바꿀 수 있어요)',
+                    style: TextStyle(fontSize: 14, color: AppColors.sub)),
+              ),
+            ]),
+          ),
         ),
       ),
     );
+  }
+
+  Future<void> _toggleAlarm(bool on) async {
+    if (on) {
+      final msg = await _setAlarm();
+      if (msg != null && mounted) _snack(msg);
+    } else {
+      await _clearAlarm();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final o = option;
     final ch = _choice;
+    final legs = routeLegs(o);
     final lot = ch.lot;
-    final station = ch.station;
-    final t = Theme.of(context).textTheme;
-    final cs = Theme.of(context).colorScheme;
-    final muted = TextStyle(color: cs.onSurfaceVariant);
     final b = ch.planB;
-    final pins = [
-      if (lot != null)
-        MapPin('lot', lot.name, lot.lat, lot.lng, cs.primary)
-      else
-        MapPin('lot', ch.navName, ch.navLat, ch.navLng, cs.primary),
-      if (station != null) MapPin('station', '${station.name}역', station.lat, station.lng, Colors.blueGrey),
-      if (b?.lot != null) MapPin('planb', '플랜 B', b!.lot!.lat, b.lot!.lng, Colors.orange),
-    ];
     final c = o.cost;
+    final status = ch.parkingStatus;
+
+    final map = _MapCard(option: o, choice: ch);
+    final rail = AppCard(
+      padding: const EdgeInsets.fromLTRB(10, 15, 14, 3),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (ch.switched)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(6, 0, 0, 10),
+            child: Text(
+                keepAll('처음 계획 기준이에요. 바꾼 곳은 ${extraMin(ch.extraMin)}'
+                    '${ch.transitLabel == null ? '' : ' · ${ch.transitLabel}'}'),
+                style: const TextStyle(fontSize: 12.5, color: AppColors.sub)),
+          ),
+        RouteRail(
+          option: o,
+          originLabel: widget.result.originLabel,
+          destLabel: widget.result.destLabel,
+          lotNote: ch.switched || status == null || status.level == 'relaxed'
+              ? null
+              : _LotNote(status: status, hasPlanB: b != null),
+        ),
+      ]),
+    );
+    final lotCard = SecCard(
+      title: ch.switched ? '지금 가는 주차장' : '주차장',
+      children: [
+        if (lot == null)
+          Text(keepAll('도착지(${ch.navName}) 근처 주차장 정보가 없어요. 도착지로 안내해요.'))
+        else ...[
+          Text(lot.name, style: jua(19)),
+          if (status != null) ...[
+            const SizedBox(height: 7),
+            Align(alignment: Alignment.centerLeft, child: StatusChip(status)),
+            Padding(
+              padding: const EdgeInsets.only(top: 4, left: 2),
+              child: Text(status.basis, style: const TextStyle(fontSize: 12, color: AppColors.faint)),
+            ),
+          ],
+          const SizedBox(height: 2),
+          Kv('요금', lot.feeText),
+          Kv('운영시간', lot.hoursText),
+          if (lot.capacity != null || lot.lotType != null || lot.isTransferLot)
+            Kv('규모', [
+              if (lot.capacity != null) '${lot.capacity}면',
+              ?lot.lotType,
+              if (lot.isTransferLot) '환승주차장',
+            ].join(' · ')),
+          Kv(ch.station == null ? '도착지까지' : '역까지', '도보 ${lot.walkM}m · ${lot.walkMin.round()}분'),
+          if (_fullNames.isNotEmpty) Kv('자리 없던 곳', _fullNames.join(', '), muted: true, valueKey: const Key('full-lots')),
+          Kv('데이터 기준일', lot.referenceDate ?? '알 수 없음', muted: true),
+          const Padding(
+            padding: EdgeInsets.only(top: 8),
+            child: Text('요금·운영시간은 현장 안내와 다를 수 있어요.', style: TextStyle(fontSize: 12, color: AppColors.faint)),
+          ),
+        ],
+      ],
+    );
+    final night = _NightCard(
+      deadline: ch.deadline,
+      switched: ch.switched,
+      alarm: _alarm,
+      note: _alarmNote,
+      leadMin: settings.alarmLeadMin,
+      onToggle: _toggleAlarm,
+      onLead: _changeLead,
+    );
+    final planBCard = SecCard(
+      title: ch.switched ? '여기도 자리 없으면' : '플랜 B · 자리 없으면',
+      children: [
+        if (b == null)
+          Text(keepAll(ch.switched || _exhausted
+              ? '더 안내할 주차장이 없어요. 도착지 근처 다른 주차장을 찾아 주세요.'
+              : '플랜 B를 계산하지 못했어요'))
+        else ...[
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Padding(padding: EdgeInsets.only(top: 1), child: Ico(AppIcon.planB, size: 18, color: AppColors.coneDeep)),
+            const SizedBox(width: 6),
+            Expanded(child: Text(b.label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
+          ]),
+          if (b.parkingStatus != null) ...[
+            const SizedBox(height: 6),
+            Align(alignment: Alignment.centerLeft, child: StatusChip(b.parkingStatus!)),
+          ],
+          Kv('추가 시간', extraMin(b.extraMin)),
+          if (b.lot != null) ...[
+            Kv('요금', b.lot!.feeText),
+            Kv('운영시간', b.lot!.hoursText),
+          ],
+          if (b.deadline != null)
+            Kv('귀가 마감', b.deadline!.leaveBy == null ? '계산하지 못했어요' : '${hhmm(b.deadline!.leaveBy)}까지 출발'),
+        ],
+      ],
+    );
+    final costCard = SecCard(title: ch.switched ? '왕복 비용 (처음 계획 기준)' : '왕복 비용', children: [
+      Kv('유류비', won(c.fuel)),
+      if (c.toll > 0) Kv('통행료', won(c.toll)),
+      Kv('주차비', c.parking == null ? '요금 정보 없음' : '${won(c.parking)} (${c.parkingBasisLabel})'),
+      Kv('대중교통', won(c.transit)),
+    ]);
+
     return Scaffold(
-      appBar: AppBar(title: Text('${o.station.name}역 경유')),
+      appBar: AppBar(
+        title: Row(children: [
+          Flexible(child: Text('${o.station.name}역 경유', overflow: TextOverflow.ellipsis)),
+          LineBadges(legs: legs, fallback: o.station.lines),
+        ]),
+      ),
       body: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
+        padding: const EdgeInsets.only(bottom: 20),
         children: [
-          if (ch.switched) _SwitchedBanner(choice: ch, fullNames: _fullNames),
           if (widget.result.quotaExceeded)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Text('오늘 대중교통 조회 한도를 다 썼지만, 플랜 B 전환은 새 조회 없이 계산해요.',
-                  style: muted.copyWith(fontSize: 12)),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+              child: Text(keepAll('오늘 대중교통 조회 한도를 다 썼지만, 플랜 B 전환은 새 조회 없이 계산해요.'),
+                  style: const TextStyle(fontSize: 12, color: AppColors.sub)),
             ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('총 ${hm(o.totalMin)} · 왕복 ${won(c.total)}${c.complete ? '' : ' + 주차비 미상'}', style: t.titleLarge),
-              Text('${hhmm(o.departAt)} 출발 → ${hhmm(o.arriveAt)} 도착 · ${o.station.lines.join(' · ')}', style: muted),
-            ]),
-          ),
-          RouteMap(pins: pins),
-          _Section(title: '구간', children: [
-            if (ch.switched)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(
-                    '처음 계획 기준이에요. 바꾼 곳은 ${extraMin(ch.extraMin)}'
-                    '${ch.transitLabel == null ? '' : ' · ${ch.transitLabel}'}',
-                    style: muted.copyWith(fontSize: 12)),
-              ),
-            for (final (i, leg) in o.timeline.indexed) _TimelineRow(leg: leg, last: i == o.timeline.length - 1),
-          ]),
-          _Section(title: '주차장', children: [
-            if (lot == null)
-              Text('도착지(${ch.navName}) 근처 주차장 정보가 없어요. 도착지로 안내해요.')
-            else ...[
-              Text(lot.name, style: t.titleMedium),
-              if (ch.parkingStatus != null) ...[
-                const SizedBox(height: 4),
-                Text(ch.parkingStatus!.text, style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
-                Text(ch.parkingStatus!.basis, style: muted.copyWith(fontSize: 12)),
-              ],
-              const SizedBox(height: 4),
-              _kv('요금', lot.feeText),
-              _kv('운영시간', lot.hoursText),
-              _kv('규모', [
-                if (lot.capacity != null) '${lot.capacity}면',
-                if (lot.lotType != null) lot.lotType!,
-                if (lot.isTransferLot) '환승주차장',
-              ].join(' · ')),
-              _kv(station == null ? '도착지까지' : '역까지', '도보 ${lot.walkM}m · ${lot.walkMin.round()}분'),
-              _kv('데이터 기준일', lot.referenceDate ?? '알 수 없음'),
-              Text('요금·운영시간은 현장 안내와 다를 수 있어요.', style: muted.copyWith(fontSize: 12)),
-            ],
-          ]),
-          _Section(title: ch.switched ? '왕복 비용 (처음 계획 기준)' : '왕복 비용', children: [
-            _kv('유류비', won(c.fuel)),
-            if (c.toll > 0) _kv('통행료', won(c.toll)),
-            _kv('주차비', c.parking == null ? '요금 정보 없음' : '${won(c.parking)} (${c.parkingBasisLabel})'),
-            _kv('대중교통', won(c.transit)),
-          ]),
-          _Section(title: '플랜 B', children: [
-            if (b == null)
-              Text(ch.switched || _exhausted
-                  ? '여기도 차 있으면 더 안내할 주차장이 없어요. 도착지 근처 다른 주차장을 찾아 주세요.'
-                  : '플랜 B를 계산하지 못했어요')
-            else ...[
-              Text(b.label, style: t.titleSmall),
-              _kv('추가 시간', extraMin(b.extraMin)),
-              if (b.parkingStatus != null) _kv('주차 상태', b.parkingStatus!.text),
-              if (b.lot != null) ...[
-                _kv('요금', b.lot!.feeText),
-                _kv('운영시간', b.lot!.hoursText),
-              ],
-              if (b.deadline != null)
-                _kv('귀가 마감', b.deadline!.leaveBy == null ? '계산하지 못했어요' : '${hhmm(b.deadline!.leaveBy)}까지 출발'),
-            ],
-          ]),
-          _Section(title: '귀가 마감', children: [
-            if (ch.deadline?.leaveBy != null) ...[
-              Text('${hhmm(ch.deadline!.leaveBy)}까지 도착지에서 출발하세요', style: t.titleMedium),
-              if (ch.deadline!.basis != null) Text(ch.deadline!.basis!, style: muted),
-            ] else
-              Text(ch.deadline?.text.isNotEmpty == true ? ch.deadline!.text : '귀가 마감을 계산하지 못했어요'),
-            for (final n in ch.deadline?.notes ?? const <String>[]) Text(n, style: muted.copyWith(fontSize: 12)),
-            _AlarmRow(
-              alarm: _alarm,
-              note: _alarmNote,
-              leadMin: settings.alarmLeadMin,
-              enabled: ch.deadline?.leaveBy != null,
-              onToggle: (on) async {
-                if (on) {
-                  final msg = await _setAlarm();
-                  if (msg != null && mounted) _snack(msg);
-                } else {
-                  await _clearAlarm();
-                }
-              },
-              onLead: _changeLead,
-            ),
-          ]),
-          if (o.warnings.isNotEmpty && !ch.switched)
-            _Section(title: '확인할 점', children: [
-              for (final w in o.warnings) Text('· $w', style: TextStyle(color: cs.error)),
-            ]),
+          if (ch.switched) ...[
+            _SwitchedTalk(choice: ch),
+            lotCard,
+            night,
+            planBCard,
+            map,
+            rail,
+            costCard,
+          ] else ...[
+            map,
+            rail,
+            lotCard,
+            night,
+            planBCard,
+            costCard,
+            if (o.warnings.isNotEmpty)
+              SecCard(title: '확인할 점', children: [
+                for (final w in o.warnings)
+                  InfoRow(icon: AppIcon.warning, bg: AppColors.coneSoft, fg: AppColors.caution, text: Text(w)),
+              ]),
+          ],
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            FilledButton.icon(
-              onPressed: _startNavigation,
-              icon: const Icon(Icons.navigation),
-              label: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Text(settings.navApp == null ? '운전 안내 시작' : '${navLabels[settings.navApp]}로 운전 안내 시작'),
+      bottomNavigationBar: BottomPanel(children: [
+        if (!ch.switched) _DeadlineLine(deadline: ch.deadline, alarmOn: _alarm != null, leadMin: settings.alarmLeadMin),
+        PrimaryButton(
+          icon: AppIcon.navigate,
+          label: settings.navApp == null ? '운전 안내 시작' : '${withRo(navLabels[settings.navApp]!)} 운전 안내 시작',
+          onPressed: _startNavigation,
+        ),
+        const SizedBox(height: 8),
+        SecondaryButton(
+          key: const Key('no-space'),
+          busy: _replanning,
+          onPressed: lot == null || _exhausted || _replanning ? null : _noSpace,
+          label: _exhausted
+              ? '더 안내할 주차장이 없어요'
+              : ch.switched
+                  ? '여기도 자리 없어요 → 다음 플랜 B'
+                  : '자리 없어요 → 플랜 B로 안내',
+        ),
+      ]),
+    );
+  }
+}
+
+/// 지도 + 총 시간·왕복 비용 (왼쪽 아래 검은 알약)
+class _MapCard extends StatelessWidget {
+  final PlanOption option;
+  final Choice choice;
+  const _MapCard({required this.option, required this.choice});
+
+  @override
+  Widget build(BuildContext context) {
+    final ch = choice;
+    final lot = ch.lot;
+    final station = ch.station;
+    final b = ch.planB;
+    final c = option.cost;
+    final pins = [
+      if (lot != null)
+        MapPin('lot', lot.name, lot.lat, lot.lng, AppColors.brand)
+      else
+        MapPin('lot', ch.navName, ch.navLat, ch.navLng, AppColors.brand),
+      if (station != null)
+        MapPin('station', '${station.name}역', station.lat, station.lng,
+            station.lines.isEmpty ? AppColors.ink : lineColor('subway', station.lines.first)),
+      if (b?.lot != null) MapPin('planb', '플랜 B', b!.lot!.lat, b.lot!.lng, AppColors.cone),
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(26),
+        child: Stack(children: [
+          RouteMap(pins: pins, height: 176),
+          Positioned(
+            left: 10,
+            bottom: 10,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+              decoration: BoxDecoration(color: AppColors.ink, borderRadius: BorderRadius.circular(16)),
+              child: Text.rich(
+                TextSpan(children: [
+                  TextSpan(text: hm(option.totalMin), style: jua(16, color: Colors.white)),
+                  TextSpan(
+                    text: '  왕복 ${won(c.total)}${c.complete ? '' : ' + 주차비'}',
+                    style: const TextStyle(
+                        fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.nightSub, fontFeatures: tabular),
+                  ),
+                ]),
               ),
             ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              key: const Key('no-space'),
-              onPressed: lot == null || _exhausted || _replanning ? null : _noSpace,
-              icon: _replanning
-                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.alt_route),
-              label: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                child: Text(_exhausted ? '더 안내할 주차장이 없어요' : '자리 없어요 → 플랜 B로 안내'),
-              ),
-            ),
-          ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// 세로 노선도 P 줄 아래: 자리가 없을 수 있을 때 고깔이가 알려 준다
+class _LotNote extends StatelessWidget {
+  final ParkingStatusInfo status;
+  final bool hasPlanB;
+  const _LotNote({required this.status, required this.hasPlanB});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = statusLook(status.level);
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 2),
+      child: GokkalTalk(
+        gap: 6,
+        gokkal: const Gokkal(mood: GokkalMood.worried, size: 34),
+        bubble: Bubble(
+          color: l.bg,
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+          child: Text.rich(
+            TextSpan(children: [
+              TextSpan(text: '${status.text}.', style: TextStyle(fontWeight: FontWeight.w700, color: l.fg)),
+              if (hasPlanB) const TextSpan(text: '\n플랜 B도 같이 준비해 뒀어요.'),
+            ]),
+            style: const TextStyle(fontSize: 12.5, height: 1.38),
+          ),
         ),
       ),
     );
   }
-
-  static Widget _kv(String k, String v) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SizedBox(width: 96, child: Text(k, style: const TextStyle(fontWeight: FontWeight.w500))),
-          Expanded(child: Text(v)),
-        ]),
-      );
 }
 
-/// F9 귀가 알림 켜기·끄기와 몇 분 전에 알릴지
-class _AlarmRow extends StatelessWidget {
+/// F8 플랜 B로 바꾼 뒤 맨 위: 고깔이가 안심시킨다
+class _SwitchedTalk extends StatelessWidget {
+  final Choice choice;
+  const _SwitchedTalk({required this.choice});
+
+  @override
+  Widget build(BuildContext context) {
+    final kind = choice.kindLabel.isNotEmpty ? choice.kindLabel : choice.label;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+      child: GokkalTalk(
+        gap: 6,
+        gokkal: const Gokkal(mood: GokkalMood.cheer, size: 92),
+        bubble: Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Bubble(
+            radius: 24,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('괜찮아요, 플랜 B로\n바꿨어요!', style: jua(21, height: 1.25)),
+              const SizedBox(height: 5),
+              Text.rich(
+                TextSpan(children: [
+                  TextSpan(text: '$kind · '),
+                  TextSpan(
+                      text: extraMin(choice.extraMin),
+                      style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.coneDeep)),
+                  const TextSpan(text: '\n내비를 다시 열었어요'),
+                ]),
+                style: const TextStyle(fontSize: 13, color: AppColors.sub, height: 1.4),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 아래 고정 영역 맨 위 한 줄: 귀가 마감과 알림
+class _DeadlineLine extends StatelessWidget {
+  final DeadlineInfo? deadline;
+  final bool alarmOn;
+  final int leadMin;
+  const _DeadlineLine({required this.deadline, required this.alarmOn, required this.leadMin});
+
+  @override
+  Widget build(BuildContext context) {
+    final leave = deadline?.leaveBy;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10, left: 2),
+      child: Row(children: [
+        const Ico(AppIcon.moon, size: 17, color: AppColors.ink),
+        const SizedBox(width: 6),
+        Expanded(
+          child: leave == null
+              ? const Text('귀가 마감을 계산하지 못했어요', style: TextStyle(fontSize: 13.5, color: AppColors.sub))
+              : Text.rich(
+                  TextSpan(children: [
+                    const TextSpan(text: '귀가 마감 '),
+                    TextSpan(text: hhmm(leave), style: const TextStyle(fontWeight: FontWeight.w800)),
+                    const TextSpan(text: '까지 출발'),
+                  ]),
+                  style: const TextStyle(fontSize: 13.5, fontFeatures: tabular),
+                ),
+        ),
+        if (alarmOn)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(12)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              const Ico(AppIcon.bell, size: 14, color: AppColors.brand),
+              const SizedBox(width: 4),
+              Text('$leadMin분 전 알림',
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.brand)),
+            ]),
+          ),
+      ]),
+    );
+  }
+}
+
+/// F9 귀가 마감 카드 (짙은 초록 + 달): 마감 시각, 기준, 알림 켜기·끄기와 몇 분 전에 알릴지
+class _NightCard extends StatelessWidget {
+  final DeadlineInfo? deadline;
+  final bool switched;
   final AlarmPlan? alarm;
   final String? note;
   final int leadMin;
-  final bool enabled;
   final ValueChanged<bool> onToggle;
   final ValueChanged<int> onLead;
-  const _AlarmRow({
+  const _NightCard({
+    required this.deadline,
+    required this.switched,
     required this.alarm,
     required this.note,
     required this.leadMin,
-    required this.enabled,
     required this.onToggle,
     required this.onLead,
   });
 
+  static const _moon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 70">'
+      '<path d="M70 14a15 15 0 1 0 14 20a12 12 0 0 1-14-20z" fill="#FFD44D"/>'
+      '<circle cx="38" cy="16" r="2" fill="#FFD44D"/><circle cx="52" cy="40" r="1.6" fill="#FFD44D"/>'
+      '<circle cx="20" cy="34" r="1.4" fill="#FFD44D"/></svg>';
+
   @override
   Widget build(BuildContext context) {
+    final d = deadline;
+    final leave = d?.leaveBy;
     final a = alarm;
     final sub = a != null ? '${hhmm(a.at)}에 알려요${note == null ? '' : ' · $note'}' : (note ?? '꺼져 있어요');
-    return Row(children: [
-      Expanded(
-        child: SwitchListTile(
-          key: const Key('alarm-switch'),
-          contentPadding: EdgeInsets.zero,
-          value: a != null,
-          onChanged: enabled ? onToggle : null,
-          title: Text('마감 $leadMin분 전 알림'),
-          subtitle: Text(sub),
-        ),
-      ),
-      PopupMenuButton<int>(
-        tooltip: '알림 시간 바꾸기',
-        icon: const Icon(Icons.schedule),
-        initialValue: leadMin,
-        onSelected: onLead,
-        itemBuilder: (_) => [for (final m in alarmLeadChoices) PopupMenuItem(value: m, child: Text('$m분 전'))],
-      ),
-    ]);
-  }
-}
-
-class _SwitchedBanner extends StatelessWidget {
-  final Choice choice;
-  final List<String> fullNames;
-  const _SwitchedBanner({required this.choice, required this.fullNames});
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final d = choice.deadline?.leaveBy;
-    final on = TextStyle(color: cs.onTertiaryContainer);
-    return Card(
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      color: cs.tertiaryContainer,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('플랜 B로 바꿨어요 · ${choice.label}', style: on.copyWith(fontWeight: FontWeight.w600)),
-          Text('${extraMin(choice.extraMin)} · 귀가 마감 ${d == null ? '계산하지 못했어요' : '${hhmm(d)}까지 출발'}', style: on),
-          Text('자리 없던 곳: ${fullNames.join(', ')}', style: on.copyWith(fontSize: 12)),
-        ]),
-      ),
-    );
-  }
-}
-
-class _Section extends StatelessWidget {
-  final String title;
-  final List<Widget> children;
-  const _Section({required this.title, required this.children});
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title,
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Theme.of(context).colorScheme.primary)),
-          const SizedBox(height: 8),
-          ...children,
-        ]),
-      );
-}
-
-class _TimelineRow extends StatelessWidget {
-  final TimelineLeg leg;
-  final bool last;
-  const _TimelineRow({required this.leg, required this.last});
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final icon = switch (leg.kind) {
-      'drive' => Icons.directions_car,
-      'park_walk' => Icons.local_parking,
-      _ => leg.title == '버스' ? Icons.directions_bus : Icons.subway,
-    };
-    return IntrinsicHeight(
-      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Column(children: [
-          CircleAvatar(
-              radius: 14, backgroundColor: cs.primaryContainer, child: Icon(icon, size: 16, color: cs.onPrimaryContainer)),
-          if (!last) Expanded(child: VerticalDivider(width: 2, thickness: 2, color: cs.outlineVariant)),
-        ]),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 14, top: 4),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${leg.title} ${hm(leg.minutes)}', style: const TextStyle(fontWeight: FontWeight.w600)),
-              Text(leg.detail, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
+    final basis = [
+      if (leave != null && d?.basis != null) d!.basis!,
+      if (leave == null && d != null && d.text.isNotEmpty) d.text,
+      if (switched && leave != null) '바꾼 주차장으로 다시 계산했어요',
+      ...?d?.notes,
+    ].join(' · ');
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 15, 16, 12),
+      decoration: BoxDecoration(color: AppColors.night, borderRadius: BorderRadius.circular(26)),
+      child: Stack(clipBehavior: Clip.none, children: [
+        Positioned(right: -6, top: -7, child: SvgPicture.string(_moon, width: 96, height: 70, excludeFromSemantics: true)),
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('귀가 마감',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.nightLabel)),
+          const SizedBox(height: 4),
+          Text(
+            leave == null ? '귀가 마감을\n계산하지 못했어요' : '${hhmm(leave)}까지 출발하면\n차를 찾을 수 있어요',
+            style: jua(22, color: Colors.white, height: 1.25),
+          ),
+          if (basis.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: Text(keepAll(basis), style: const TextStyle(fontSize: 12.5, color: AppColors.nightSub, height: 1.4)),
+            ),
+          Container(
+            margin: const EdgeInsets.only(top: 11),
+            padding: const EdgeInsets.only(top: 9),
+            decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.nightLine))),
+            child: Row(children: [
+              const Ico(AppIcon.bell, size: 22, color: AppColors.moon),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('마감 $leadMin분 전 알림',
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
+                  Text(sub, style: const TextStyle(fontSize: 12.5, color: AppColors.nightSub, fontFeatures: tabular)),
+                ]),
+              ),
+              PopupMenuButton<int>(
+                tooltip: '알림 시간 바꾸기',
+                icon: const Ico(AppIcon.clock, size: 20, color: AppColors.nightSub),
+                initialValue: leadMin,
+                onSelected: onLead,
+                itemBuilder: (_) => [for (final m in alarmLeadChoices) PopupMenuItem(value: m, child: Text('$m분 전'))],
+              ),
+              Switch(
+                key: const Key('alarm-switch'),
+                value: a != null,
+                onChanged: leave != null ? onToggle : null,
+                activeThumbColor: AppColors.night,
+                activeTrackColor: AppColors.moon,
+                inactiveThumbColor: AppColors.nightSub,
+                inactiveTrackColor: AppColors.nightLine,
+                trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+              ),
             ]),
           ),
-        ),
+        ]),
       ]),
     );
   }

@@ -50,7 +50,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: Text(widget.firstRun ? '차량 정보' : '설정')),
+      // 첫 실행 화면에는 뒤로 가기 버튼이 없어서 제목을 본문 여백에 맞춘다
+      appBar: AppBar(titleSpacing: widget.firstRun ? 20 : null, title: Text(widget.firstRun ? '차량 정보' : '설정')),
       body: Form(
         key: _form,
         child: ListView(

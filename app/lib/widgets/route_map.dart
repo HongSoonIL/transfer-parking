@@ -2,6 +2,7 @@ import 'package:flutter_naver_map/flutter_naver_map.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../config.dart';
+import '../ui/theme.dart';
 
 class MapPin {
   final String id;
@@ -21,14 +22,13 @@ class RouteMap extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!AppConfig.hasNaverMap) {
-      final cs = Theme.of(context).colorScheme;
       return Container(
         height: height,
         alignment: Alignment.center,
-        padding: const EdgeInsets.all(16),
-        color: cs.surfaceContainerHighest,
-        child: Text('지도를 보려면 NAVER_MAP_CLIENT_ID를 넣어 빌드해 주세요.\n(app/README.md 참고)',
-            textAlign: TextAlign.center, style: TextStyle(color: cs.onSurfaceVariant)),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 48),
+        color: const Color(0xFFE4EFE8),
+        child: const Text('지도를 보려면 NAVER_MAP_CLIENT_ID를 넣어 빌드해 주세요.\n(app/README.md 참고)',
+            textAlign: TextAlign.center, style: TextStyle(color: AppColors.sub, fontSize: 13)),
       );
     }
     final points = [for (final p in pins) NLatLng(p.lat, p.lng)];

@@ -174,6 +174,52 @@ class TimelineLeg {
         detail = j['detail'] as String? ?? '';
 }
 
+class DriveInfo {
+  final int distanceM;
+  final int minutes;
+  final int toll;
+
+  DriveInfo.fromJson(Map<String, dynamic> j)
+      : distanceM = _int(j['distance_m']) ?? 0,
+        minutes = _int(j['minutes']) ?? 0,
+        toll = _int(j['toll']) ?? 0;
+
+  static DriveInfo? maybe(Object? v) => v == null ? null : DriveInfo.fromJson(v as Map<String, dynamic>);
+}
+
+/// 대중교통 한 구간. name은 지하철이면 표준 노선 이름('4호선', 'GTX-A'), 버스면 '버스 900'.
+class TransitStep {
+  final String kind; // walk | subway | bus | other
+  final int minutes;
+  final String name;
+  final String start;
+  final String end;
+
+  TransitStep.fromJson(Map<String, dynamic> j)
+      : kind = j['kind'] as String? ?? 'other',
+        minutes = _int(j['minutes']) ?? 0,
+        name = j['name'] as String? ?? '',
+        start = j['start'] as String? ?? '',
+        end = j['end'] as String? ?? '';
+}
+
+class TransitInfo {
+  final int minutes;
+  final int firstWaitMin;
+  final String label;
+  final List<TransitStep> steps;
+
+  TransitInfo.fromJson(Map<String, dynamic> j)
+      : minutes = _int(j['minutes']) ?? 0,
+        firstWaitMin = _int(j['first_wait_min']) ?? 0,
+        label = j['label'] as String? ?? '',
+        steps = (j['steps'] as List? ?? const [])
+            .map((e) => TransitStep.fromJson(e as Map<String, dynamic>))
+            .toList();
+
+  static TransitInfo? maybe(Object? v) => v == null ? null : TransitInfo.fromJson(v as Map<String, dynamic>);
+}
+
 class PlanOption {
   final int rank;
   final StationInfo station;
@@ -183,6 +229,8 @@ class PlanOption {
   final CostInfo cost;
   final String routeLabel;
   final List<TimelineLeg> timeline;
+  final DriveInfo? drive;
+  final TransitInfo? transit; // 노선도(가로 띠·세로 노선도)에 쓴다
   final LotInfo lot;
   final PlanBInfo? planB;
   final DeadlineInfo? deadline;
@@ -198,6 +246,8 @@ class PlanOption {
         cost = CostInfo.fromJson(_map(j['cost'])!),
         routeLabel = j['route_label'] as String? ?? '',
         timeline = (j['timeline'] as List).map((e) => TimelineLeg.fromJson(e as Map<String, dynamic>)).toList(),
+        drive = DriveInfo.maybe(j['drive']),
+        transit = TransitInfo.maybe(j['transit']),
         lot = LotInfo.fromJson(_map(j['lot'])!),
         planB = _map(j['plan_b']) == null ? null : PlanBInfo.fromJson(_map(j['plan_b'])!),
         deadline = DeadlineInfo.maybe(j['deadline']),
@@ -271,6 +321,7 @@ class PlanResult {
 /// 지금 안내 중인 곳. 처음엔 고른 후보의 대표 주차장, '자리 없어요'를 누르면 플랜 B로 바뀐다 (F8).
 class Choice {
   final String kind; // planned | same_station | next_station | drive_through
+  final String kindLabel; // '같은 역 다른 주차장' (처음 계획이면 빈 글자)
   final String label;
   final int extraMin; // 직전 주차장에서 옮겨 가는 추가 시간
   final LotInfo? lot; // 자가용으로 끝까지인데 도착지 주차장 정보가 없으면 null
@@ -289,6 +340,7 @@ class Choice {
     required this.navName,
     required this.navLat,
     required this.navLng,
+    this.kindLabel = '',
     this.extraMin = 0,
     this.lot,
     this.station,
@@ -316,6 +368,7 @@ class Choice {
   /// 서버에 계획이 없을 때(서버 재시작 등) 처음 받은 플랜 B로 바꾼다. 그다음 플랜 B는 알 수 없다.
   factory Choice.fromPlanB(PlanBInfo b, PlanResult r) => Choice(
         kind: b.kind,
+        kindLabel: b.kindLabel,
         label: b.label,
         extraMin: b.extraMin,
         lot: b.lot,
@@ -331,6 +384,7 @@ class Choice {
     final nav = _map(j['nav'])!;
     return Choice(
       kind: j['kind'] as String,
+      kindLabel: j['kind_label'] as String? ?? '',
       label: j['label'] as String,
       extraMin: _int(j['extra_min']) ?? 0,
       lot: _map(j['lot']) == null ? null : LotInfo.fromJson(_map(j['lot'])!),

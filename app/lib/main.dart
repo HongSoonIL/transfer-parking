@@ -6,6 +6,7 @@ import 'config.dart';
 import 'screens/search_screen.dart';
 import 'screens/settings_screen.dart';
 import 'settings.dart';
+import 'ui/theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -31,10 +32,9 @@ class TransferParkingApp extends StatelessWidget {
     return MaterialApp(
       title: '환승주차 길찾기',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1B6E5A))),
-      darkTheme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1B6E5A), brightness: Brightness.dark),
-      ),
+      // 다크 테마는 아직 디자인 전이라 밝은 화면만 쓴다
+      theme: buildTheme(),
+      themeMode: ThemeMode.light,
       // F2: 첫 실행이면 차량 설정부터
       home: settings.vehicleConfigured
           ? SearchScreen(settings: settings)

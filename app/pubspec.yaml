@@ -43,6 +43,7 @@ dependencies:
   flutter_local_notifications: ^23.0.3
   timezone: ^0.11.2
   kakao_flutter_sdk_navi: ^2.1.0
+  flutter_svg: ^2.5.1
 
 dev_dependencies:
   flutter_test:
@@ -65,6 +66,27 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # UI 최종안 글꼴 (SIL OFL 1.1, 라이선스 전문은 assets/fonts/OFL-*.txt). 본문 Pretendard, 제목·큰 숫자 Jua.
+  fonts:
+    - family: Pretendard
+      fonts:
+        - asset: assets/fonts/Pretendard-Regular.otf
+        - asset: assets/fonts/Pretendard-Medium.otf
+          weight: 500
+        - asset: assets/fonts/Pretendard-SemiBold.otf
+          weight: 600
+        - asset: assets/fonts/Pretendard-Bold.otf
+          weight: 700
+        - asset: assets/fonts/Pretendard-ExtraBold.otf
+          weight: 800
+    - family: Jua
+      fonts:
+        - asset: assets/fonts/Jua-Regular.ttf
+
+  assets:
+    - assets/fonts/OFL-Pretendard.txt
+    - assets/fonts/OFL-Jua.txt
 
   # To add assets to your application, add an assets section, like this:
   # assets:

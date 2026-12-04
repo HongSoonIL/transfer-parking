@@ -1,9 +1,17 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
 import '../format.dart';
 import '../models.dart';
+import '../route_legs.dart';
 import '../settings.dart';
+import '../ui/gokkal.dart';
+import '../ui/icons.dart';
+import '../ui/kit.dart';
+import '../ui/route_line.dart';
+import '../ui/theme.dart';
 import 'detail_screen.dart';
 
 /// F3 후보 역 비교 목록 · F4 비교 기준 · F5 정렬(빠른 순·저렴한 순).
@@ -11,7 +19,8 @@ import 'detail_screen.dart';
 class ResultsScreen extends StatefulWidget {
   final AppSettings settings;
   final PlanQuery query;
-  const ResultsScreen({super.key, required this.settings, required this.query});
+  final ApiClient? api; // 테스트에서 바꿔 넣는다
+  const ResultsScreen({super.key, required this.settings, required this.query, this.api});
 
   @override
   State<ResultsScreen> createState() => _ResultsScreenState();
@@ -36,7 +45,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
       _errors.remove(order);
     });
     try {
-      final r = await ApiClient(widget.settings.apiBaseUrl).plan(widget.query.withOrder(order));
+      final r = await (widget.api ?? ApiClient(widget.settings.apiBaseUrl)).plan(widget.query.withOrder(order));
       if (mounted) setState(() => _results[order] = r);
     } on ApiException catch (e) {
       if (mounted) setState(() => _errors[order] = e.message);
@@ -57,28 +66,79 @@ class _ResultsScreenState extends State<ResultsScreen> {
     final err = _errors[_order];
     return Scaffold(
       appBar: AppBar(title: Text('${q.origin.name} → ${q.dest.name}', overflow: TextOverflow.ellipsis)),
-      body: Column(children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-          child: SegmentedButton<String>(
-            segments: const [
-              ButtonSegment(value: 'fast', label: Text('빠른 순'), icon: Icon(Icons.bolt)),
-              ButtonSegment(value: 'cheap', label: Text('저렴한 순'), icon: Icon(Icons.savings_outlined)),
-            ],
-            selected: {_order},
-            onSelectionChanged: _loading ? null : (v) => _setOrder(v.first),
+      body: _loading && r == null
+          ? const _Loading()
+          : err != null && r == null
+              ? _Error(message: err, onRetry: _load)
+              : r == null
+                  ? const SizedBox.shrink()
+                  : ResultList(
+                      result: r,
+                      settings: widget.settings,
+                      sort: _SortBar(order: _order, onChanged: _loading ? null : _setOrder),
+                    ),
+    );
+  }
+}
+
+/// 빠른 순 · 저렴한 순 (알약 두 개)
+class _SortBar extends StatelessWidget {
+  final String order;
+  final ValueChanged<String>? onChanged;
+  const _SortBar({required this.order, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+        child: Row(children: [
+          for (final (value, label, icon) in [
+            ('fast', '빠른 순', AppIcon.bolt),
+            ('cheap', '저렴한 순', AppIcon.won),
+          ])
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: _SortPill(
+                label: label,
+                icon: icon,
+                on: order == value,
+                onTap: onChanged == null || order == value ? null : () => onChanged!(value),
+              ),
+            ),
+        ]),
+      );
+}
+
+class _SortPill extends StatelessWidget {
+  final String label;
+  final AppIcon icon;
+  final bool on;
+  final VoidCallback? onTap;
+  const _SortPill({required this.label, required this.icon, required this.on, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = on ? Colors.white : AppColors.sub;
+    return Semantics(
+      button: true,
+      selected: on,
+      child: Material(
+        color: on ? AppColors.ink : Colors.white,
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            height: 38,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            alignment: Alignment.center,
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Ico(icon, size: 16, color: fg),
+              const SizedBox(width: 5),
+              Text(label, style: jua(15.5, color: fg)),
+            ]),
           ),
         ),
-        Expanded(
-          child: _loading && r == null
-              ? const _Loading()
-              : err != null && r == null
-                  ? _Error(message: err, onRetry: _load)
-                  : r == null
-                      ? const SizedBox.shrink()
-                      : ResultList(result: r, settings: widget.settings),
-        ),
-      ]),
+      ),
     );
   }
 }
@@ -86,14 +146,16 @@ class _ResultsScreenState extends State<ResultsScreen> {
 class _Loading extends StatelessWidget {
   const _Loading();
   @override
-  Widget build(BuildContext context) => const Center(
+  Widget build(BuildContext context) => Center(
         child: Padding(
-          padding: EdgeInsets.all(32),
+          padding: const EdgeInsets.all(32),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            CircularProgressIndicator(),
-            SizedBox(height: 20),
-            Text('후보 역마다 운전·대중교통 시간을 계산하고 있어요.\n처음 가는 길은 30초쯤 걸릴 수 있어요.',
-                textAlign: TextAlign.center),
+            const Gokkal(size: 88),
+            const SizedBox(height: 14),
+            const SizedBox(width: 120, child: LinearProgressIndicator(minHeight: 5, borderRadius: BorderRadius.all(Radius.circular(3)))),
+            const SizedBox(height: 18),
+            Text(keepAll('후보 역마다 운전·대중교통 시간을 계산하고 있어요.\n처음 가는 길은 30초쯤 걸릴 수 있어요.'),
+                textAlign: TextAlign.center, style: const TextStyle(color: AppColors.sub, height: 1.5)),
           ]),
         ),
       );
@@ -108,11 +170,11 @@ class _Error extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(32),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.cloud_off, size: 40, color: Theme.of(context).colorScheme.error),
-            const SizedBox(height: 12),
-            Text(message, textAlign: TextAlign.center),
-            const SizedBox(height: 16),
-            OutlinedButton(onPressed: onRetry, child: const Text('다시 시도')),
+            const Gokkal(mood: GokkalMood.worried, size: 88),
+            const SizedBox(height: 14),
+            Text(message, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, height: 1.5)),
+            const SizedBox(height: 18),
+            SizedBox(width: 160, child: SecondaryButton(label: '다시 시도', onPressed: onRetry)),
           ]),
         ),
       );
@@ -121,186 +183,283 @@ class _Error extends StatelessWidget {
 class ResultList extends StatelessWidget {
   final PlanResult result;
   final AppSettings settings;
-  const ResultList({super.key, required this.result, required this.settings});
+  final Widget? sort; // 정렬 알약 (결과 화면에서 넣는다)
+  const ResultList({super.key, required this.result, required this.settings, this.sort});
 
   @override
   Widget build(BuildContext context) {
     final r = result;
-    final cs = Theme.of(context).colorScheme;
-    final muted = TextStyle(color: cs.onSurfaceVariant, fontSize: 13);
     final drive = r.baselines.where((b) => b.kind == 'drive_through').firstOrNull;
     final ret = r.returnAt == null ? '귀가 예정 없음' : '귀가 예정 ${hhmm(r.returnAt)}';
+    final legs = {for (final o in r.options) o: routeLegs(o)};
+    // 후보끼리 같은 눈금: 가장 오래 걸리는 후보가 띠 끝까지 닿는다
+    final scale = legs.values.fold(1, (m, l) => math.max(m, l.spanMin));
+    const muted = TextStyle(color: AppColors.sub, fontSize: 12.5, height: 1.45);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+      padding: const EdgeInsets.only(bottom: 28),
       children: [
-        Text('${r.departNow ? '지금' : dateTimeLabel(r.departAt)} 출발 · $ret · ${r.dayLabel}', style: muted),
-        Text(r.fuelText, style: muted),
-        for (final n in r.notices) _Notice(text: n),
-        const SizedBox(height: 12),
-        Text('비교 기준', style: Theme.of(context).textTheme.titleSmall),
-        const SizedBox(height: 4),
-        for (final b in r.baselines) _BaselineRow(b),
-        const SizedBox(height: 16),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Text('${r.departNow ? '지금' : relativeDateTime(r.departAt, DateTime.now())} 출발 · $ret · ${r.dayLabel}',
+              style: const TextStyle(color: AppColors.sub, fontSize: 13, fontFeatures: tabular)),
+        ),
+        ?sort,
+        for (final n in r.notices)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: InfoRow(
+              icon: AppIcon.info,
+              bg: AppColors.crowdedSoft,
+              fg: AppColors.crowded,
+              text: Text(n, maxLines: 3),
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+          child: IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              for (final (i, b) in r.baselines.indexed) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(child: _BaselineBox(b)),
+              ],
+            ]),
+          ),
+        ),
         if (r.options.isEmpty)
           Padding(
-              padding: const EdgeInsets.all(24),
-              child: Center(
-                  child: Text(r.quotaExceeded
-                      ? '대중교통 조회 한도 때문에 후보 역을 계산하지 못했어요.'
-                      : '조건에 맞는 후보 역이 없어요.'))),
+            padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
+            child: GokkalTalk(
+              gokkal: const Gokkal(mood: GokkalMood.worried, size: 56),
+              bubble: Bubble(
+                child: Text(keepAll(r.quotaExceeded
+                    ? '대중교통 조회 한도 때문에 후보 역을 계산하지 못했어요. 내일 다시 찾아 주세요.'
+                    : '조건에 맞는 후보 역이 없어요. 위의 비교 기준으로 가는 게 나아요.')),
+              ),
+            ),
+          ),
         for (final o in r.options)
           _OptionCard(
             option: o,
+            legs: legs[o]!,
+            scaleMin: scale,
             drive: drive,
             onTap: () => Navigator.of(context).push(MaterialPageRoute(
               builder: (_) => DetailScreen(option: o, result: r, settings: settings),
             )),
           ),
-        if (r.dominated.isNotEmpty) Text('자가용으로 끝까지보다 느리고 비싸서 뺀 역: ${r.dominated.join(', ')}', style: muted),
-        for (final s in r.skipped) Text('계산하지 못한 역: $s', style: muted),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(22, 14, 22, 0),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (r.dominated.isNotEmpty)
+              Text(keepAll('자가용으로 끝까지보다 느리고 비싸서 뺀 역: ${r.dominated.join(', ')}'), style: muted),
+            for (final s in r.skipped) Text('계산하지 못한 역: $s', style: muted),
+            Text(r.fuelText, style: muted),
+          ]),
+        ),
       ],
     );
   }
 }
 
-/// 결과 전체 안내 (예: TMAP 대중교통 일일 한도 초과)
-class _Notice extends StatelessWidget {
-  final String text;
-  const _Notice({required this.text});
+/// 비교 기준 칸 (자가용으로 끝까지 · 대중교통만)
+class _BaselineBox extends StatelessWidget {
+  final BaselineInfo b;
+  const _BaselineBox(this.b);
+
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Card(
-      margin: const EdgeInsets.only(top: 12),
-      color: cs.errorContainer,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(Icons.info_outline, size: 18, color: cs.onErrorContainer),
-          const SizedBox(width: 8),
-          Expanded(child: Text(text, style: TextStyle(color: cs.onErrorContainer, fontSize: 13))),
+    final cost = b.cost == null ? '' : '${won(b.cost)}${b.costComplete ? '' : ' 이상'}';
+    return Tooltip(
+      message: b.detail.isEmpty ? b.label : b.detail,
+      triggerMode: TooltipTriggerMode.tap,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(13, 9, 13, 9),
+        decoration: BoxDecoration(color: AppColors.tint, borderRadius: BorderRadius.circular(18)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Ico(b.kind == 'drive_through' ? AppIcon.car : AppIcon.transit, size: 14, color: AppColors.sub),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(b.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.sub)),
+            ),
+          ]),
+          const SizedBox(height: 2),
+          if (!b.ok)
+            const Text('계산하지 못했어요', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.sub))
+          else
+            Text.rich(
+              TextSpan(children: [
+                TextSpan(text: hm(b.totalMin)),
+                if (cost.isNotEmpty)
+                  TextSpan(
+                    text: '  $cost',
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: AppColors.sub),
+                  ),
+              ]),
+              style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, fontFeatures: tabular),
+            ),
         ]),
       ),
     );
   }
 }
 
-class _BaselineRow extends StatelessWidget {
-  final BaselineInfo b;
-  const _BaselineRow(this.b);
+/// 자가용으로 끝까지와 견준 말: '자가용보다 ' + '20분 빠르고 8,600원 저렴해요'
+({String lead, String gist})? compareParts(PlanOption o, BaselineInfo? d) {
+  if (d == null || !d.ok || d.totalMin == null) return null;
+  final parts = <(String, String)>[]; // (이어 쓰는 꼴, 끝맺는 꼴)
+  final dt = d.totalMin! - o.totalMin;
+  if (dt.abs() >= 3) parts.add(dt > 0 ? ('$dt분 빠르고', '$dt분 빨라요') : ('${-dt}분 느리고', '${-dt}분 느려요'));
+  if (d.cost != null && d.costComplete && o.cost.complete) {
+    final dc = d.cost! - o.cost.total;
+    if (dc.abs() >= 500) {
+      parts.add(dc > 0 ? ('${won(dc)} 저렴하고', '${won(dc)} 저렴해요') : ('${won(-dc)} 비싸고', '${won(-dc)} 비싸요'));
+    }
+  }
+  if (parts.isEmpty) return (lead: '자가용과 ', gist: '비슷해요');
+  final gist = [for (final (i, p) in parts.indexed) i == parts.length - 1 ? p.$2 : p.$1].join(' ');
+  return (lead: '자가용보다 ', gist: gist);
+}
+
+/// '자가용보다 12분 빠르고 3,000원 저렴해요'
+String? compareToDrive(PlanOption o, BaselineInfo? d) {
+  final c = compareParts(o, d);
+  return c == null ? null : '${c.lead}${c.gist}';
+}
+
+class _OptionCard extends StatelessWidget {
+  final PlanOption option;
+  final RouteLegs legs;
+  final int scaleMin;
+  final BaselineInfo? drive;
+  final VoidCallback onTap;
+  const _OptionCard({
+    required this.option,
+    required this.legs,
+    required this.scaleMin,
+    required this.drive,
+    required this.onTap,
+  });
+
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final icon = b.kind == 'drive_through' ? Icons.directions_car_outlined : Icons.directions_transit_outlined;
-    final value = b.ok ? '${hm(b.totalMin)} · 왕복 ${won(b.cost)}${b.costComplete ? '' : ' + 주차비 미상'}' : '계산하지 못했어요';
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(icon, size: 18, color: cs.onSurfaceVariant),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${b.label} · $value'),
-            if (b.detail.isNotEmpty)
-              Text(b.detail, style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant), maxLines: 2),
-          ]),
+    final o = option;
+    final cmp = compareParts(o, drive);
+    final b = o.planB;
+    final d = o.deadline;
+    final first = o.rank == 1;
+    return AppCard(
+      onTap: onTap,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        // 좁은 화면이나 큰 글자에서는 노선 배지가 다음 줄로 내려간다
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                Container(
+                  width: 26,
+                  height: 26,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: first ? AppColors.cone : AppColors.tint, shape: BoxShape.circle),
+                  child: Text('${o.rank}', style: jua(15, color: first ? Colors.white : AppColors.ink, height: 1.1)),
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text('${o.station.name}역 경유', maxLines: 1, overflow: TextOverflow.ellipsis, style: jua(19)),
+                ),
+              ]),
+              LineBadges(legs: legs, fallback: o.station.lines),
+            ],
+          ),
         ),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(child: _BigNumber(label: '총 걸리는 시간', value: hm(o.totalMin))),
+          Expanded(
+            child: _BigNumber(
+              label: '왕복 비용',
+              value: won(o.cost.total),
+              note: o.cost.complete ? null : '+ 주차비 미상',
+            ),
+          ),
+        ]),
+        if (cmp != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8, bottom: 2),
+            child: Bubble(
+              color: AppColors.mint,
+              tail: TailSide.bottom,
+              tailOffset: 26,
+              radius: 14,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              child: Text.rich(
+                TextSpan(children: [
+                  TextSpan(text: cmp.lead),
+                  TextSpan(text: cmp.gist, style: const TextStyle(fontWeight: FontWeight.w700)),
+                ]),
+                style: const TextStyle(fontSize: 13, fontFeatures: tabular),
+              ),
+            ),
+          ),
+        const SizedBox(height: 14),
+        RouteStrip(legs: legs, scaleMin: scaleMin),
+        Padding(
+          padding: const EdgeInsets.only(top: 7),
+          child: Text(
+            '${hhmm(o.departAt)} 출발 → ${hhmm(o.arriveAt)} 도착 · 주차장에서 역까지 도보 ${o.lot.walkMin.round()}분',
+            style: const TextStyle(fontSize: 12.5, color: AppColors.sub, fontFeatures: tabular),
+          ),
+        ),
+        const SizedBox(height: 4),
+        if (o.parkingStatus != null) InfoRow.status(o.parkingStatus!),
+        InfoRow(
+          icon: AppIcon.planB,
+          text: Text(b == null ? '플랜 B를 계산하지 못했어요' : '플랜 B · ${b.label}'),
+          em: b == null ? null : extraMin(b.extraMin),
+        ),
+        InfoRow(
+          icon: AppIcon.moon,
+          text: d?.leaveBy == null
+              ? const Text('귀가 마감을 계산하지 못했어요')
+              : Text.rich(TextSpan(children: [
+                  const TextSpan(text: '귀가 · '),
+                  TextSpan(
+                      text: hhmm(d!.leaveBy),
+                      style: const TextStyle(fontWeight: FontWeight.w700, fontFeatures: tabular)),
+                  const TextSpan(text: '까지 출발하세요'),
+                ])),
+          em: d?.leaveBy == null ? null : (d!.limitedBy == 'last_train' ? '막차 기준' : '주차장 종료 기준'),
+        ),
+        for (final w in o.warnings)
+          InfoRow(icon: AppIcon.warning, bg: AppColors.coneSoft, fg: AppColors.caution, text: Text(w)),
       ]),
     );
   }
 }
 
-/// '자가용보다 12분 빠르고 3,000원 저렴해요'
-String? compareToDrive(PlanOption o, BaselineInfo? d) {
-  if (d == null || !d.ok || d.totalMin == null) return null;
-  final dt = d.totalMin! - o.totalMin;
-  final parts = <String>[];
-  if (dt.abs() >= 3) parts.add(dt > 0 ? '$dt분 빠름' : '${-dt}분 느림');
-  if (d.cost != null && d.costComplete && o.cost.complete) {
-    final dc = d.cost! - o.cost.total;
-    if (dc.abs() >= 500) parts.add(dc > 0 ? '${won(dc)} 저렴' : '${won(-dc)} 비쌈');
-  }
-  return parts.isEmpty ? '자가용과 비슷해요' : '자가용보다 ${parts.join(' · ')}';
-}
-
-class _OptionCard extends StatelessWidget {
-  final PlanOption option;
-  final BaselineInfo? drive;
-  final VoidCallback onTap;
-  const _OptionCard({required this.option, required this.drive, required this.onTap});
+/// '총 걸리는 시간 / 1시간 12분' 같은 큰 숫자 한 칸
+class _BigNumber extends StatelessWidget {
+  final String label;
+  final String value;
+  final String? note;
+  const _BigNumber({required this.label, required this.value, this.note});
 
   @override
-  Widget build(BuildContext context) {
-    final o = option;
-    final t = Theme.of(context).textTheme;
-    final cs = Theme.of(context).colorScheme;
-    final muted = TextStyle(color: cs.onSurfaceVariant);
-    final cmp = compareToDrive(o, drive);
-    final b = o.planB;
-    final d = o.deadline;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              CircleAvatar(radius: 12, child: Text('${o.rank}', style: const TextStyle(fontSize: 12))),
-              const SizedBox(width: 8),
-              Expanded(child: Text('${o.station.name}역 경유', style: t.titleMedium)),
-              Text(o.station.lines.join(' · '), style: muted.copyWith(fontSize: 12)),
-            ]),
-            const SizedBox(height: 8),
-            Text('총 ${hm(o.totalMin)} · 왕복 ${won(o.cost.total)}${o.cost.complete ? '' : ' + 주차비 미상'}',
-                style: t.titleLarge?.copyWith(fontSize: 19)),
-            if (cmp != null) Text(cmp, style: TextStyle(color: cs.primary)),
-            const SizedBox(height: 4),
-            Text('${o.routeLabel} · ${hhmm(o.departAt)} 출발 → ${hhmm(o.arriveAt)} 도착', style: muted),
-            Text('${o.lot.name} · 도보 ${o.lot.walkMin.round()}분', style: muted),
-            const Divider(height: 20),
-            if (o.parkingStatus != null) _Line(icon: parkingIcon(o.parkingStatus!), text: o.parkingStatus!.text),
-            _Line(
-              icon: Icons.alt_route,
-              text: b == null
-                  ? '플랜 B를 계산하지 못했어요'
-                  : '플랜 B: ${b.label} (${extraMin(b.extraMin)})'
-                      '${b.parkingStatus == null ? '' : ' · ${b.parkingStatus!.text}'}',
-            ),
-            _Line(
-              icon: Icons.nightlight_outlined,
-              text: d?.leaveBy == null
-                  ? '귀가: 마감을 계산하지 못했어요'
-                  : '귀가: ${hhmm(d!.leaveBy)}까지 출발하세요 (${d.limitedBy == 'last_train' ? '막차' : '주차장 운영 종료'} 기준)',
-            ),
-            for (final w in o.warnings) _Line(icon: Icons.warning_amber_rounded, text: w, color: cs.error),
-          ]),
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.faint)),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(value, style: jua(28, height: 1.15)),
         ),
-      ),
-    );
-  }
-}
-
-/// 주차 상태 아이콘 (색 대신 모양으로도 구분)
-IconData parkingIcon(ParkingStatusInfo s) => switch (s.level) {
-      'relaxed' => Icons.local_parking,
-      'crowded' => Icons.do_not_disturb_on_outlined,
-      _ => Icons.error_outline,
-    };
-
-class _Line extends StatelessWidget {
-  final IconData icon;
-  final String text;
-  final Color? color;
-  const _Line({required this.icon, required this.text, this.color});
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(icon, size: 16, color: color ?? Theme.of(context).colorScheme.onSurfaceVariant),
-          const SizedBox(width: 6),
-          Expanded(child: Text(text, style: TextStyle(fontSize: 13.5, color: color))),
-        ]),
-      );
+        if (note != null) Text(note!, style: const TextStyle(fontSize: 11.5, color: AppColors.sub)),
+      ]);
 }

@@ -5,6 +5,10 @@ import '../api.dart';
 import '../format.dart';
 import '../models.dart';
 import '../settings.dart';
+import '../ui/gokkal.dart';
+import '../ui/icons.dart';
+import '../ui/kit.dart';
+import '../ui/theme.dart';
 import 'place_search_screen.dart';
 import 'results_screen.dart';
 import 'settings_screen.dart';
@@ -98,6 +102,11 @@ class _SearchScreenState extends State<SearchScreen> {
         _dest = o;
       });
 
+  Future<void> _openSettings() async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SettingsScreen(settings: widget.settings)));
+    setState(() {});
+  }
+
   void _search() {
     if (_origin == null || _dest == null) return;
     final s = widget.settings;
@@ -114,118 +123,304 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget build(BuildContext context) {
     final s = widget.settings;
     final now = DateTime.now();
-    final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('환승주차 길찾기'),
-        actions: [
-          IconButton(
-            tooltip: '설정',
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () async {
-              await Navigator.of(context)
-                  .push(MaterialPageRoute(builder: (_) => SettingsScreen(settings: widget.settings)));
-              setState(() {});
-            },
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Card(
-            child: Column(children: [
-              _PlaceTile(
-                icon: Icons.trip_origin,
-                hint: '출발지',
-                place: _origin,
-                onTap: () => _pickPlace(true),
-                trailing: IconButton(
-                  tooltip: '현재 위치 사용',
-                  onPressed: _locating ? null : _useCurrentLocation,
-                  icon: _locating
-                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.my_location),
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 32),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 8, 0),
+              child: Row(children: [
+                const Gokkal(size: 30),
+                const SizedBox(width: 5),
+                Expanded(child: Text('환승주차', style: jua(19))),
+                IconButton(
+                  tooltip: '설정',
+                  onPressed: _openSettings,
+                  icon: const Ico(AppIcon.settings, size: 24, color: AppColors.ink),
+                ),
+              ]),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 6, 14, 0),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(greeting(now),
+                          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.brand)),
+                      const SizedBox(height: 4),
+                      Semantics(header: true, child: Text('오늘은 어디까지\n가세요?', style: jua(31, height: 1.2))),
+                    ]),
+                  ),
+                ),
+                const Gokkal(mood: GokkalMood.wave, size: 104),
+              ]),
+            ),
+            AppCard(
+              margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              child: Column(children: [
+                _PlaceRow(
+                  label: '출발지',
+                  hint: '어디서 출발하세요?',
+                  place: _origin,
+                  lead: const _Disc(color: AppColors.mint, child: _Dot()),
+                  onTap: () => _pickPlace(true),
+                  action: IconButton(
+                    tooltip: '현재 위치 사용',
+                    onPressed: _locating ? null : _useCurrentLocation,
+                    icon: _locating
+                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Ico(AppIcon.locate, size: 22, color: AppColors.brand),
+                  ),
+                ),
+                const DashedDivider(),
+                _PlaceRow(
+                  label: '도착지',
+                  hint: '어디로 가세요?',
+                  place: _dest,
+                  lead: const _Disc(color: AppColors.coneSoft, child: Ico(AppIcon.pin, size: 20, color: AppColors.coneDeep)),
+                  onTap: () => _pickPlace(false),
+                  action: IconButton(
+                    tooltip: '출발지와 바꾸기',
+                    onPressed: _swap,
+                    icon: const Ico(AppIcon.swap, size: 22, color: AppColors.sub),
+                  ),
+                ),
+              ]),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              child: IntrinsicHeight(
+                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Expanded(
+                    child: _TimeChip(
+                      icon: AppIcon.clock,
+                      label: '출발',
+                      value: _departAt == null ? '지금 출발' : relativeDateTime(_departAt!, now),
+                      onTap: _pickDepart,
+                      onClear: _departAt == null ? null : () => setState(() => _departAt = null),
+                      clearTooltip: '지금 출발로',
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _TimeChip(
+                      icon: AppIcon.home,
+                      label: '귀가 예정 (선택)',
+                      value: _returnAt == null ? '정하지 않음' : relativeDateTime(_returnAt!, now),
+                      muted: _returnAt == null,
+                      onTap: _pickReturn,
+                      onClear: _returnAt == null ? null : () => setState(() => _returnAt = null),
+                      clearTooltip: '귀가 예정 지우기',
+                    ),
+                  ),
+                ]),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+              child: InkWell(
+                onTap: _openSettings,
+                borderRadius: BorderRadius.circular(14),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                  child: Row(children: [
+                    const Ico(AppIcon.car, size: 17, color: AppColors.sub),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text('${fuelLabels[s.fuel]} · 연비 ${s.kmPerL.toStringAsFixed(1)}km/L',
+                          style: const TextStyle(fontSize: 13.5, color: AppColors.sub, fontFeatures: tabular)),
+                    ),
+                    const Ico(AppIcon.chevronRight, size: 17, color: AppColors.faint, semanticLabel: '차량 정보 바꾸기'),
+                  ]),
                 ),
               ),
-              const Divider(height: 1),
-              _PlaceTile(
-                icon: Icons.place,
-                hint: '도착지',
-                place: _dest,
-                onTap: () => _pickPlace(false),
-                trailing: IconButton(tooltip: '출발지와 바꾸기', onPressed: _swap, icon: const Icon(Icons.swap_vert)),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: PrimaryButton(
+                label: '환승 경로 찾기',
+                icon: AppIcon.search,
+                onPressed: _origin != null && _dest != null ? _search : null,
               ),
-            ]),
-          ),
-          const SizedBox(height: 12),
-          Card(
-            child: Column(children: [
-              ListTile(
-                leading: const Icon(Icons.schedule),
-                title: const Text('출발'),
-                subtitle: Text(_departAt == null ? '지금 출발' : relativeDateTime(_departAt!, now)),
-                trailing: _departAt == null
-                    ? null
-                    : IconButton(
-                        tooltip: '지금 출발로',
-                        icon: const Icon(Icons.close),
-                        onPressed: () => setState(() => _departAt = null)),
-                onTap: _pickDepart,
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
+              child: GokkalTalk(
+                gokkal: const Gokkal(mood: GokkalMood.happy, size: 46),
+                bubble: Bubble(
+                  color: AppColors.tip,
+                  child: Text.rich(
+                    TextSpan(children: [
+                      TextSpan(text: keepAll('귀가 예정 시각을 넣으면 주차비를 머무는 시간만큼 계산해요. 비워 두면 ')),
+                      TextSpan(text: keepAll('1일 요금'), style: const TextStyle(fontWeight: FontWeight.w700)),
+                      TextSpan(text: keepAll('으로 계산해요.')),
+                    ]),
+                    style: const TextStyle(fontSize: 13.5, height: 1.42),
+                  ),
+                ),
               ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const Icon(Icons.home_outlined),
-                title: const Text('귀가 예정 (선택)'),
-                subtitle: Text(_returnAt == null
-                    ? '정하지 않음 · 주차비는 1일 요금으로 계산'
-                    : '${relativeDateTime(_returnAt!, now)} 도착지에서 출발'),
-                trailing: _returnAt == null
-                    ? null
-                    : IconButton(
-                        tooltip: '귀가 예정 지우기',
-                        icon: const Icon(Icons.close),
-                        onPressed: () => setState(() => _returnAt = null)),
-                onTap: _pickReturn,
-              ),
-            ]),
-          ),
-          const SizedBox(height: 8),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Text('${fuelLabels[s.fuel]} · 연비 ${s.kmPerL.toStringAsFixed(1)}km/L',
-                style: TextStyle(color: cs.onSurfaceVariant)),
-          ),
-          const SizedBox(height: 20),
-          FilledButton.icon(
-            onPressed: _origin != null && _dest != null ? _search : null,
-            icon: const Icon(Icons.search),
-            label: const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Text('환승 경로 찾기')),
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-class _PlaceTile extends StatelessWidget {
-  final IconData icon;
+class _Disc extends StatelessWidget {
+  final Color color;
+  final Widget child;
+  const _Disc({required this.color, required this.child});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 38,
+        height: 38,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        child: child,
+      );
+}
+
+class _Dot extends StatelessWidget {
+  const _Dot();
+
+  @override
+  Widget build(BuildContext context) => Container(
+      width: 14, height: 14, decoration: const BoxDecoration(color: AppColors.brand, shape: BoxShape.circle));
+}
+
+/// 출발지·도착지 한 줄 (누르면 장소 검색)
+class _PlaceRow extends StatelessWidget {
+  final String label;
   final String hint;
   final Place? place;
+  final Widget lead;
   final VoidCallback onTap;
-  final Widget? trailing;
-
-  const _PlaceTile({required this.icon, required this.hint, required this.place, required this.onTap, this.trailing});
+  final Widget action;
+  const _PlaceRow({
+    required this.label,
+    required this.hint,
+    required this.place,
+    required this.lead,
+    required this.onTap,
+    required this.action,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return ListTile(
-      leading: Icon(icon, color: cs.primary),
-      title: Text(place?.name ?? hint, style: place == null ? TextStyle(color: cs.onSurfaceVariant) : null),
-      subtitle: place == null || place!.address.isEmpty ? null : Text(place!.address, maxLines: 1),
-      trailing: trailing,
-      onTap: onTap,
+    final p = place;
+    return SizedBox(
+      height: 66,
+      child: Row(children: [
+        Expanded(
+          child: Semantics(
+            button: true,
+            label: '$label ${p?.name ?? '고르기'}',
+            excludeSemantics: true,
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(16),
+              child: Row(children: [
+                lead,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.faint)),
+                    Text(
+                      p?.name ?? hint,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: p == null ? FontWeight.w500 : FontWeight.w700,
+                        color: p == null ? AppColors.faint : AppColors.ink,
+                      ),
+                    ),
+                    if (p != null && p.address.isNotEmpty)
+                      Text(p.address,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 11.5, color: AppColors.sub)),
+                  ]),
+                ),
+              ]),
+            ),
+          ),
+        ),
+        action,
+      ]),
     );
   }
+}
+
+/// 출발·귀가 시각 칩
+class _TimeChip extends StatelessWidget {
+  final AppIcon icon;
+  final String label;
+  final String value;
+  final bool muted;
+  final VoidCallback onTap;
+  final VoidCallback? onClear;
+  final String clearTooltip;
+  const _TimeChip({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.onTap,
+    required this.clearTooltip,
+    this.muted = false,
+    this.onClear,
+  });
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(13, 11, onClear == null ? 13 : 2, 11),
+            child: Row(children: [
+              Ico(icon, size: 19, color: AppColors.ink),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  label: '$label $value',
+                  excludeSemantics: true,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.faint)),
+                    Text(value,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: muted ? FontWeight.w500 : FontWeight.w700,
+                          color: muted ? AppColors.sub : AppColors.ink,
+                          fontFeatures: tabular,
+                        )),
+                  ]),
+                ),
+              ),
+              if (onClear != null)
+                IconButton(
+                  tooltip: clearTooltip,
+                  visualDensity: VisualDensity.compact,
+                  onPressed: onClear,
+                  icon: const Ico(AppIcon.close, size: 16, color: AppColors.faint),
+                ),
+            ]),
+          ),
+        ),
+      );
 }

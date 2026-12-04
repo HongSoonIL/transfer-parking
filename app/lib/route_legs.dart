@@ -1,0 +1,103 @@
+/// 노선도에 그릴 구간: 운전 → 주차·도보 → 타는 구간들 → 도착.
+/// 결과 목록의 가로 띠와 경로 상세의 세로 노선도가 같이 쓴다.
+library;
+
+import 'models.dart';
+
+/// 지하철·버스 한 번 타는 구간
+class RideLeg {
+  final String kind; // subway | bus | other
+  final String name; // '4호선', 'GTX-A', '버스 900'
+  final String start; // 타는 역·정류장
+  final String end; // 내리는 역·정류장
+  final int minutes; // 타고 가는 시간
+  final int waitMin; // 첫 열차·버스 대기 (첫 구간만)
+  final int walkBefore; // 타기 전에 걷는 시간 (역 안·갈아타기 도보)
+
+  const RideLeg({
+    required this.kind,
+    required this.name,
+    required this.start,
+    required this.end,
+    required this.minutes,
+    this.waitMin = 0,
+    this.walkBefore = 0,
+  });
+
+  /// 타는 곳에서 내릴 때까지 (대기 포함). 띠 글자에 쓴다.
+  int get rideMin => waitMin + minutes;
+}
+
+class RouteLegs {
+  final int driveMin;
+  final int parkMin; // 주차·도보
+  final int transitMin; // 서버가 준 대중교통 전체 시간 (도보·대기 포함)
+  final List<RideLeg> rides;
+  final int walkAfter; // 내려서 도착지까지 걷는 시간
+
+  const RouteLegs({
+    required this.driveMin,
+    required this.parkMin,
+    required this.transitMin,
+    required this.rides,
+    this.walkAfter = 0,
+  });
+
+  /// 띠 길이를 정하는 시간. 주차 칸은 P 표시 폭이 정해져 있어 빼고 잰다.
+  int get spanMin => driveMin + transitMin;
+}
+
+RouteLegs routeLegs(PlanOption o) {
+  int leg(String kind) => o.timeline.where((l) => l.kind == kind).fold(0, (a, l) => a + l.minutes);
+  final transit = leg('transit');
+  final rides = <RideLeg>[];
+  var walk = 0;
+  for (final s in o.transit?.steps ?? const <TransitStep>[]) {
+    if (s.kind == 'walk') {
+      walk += s.minutes;
+      continue;
+    }
+    rides.add(RideLeg(
+      kind: s.kind,
+      name: s.name.isNotEmpty ? s.name : (s.kind == 'bus' ? '버스' : '대중교통'),
+      start: s.start,
+      end: s.end,
+      minutes: s.minutes,
+      waitMin: rides.isEmpty ? o.transit!.firstWaitMin : 0,
+      walkBefore: walk,
+    ));
+    walk = 0;
+  }
+  if (rides.isEmpty && o.transit == null && transit > 0) {
+    // 구간 정보가 없는 응답이면 한 덩어리로 그린다
+    rides.add(RideLeg(
+      kind: 'other',
+      name: o.station.lines.isNotEmpty ? o.station.lines.first : '대중교통',
+      start: o.station.name,
+      end: '',
+      minutes: transit,
+    ));
+  }
+  return RouteLegs(
+    driveMin: leg('drive'),
+    parkMin: leg('park_walk'),
+    transitMin: transit,
+    rides: rides,
+    walkAfter: walk,
+  );
+}
+
+/// 경로에 나오는 노선 (같은 노선은 한 번). 버스는 번호 없이 '버스' 하나로 묶는다.
+List<({String kind, String name})> routeLines(RouteLegs legs) {
+  final seen = <String>{};
+  final out = <({String kind, String name})>[];
+  for (final r in legs.rides) {
+    final name = r.kind == 'bus' ? '버스' : r.name;
+    if (seen.add(name)) out.add((kind: r.kind, name: name));
+  }
+  return out;
+}
+
+/// '월롱' → '월롱역'. 버스 정류장은 그대로 둔다.
+String stopName(RideLeg r, String name) =>
+    r.kind == 'subway' && name.isNotEmpty && !name.endsWith('역') ? '$name역' : name;

@@ -1,4 +1,4 @@
-"""주차 상태 문구 3단계 (PRD 계산 로직 5). 기준값은 초기값이라 경계만 확인한다."""
+"""주차 상태 문구 3단계 (PRD 계산 로직 5). 실시간 기준값은 config와 같은 5%·20%로 경계를 확인한다."""
 
 import re
 from datetime import datetime, timedelta
@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 import pytest
 
 from engine.parking_status import (
-    CAUTION, CROWDED, RELAXED, TEXT, LiveSnapshot, Thresholds, fill_rate, from_pattern, predict,
+    CAUTION, CROWDED, RELAXED, TEXT, LiveSnapshot, Thresholds, fill_rate, from_pattern, predict, sensor_stuck,
 )
 
 TH = Thresholds(relaxed_ratio=0.2, crowded_ratio=0.05, live_fresh_min=30, live_lookahead_min=60,
@@ -73,3 +73,14 @@ def test_fill_rate_needs_enough_pairs():
     gap = [(t, 50), (t + timedelta(days=1), 10)]
     assert fill_rate(gap, min_pairs=1) is None
     assert fill_rate([(t, 10), (t + timedelta(minutes=5), 20)], min_pairs=1) == 0.0
+
+
+@pytest.mark.parametrize("distinct, records, stuck", [
+    (1, 2016, True),   # 일주일 내내 한 값
+    (2, 2016, True),   # 두 값 사이만 오감
+    (3, 2016, False),  # 값이 움직인다
+    (40, 2016, False),
+    (1, 100, False),   # 수집을 막 시작해 기록이 하루치 미만이면 판단하지 않음
+])
+def test_sensor_stuck(distinct, records, stuck):
+    assert sensor_stuck(distinct, records, max_distinct=2, min_records=288) is stuck

@@ -67,8 +67,15 @@ CACHE_TTL_TRANSIT_H = 23  # TMAP 약관: 결과를 저장 후 24시간 넘게 �
 TRANSIT_SEARCH_SLOT_MIN = 60  # 대중교통 검색 시각을 이 단위로 내려 같은 시간대 검색은 캐시를 함께 쓴다
 CACHE_TTL_FUEL_H = 12
 # --- 주차 상태 문구 3단계 (PRD 계산 로직 5). 모두 초기값: 서울 실시간을 몇 주 모은 뒤 정한다 (PRD 미결) ---
+# 실시간 기준값 두 개는 2026-12-21 확정: 서울 실시간 4주(11-20~12-19, 68곳) 백테스트에서
+# 여유 판정 뒤 도착 때 실제 0면 0.2%, 혼잡 판정 뒤 실제 0면 51%·5% 미만 81% (docs/route-engine.md)
 PARKING_RELAXED_RATIO = 0.2  # 도착 때 빈 면이 주차면수의 이만큼 이상이면 여유
 PARKING_CROWDED_RATIO = 0.05  # 지금 빈 면이 주차면수의 이만큼 미만이면 혼잡 ('지금 거의 찼어요')
+# 멈춘 센서: 최근 며칠 동안 빈 면 값이 몇 가지뿐이면 실시간을 쓰지 않는다 (109곳 중 41곳이 4주 내내 1~3가지).
+# 7일·2가지면 멈춘 곳을 놓치는 경우 2.4%, 정상인 곳이 걸리는 경우 0.4% (그것도 실제로 14일 멈췄던 구간)
+PARKING_STUCK_DAYS = 7
+PARKING_STUCK_MAX_DISTINCT = 2  # 이 수 이하면 멈춘 것으로 본다
+PARKING_STUCK_MIN_RECORDS = 288  # 기록이 이보다 적으면(수집 하루치 미만) 판단하지 않는다
 PARKING_LIVE_FRESH_MIN = 30  # 실시간 기록이 이보다 오래됐으면 쓰지 않는다 (수집기를 켜 두지 않은 경우)
 PARKING_LIVE_LOOKAHEAD_MIN = 60  # 차는 속도를 모를 때 지금 빈 면으로 말할 수 있는 도착까지 시간
 PARKING_FILL_HISTORY_DAYS = 28  # 차는 속도를 볼 실시간 기록 기간

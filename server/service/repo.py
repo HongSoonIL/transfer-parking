@@ -5,7 +5,7 @@ from datetime import date, datetime, timedelta
 import config
 from engine.geo import haversine_m
 from engine.models import DayType, FeeRule, Hours, Lot, Point, StationGroup, station_base
-from engine.parking_status import LiveSnapshot, fill_rate
+from engine.parking_status import LiveSnapshot, fill_rate, sensor_stuck
 from engine.timeutil import day_type
 
 _LOT_COLS = """
@@ -102,13 +102,24 @@ class Repo:
 
     # ---------- 주차 상태 문구 (PRD 계산 로직 5) ----------
     def live_snapshot(self, seoul_code: str, now: datetime, arrive_at: datetime, dt: DayType) -> LiveSnapshot | None:
-        """가장 최근 실시간 기록 + 지금부터 도착 시간대까지 같은 요일 유형에서 차는 속도."""
+        """가장 최근 실시간 기록 + 지금부터 도착 시간대까지 같은 요일 유형에서 차는 속도.
+
+        기록이 없거나 센서가 멈춘 곳(최근 며칠 값이 몇 가지뿐)이면 None → 승차 패턴으로 판단한다.
+        """
         row = self.conn.execute(
             "SELECT available, capacity, observed_at FROM parking_live WHERE seoul_code = %s "
             "AND available IS NOT NULL AND capacity IS NOT NULL ORDER BY observed_at DESC LIMIT 1",
             (seoul_code,),
         ).fetchone()
         if not row:
+            return None
+        distinct, records = self.conn.execute(
+            "SELECT count(DISTINCT available), count(*) FROM parking_live "
+            "WHERE seoul_code = %s AND available IS NOT NULL AND observed_at > %s",
+            (seoul_code, now - timedelta(days=config.PARKING_STUCK_DAYS)),
+        ).fetchone()
+        if sensor_stuck(distinct, records, max_distinct=config.PARKING_STUCK_MAX_DISTINCT,
+                        min_records=config.PARKING_STUCK_MIN_RECORDS):
             return None
         hours = {(now + timedelta(hours=h)).hour
                  for h in range(int((arrive_at - now).total_seconds() // 3600) + 1)} | {arrive_at.hour}

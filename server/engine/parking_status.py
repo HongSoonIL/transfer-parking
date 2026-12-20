@@ -8,7 +8,8 @@
   첫차부터 도착 시각까지 누적 승차 ÷ 주차면수로 본다 (환승주차장은 아침에 차서 잘 비지 않으므로).
   승차 인원 자료가 없으면 단정하지 않고 '주의'로 둔다 (항상 플랜 B를 붙이므로).
 
-기준값은 모두 초기값이다 (PRD 미결: 서울 실시간 데이터를 몇 주 모은 뒤 정한다). config.PARKING_* 참고.
+실시간 기준값(5%·20%)은 서울 실시간 4주 백테스트로 2026-12-21 확정했다. 승차 인원 기준값은 아직 초기값이다.
+값이 멈춘 센서는 실시간으로 믿지 않는다 (sensor_stuck). config.PARKING_* 참고.
 """
 
 from dataclasses import dataclass
@@ -104,6 +105,16 @@ def predict(*, live: LiveSnapshot | None, riders: float | None, capacity: int | 
     if live is not None and (s := from_live(live, now=now, arrive_at=arrive_at, th=th)) is not None:
         return s
     return from_pattern(riders, capacity, th=th)
+
+
+def sensor_stuck(distinct_values: int, records: int, *, max_distinct: int, min_records: int) -> bool:
+    """최근 기록의 서로 다른 빈 면 값이 max_distinct 이하면 멈춘 센서로 본다.
+
+    서울 실시간에는 몇 주 동안 한 값에 머물거나 두 값 사이만 오가는 곳이 있다. 그런 값으로 '여유'나
+    '거의 찼어요'를 말하지 않도록 실시간을 버리고 승차 패턴으로 넘긴다. 기록이 min_records보다 적으면
+    (수집을 막 시작한 경우) 판단하지 않는다.
+    """
+    return records >= min_records and distinct_values <= max_distinct
 
 
 def fill_rate(points: list[tuple[datetime, int]], *, min_pairs: int) -> float | None:

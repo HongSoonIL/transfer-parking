@@ -1,0 +1,469 @@
+{
+ "_note": "가짜 카카오 대중교통 응답 (make_fixtures.py로 생성). 실제 API 결과가 아님",
+ "status": "OK",
+ "properties": {
+  "total": 4
+ },
+ "routes": [
+  {
+   "properties": {
+    "type": "SUBWAY",
+    "totalDistance": 0,
+    "totalTime": 3780,
+    "transfers": 0,
+    "fare": {
+     "value": 4200
+    }
+   },
+   "steps": [
+    {
+     "properties": {
+      "guidance": "",
+      "type": "SUBWAY",
+      "distance": 0,
+      "time": 1680,
+      "stops": [
+       {
+        "name": "월롱"
+       },
+       {
+        "name": "금촌"
+       },
+       {
+        "name": "금릉"
+       },
+       {
+        "name": "운정"
+       },
+       {
+        "name": "야당"
+       },
+       {
+        "name": "탄현"
+       },
+       {
+        "name": "일산"
+       },
+       {
+        "name": "풍산"
+       },
+       {
+        "name": "백마"
+       },
+       {
+        "name": "곡산"
+       },
+       {
+        "name": "대곡"
+       }
+      ],
+      "vehicles": [
+       {
+        "type": "일반",
+        "name": "경의중앙선"
+       },
+       {
+        "type": "급행",
+        "name": "경의중앙선"
+       }
+      ]
+     },
+     "path": {
+      "points": [
+       [
+        126.79258,
+        37.79621
+       ],
+       [
+        126.8162,
+        37.6318
+       ]
+      ]
+     }
+    },
+    {
+     "properties": {
+      "guidance": "",
+      "type": "WALKING",
+      "distance": 182,
+      "time": 480
+     },
+     "path": {
+      "points": [
+       [
+        126.8162,
+        37.6318
+       ],
+       [
+        126.8162,
+        37.6318
+       ]
+      ]
+     }
+    },
+    {
+     "properties": {
+      "guidance": "",
+      "type": "SUBWAY",
+      "distance": 0,
+      "time": 720,
+      "stops": [
+       {
+        "name": "대곡"
+       },
+       {
+        "name": "연신내"
+       },
+       {
+        "name": "서울역"
+       }
+      ],
+      "vehicles": [
+       {
+        "type": "일반",
+        "name": "GTX-A"
+       }
+      ]
+     },
+     "path": {
+      "points": [
+       [
+        126.8162,
+        37.6318
+       ],
+       [
+        126.9707,
+        37.5547
+       ]
+      ]
+     }
+    },
+    {
+     "properties": {
+      "guidance": "",
+      "type": "WALKING",
+      "distance": 226,
+      "time": 480
+     },
+     "path": {
+      "points": [
+       [
+        126.9707,
+        37.5547
+       ],
+       [
+        126.9707,
+        37.5547
+       ]
+      ]
+     }
+    },
+    {
+     "properties": {
+      "guidance": "",
+      "type": "SUBWAY",
+      "distance": 0,
+      "time": 240,
+      "stops": [
+       {
+        "name": "서울역"
+       },
+       {
+        "name": "회현"
+       },
+       {
+        "name": "명동"
+       }
+      ],
+      "vehicles": [
+       {
+        "type": "일반",
+        "name": "4호선"
+       },
+       {
+        "type": "급행",
+        "name": "4호선"
+       }
+      ]
+     },
+     "path": {
+      "points": [
+       [
+        126.9707,
+        37.5547
+       ],
+       [
+        126.9863,
+        37.56099
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "properties": {
+    "type": "BUS_AND_SUBWAY",
+    "totalDistance": 0,
+    "totalTime": 4260,
+    "transfers": 0,
+    "fare": {
+     "min": 2250,
+     "max": 3300
+    }
+   },
+   "steps": [
+    {
+     "properties": {
+      "guidance": "",
+      "type": "SUBWAY",
+      "distance": 0,
+      "time": 3360,
+      "stops": [
+       {
+        "name": "월롱"
+       },
+       {
+        "name": "금촌"
+       },
+       {
+        "name": "금릉"
+       },
+       {
+        "name": "운정"
+       },
+       {
+        "name": "야당"
+       },
+       {
+        "name": "탄현"
+       },
+       {
+        "name": "일산"
+       },
+       {
+        "name": "풍산"
+       },
+       {
+        "name": "백마"
+       },
+       {
+        "name": "곡산"
+       },
+       {
+        "name": "대곡"
+       },
+       {
+        "name": "능곡"
+       },
+       {
+        "name": "행신"
+       },
+       {
+        "name": "강매"
+       },
+       {
+        "name": "한국항공대"
+       },
+       {
+        "name": "수색"
+       },
+       {
+        "name": "디지털미디어시티"
+       },
+       {
+        "name": "가좌"
+       },
+       {
+        "name": "신촌"
+       },
+       {
+        "name": "서울역"
+       }
+      ],
+      "vehicles": [
+       {
+        "type": "일반",
+        "name": "경의중앙선"
+       }
+      ]
+     },
+     "path": {
+      "points": [
+       [
+        126.79258,
+        37.79621
+       ],
+       [
+        126.9707,
+        37.5547
+       ]
+      ]
+     }
+    },
+    {
+     "properties": {
+      "guidance": "",
+      "type": "WALKING",
+      "distance": 348,
+      "time": 420
+     },
+     "path": {
+      "points": [
+       [
+        126.9707,
+        37.5547
+       ],
+       [
+        126.9707,
+        37.5547
+       ]
+      ]
+     }
+    },
+    {
+     "properties": {
+      "guidance": "",
+      "type": "BUS",
+      "distance": 0,
+      "time": 360,
+      "stops": [
+       {
+        "name": "서울역9번출구.서울스퀘어빌딩앞"
+       },
+       {
+        "name": "회현역"
+       },
+       {
+        "name": "명동역4번출구"
+       }
+      ],
+      "vehicles": [
+       {
+        "type": "간선",
+        "name": "421"
+       },
+       {
+        "type": "간선",
+        "name": "507"
+       },
+       {
+        "type": "광역",
+        "name": "반딧불이01(심야)"
+       }
+      ]
+     },
+     "path": {
+      "points": [
+       [
+        126.9707,
+        37.5547
+       ],
+       [
+        126.9851,
+        37.5611
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "properties": {
+    "type": "BUS",
+    "totalDistance": 0,
+    "totalTime": 7800,
+    "transfers": 0,
+    "fare": {
+     "value": 3200
+    }
+   },
+   "steps": [
+    {
+     "properties": {
+      "guidance": "",
+      "type": "BUS",
+      "distance": 0,
+      "time": 6420,
+      "stops": [
+       {
+        "name": "월롱역"
+       },
+       {
+        "name": "금촌역"
+       },
+       {
+        "name": "신한은행본점"
+       }
+      ],
+      "vehicles": [
+       {
+        "type": "직행",
+        "name": "7111(평일)"
+       }
+      ]
+     },
+     "path": {
+      "points": [
+       [
+        126.7935,
+        37.7966
+       ],
+       [
+        126.9787,
+        37.562
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "properties": {
+    "type": "BUS_AND_SUBWAY",
+    "totalDistance": 0,
+    "totalTime": 2400,
+    "transfers": 0,
+    "fare": {
+     "value": 9900
+    }
+   },
+   "steps": [
+    {
+     "properties": {
+      "guidance": "",
+      "type": "TRAIN",
+      "distance": 0,
+      "time": 2400,
+      "stops": [
+       {
+        "name": "월롱"
+       },
+       {
+        "name": "서울역"
+       }
+      ],
+      "vehicles": [
+       {
+        "type": "일반",
+        "name": "가상열차"
+       }
+      ]
+     },
+     "path": {
+      "points": [
+       [
+        126.79258,
+        37.79621
+       ],
+       [
+        126.9707,
+        37.5547
+       ]
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

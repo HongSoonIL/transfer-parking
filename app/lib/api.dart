@@ -37,7 +37,7 @@ class ApiClient {
     return PlanResult.fromJson(json);
   }
 
-  /// F8 '자리 없어요': 자리 없던 주차장(확인한 순서대로)을 보내 다음 갈 곳을 받는다. 서버는 TMAP을 부르지 않는다.
+  /// F8 '자리 없어요': 자리 없던 주차장(확인한 순서대로)을 보내 다음 갈 곳을 받는다. 서버는 대중교통 API를 부르지 않는다.
   Future<ReplanResult> replan(String planId, int rank, List<String> fullLotIds) async {
     final json = await _send(
       () => _http.post(Uri.parse('$baseUrl/plans/${Uri.encodeComponent(planId)}/replan'),

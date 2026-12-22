@@ -1,16 +1,16 @@
 """경로 계획: 후보 역 → 구간별 시간·비용 → 순위 → 플랜 B → 귀가 마감 (PRD 계산 로직).
 
 엔진(순수 함수)을 순서대로 부르고, 필요한 외부 데이터는 Gateway, DB 데이터는 Repo에서 받는다.
-CLI(cli.plan)와 POST /plans가 같이 쓴다. 대중교통 경로는 TMAP, 지하철 시각표는 DB(TAGO 배치)에서 받는다.
-'자리 없어요'(F8, POST /plans/{id}/replan)는 계획 때 받은 경로를 다시 쓰고 TMAP을 부르지 않는다.
+CLI(cli.plan)와 POST /plans가 같이 쓴다. 대중교통 경로는 카카오 대중교통(보조 TMAP, service/gateway.py),
+지하철 시각표는 DB(TAGO 배치)에서 받는다.
+'자리 없어요'(F8, POST /plans/{id}/replan)는 계획 때 받은 경로를 다시 쓰고 대중교통 API를 부르지 않는다.
 """
 
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 
 import config
-from adapters.http import ExternalApiError
-from adapters.tmap import QUOTA_MESSAGE, NoRouteError, QuotaExceededError
+from adapters.http import ExternalApiError, NoRouteError, QuotaExceededError
 from engine import fees, parking_status, ranking
 from engine.candidates import ordered_lots, select_candidates
 from engine.deadline import drive_through_deadline, return_deadline
@@ -52,7 +52,7 @@ class PlanResult:
     skipped: list[tuple[str, str]] = field(default_factory=list)  # (역 이름, 이유)
     dominated: list[str] = field(default_factory=list)  # 자가용보다 느리고 비싸서 뺀 역
     evaluated: list[Option] = field(default_factory=list)  # 정밀 계산한 후보 전체 (검증용)
-    quota_exceeded: bool = False  # TMAP 일일 한도에 걸려 일부(또는 전부)를 계산하지 못함
+    quota_exceeded: bool = False  # 대중교통 일일 한도(카카오·TMAP 모두)에 걸려 일부(또는 전부)를 계산하지 못함
     notices: list[str] = field(default_factory=list)  # 결과 전체에 대한 안내
 
 
@@ -66,10 +66,16 @@ class Replan:
     full_lot_ids: list[str]
 
 
-QUOTA_NOTICE = (f"{QUOTA_MESSAGE}. 최근 23시간 안에 같은 조건으로 찾은 경로만 계산했고, "
+QUOTA_NOTICE = ("오늘 대중교통 조회 한도(카카오·TMAP)를 다 썼어요. 최근에 같은 조건으로 찾은 경로만 계산했고, "
                 "나머지 역은 빠졌어요. 내일 다시 검색해 주세요. 플랜 B 전환은 새 조회 없이 돼요.")
 QUOTA_SKIP = "대중교통 조회 한도 초과"
 BUS_WAIT_NOTE = "버스 배차 간격을 몰라 버스 대기 시간은 빼고 계산했어요"
+
+
+def fare_range_note(path: TransitPath) -> str | None:
+    """요금이 탈 버스에 따라 다를 때 (카카오 대중교통). 요금은 높은 쪽으로 계산한다."""
+    r = path.fare_range
+    return f"대중교통 요금이 탈 버스에 따라 {r[0]:,}~{r[1]:,}원이라 높은 쪽으로 계산했어요" if r else None
 
 
 def _has_bus(path: TransitPath) -> bool:
@@ -87,7 +93,7 @@ class Planner:
         self.repo = repo
         self.gw = gateway
         self.now = now or datetime.now()
-        self._outbound_paths: dict[str, list[TransitPath]] = {}  # 역 → 도착지 (TMAP 결과)
+        self._outbound_paths: dict[str, list[TransitPath]] = {}  # 역 → 도착지 (대중교통 API 결과)
         self._return_paths: dict[str, list[TransitPath]] = {}
         self._return_errors: dict[str, str] = {}
         self._timetables: dict[tuple, Timetable | None] = {}
@@ -155,7 +161,7 @@ class Planner:
         parked_at = self.depart + timedelta(minutes=drive.duration_min)
         at_station = minutes_of(parked_at, self.depart.date()) + config.PARK_MIN + lot.walk_min
         at_station_dt = parked_at + timedelta(minutes=config.PARK_MIN + lot.walk_min)
-        paths = self.gw.transit(g.point, req.dest, at_station_dt)
+        paths = self.gw.transit(g.point, req.dest, at_station_dt, day=self.out_dt)
         self._outbound_paths[g.key] = paths
         out = self._best_outbound(paths, g.name, at_station)
         path, transit_min = out.path, out.minutes
@@ -172,6 +178,8 @@ class Planner:
             opt.warnings.append("주차 요금 정보가 없어 비용에서 뺐어요")
         if _has_bus(path):
             opt.warnings.append(BUS_WAIT_NOTE)
+        if note := fare_range_note(path):
+            opt.warnings.append(note)
         first = path.first_ride
         if first and station_base(first.start) != station_base(g.name):
             opt.warnings.append(f"이 역이 아니라 {first.start}에서 {first.name}을 타는 경로예요")
@@ -218,12 +226,13 @@ class Planner:
 
     def _paths_back(self, g: StationGroup) -> list[TransitPath]:
         """도착지 → 역의 지하철만 쓰는 경로. 가는 길(역 → 도착지) 결과에서 지하철만 쓰는 경로를 뒤집어 쓰고,
-        없을 때만 귀가 시각으로 한 번 더 조회한다 (TMAP 호출을 아끼기 위해서)."""
+        없을 때만 귀가 시각으로 한 번 더 조회한다 (외부 호출을 아끼기 위해서)."""
         if g.key not in self._return_paths:
             paths = [p.reversed() for p in self._outbound_paths.get(g.key, []) if p.subway_only]
             if not paths:
                 try:
-                    paths = self.gw.transit(self.req.dest, g.point, self._return_search_at(), subway_only=True)
+                    paths = self.gw.transit(self.req.dest, g.point, self._return_search_at(), subway_only=True,
+                                            day=self.dt)
                 except NoRouteError:
                     paths = []
                 except QuotaExceededError as e:
@@ -322,7 +331,7 @@ class Planner:
         """rank번째 후보로 가다가 full_lot_ids(자리 없던 순서대로) 주차장이 모두 차 있을 때 다음 갈 곳.
 
         마지막으로 자리 없던 주차장에서 출발한다고 보고, 플랜 B 우선순위를 그대로 따른다.
-        운전은 지금 출발(실시간 교통), 대중교통은 계획 때 받은 경로를 다시 써서 TMAP을 부르지 않는다.
+        운전은 지금 출발(실시간 교통), 대중교통은 계획 때 받은 경로를 다시 써서 대중교통 API를 부르지 않는다.
         """
         if self.result is None:
             raise ValueError("계획이 없어요")
@@ -391,7 +400,7 @@ class Planner:
 
     def _transit_baseline(self) -> Baseline | None:
         try:
-            paths = self.gw.transit(self.req.origin, self.req.dest, self.depart)
+            paths = self.gw.transit(self.req.origin, self.req.dest, self.depart, day=self.out_dt)
         except QuotaExceededError:
             self.quota_hit = True
             return Baseline("transit_only", None, None, False, QUOTA_SKIP)
@@ -402,5 +411,6 @@ class Planner:
             self._fill_intervals(p, minutes_of(self.depart, self.depart.date()), tables, self.out_dt)
         p = min(paths, key=lambda p: (expected_min(p, config.TRANSIT_WAIT_FACTOR), p.fare))
         rides = [s.name for s in p.steps if s.kind != "walk"]
-        detail = " → ".join(rides) + (f" ({BUS_WAIT_NOTE})" if _has_bus(p) else "")
+        notes = [n for n in (BUS_WAIT_NOTE if _has_bus(p) else None, fare_range_note(p)) if n]
+        detail = " → ".join(rides) + (f" ({' · '.join(notes)})" if notes else "")
         return Baseline("transit_only", expected_min(p, config.TRANSIT_WAIT_FACTOR), 2 * p.fare, True, detail)

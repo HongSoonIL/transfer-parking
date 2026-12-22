@@ -290,7 +290,7 @@ class PlanResult {
   final List<PlanOption> options;
   final List<String> dominated;
   final List<String> skipped;
-  final bool quotaExceeded; // TMAP 대중교통 일일 한도에 걸림
+  final bool quotaExceeded; // 대중교통 일일 한도(카카오·TMAP 모두)에 걸림
   final List<String> notices;
 
   PlanResult.fromJson(Map<String, dynamic> j)

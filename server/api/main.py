@@ -6,7 +6,7 @@
 - GET  /health
 - GET  /places?q=명동         F1 장소 검색 (DB 역 이름 + 카카오 로컬)
 - POST /plans                 F3~F6 후보 목록·비교 기준·플랜 B·귀가 마감
-- POST /plans/{id}/replan     F8 '자리 없어요' → 다음 플랜 B 확정, 귀가 마감 다시 계산 (TMAP을 부르지 않는다)
+- POST /plans/{id}/replan     F8 '자리 없어요' → 다음 플랜 B 확정, 귀가 마감 다시 계산 (대중교통 API를 부르지 않는다)
 - GET  /parking/{lot_id}      주차장 상세 (요금·운영시간·데이터 기준일)
 """
 
@@ -158,7 +158,7 @@ def plans(body: PlanIn, be: Backend = Depends(get_backend)) -> dict:
         log.info("plan %s → %s: 외부 호출 %d건 · 캐시 %d건", req.origin_label, req.dest_label,
                  be.cache.misses, be.cache.hits)
     if result.quota_exceeded:
-        log.warning("TMAP 대중교통 일일 한도 초과: 캐시된 경로만 계산함")
+        log.warning("대중교통 일일 한도 초과(카카오·TMAP): 캐시된 경로만 계산함")
     return plan_out(result, be.plans.put(planner))
 
 

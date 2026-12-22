@@ -16,13 +16,20 @@ NAVI = "https://apis-navi.kakaomobility.com"
 LOCAL = "https://dapi.kakao.com/v2/local"
 
 
-def _headers() -> tuple[dict, str]:
+LOCAL_DISABLED_MESSAGE = (
+    "카카오맵 API가 꺼져 있어요. 카카오 디벨로퍼스 > 내 애플리케이션 > 제품 설정 > "
+    "카카오맵에서 사용 설정을 켜 주세요. 그 전에는 '위도,경도'나 역 이름으로 입력하면 돼요."
+)
+
+
+def auth_headers() -> tuple[dict, str]:
+    """카카오 REST API 키 헤더 (카카오모빌리티 길찾기·카카오 로컬·카카오맵 대중교통 공용)."""
     key = env("KAKAO_REST_API_KEY")
     return {"Authorization": f"KakaoAK {key}"}, key
 
 
 def fetch_drive(origin: Point, dest: Point, depart_at: datetime | None) -> dict:
-    headers, key = _headers()
+    headers, key = auth_headers()
     params = {
         "origin": f"{origin.lng},{origin.lat}",
         "destination": f"{dest.lng},{dest.lat}",
@@ -53,16 +60,13 @@ def parse_drive(raw: dict) -> DriveLeg:
 
 
 def fetch_keyword(query: str) -> dict:
-    headers, key = _headers()
+    headers, key = auth_headers()
     try:
         return get_json(f"{LOCAL}/search/keyword.json", params={"query": query, "size": 5},
                         headers=headers, secret=key)
     except ExternalApiError as e:
         if "OPEN_MAP_AND_LOCAL" in str(e):
-            raise ExternalApiError(
-                "카카오 로컬 API가 꺼져 있어요. 카카오 디벨로퍼스 > 내 애플리케이션 > 제품 설정 > "
-                "카카오맵에서 사용 설정을 켜 주세요. 그 전에는 '위도,경도'나 역 이름으로 입력하면 돼요."
-            ) from e
+            raise ExternalApiError(LOCAL_DISABLED_MESSAGE) from e
         raise
 
 

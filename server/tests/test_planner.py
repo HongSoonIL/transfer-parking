@@ -74,7 +74,7 @@ class FixtureGateway:
         d = haversine_m(origin.lat, origin.lng, dest.lat, dest.lng) * 1.3
         return DriveLeg(d, round(d / 700), 2900 if d > 40_000 else 0)
 
-    def transit(self, start, end, search_at, *, subway_only=False):
+    def transit(self, start, end, search_at, *, subway_only=False, day=None):
         # 플래너가 배차 간격을 채우며 경로를 바꾸므로 매번 새로 읽는다
         self.transit_calls.append((start, end, search_at, subway_only))
         if start == ORIGIN:
@@ -282,7 +282,7 @@ def test_initial_drive_through_plan_b_has_dest_lot():
 
 # ---------- TMAP 한도 초과 ----------
 class QuotaGateway(FixtureGateway):
-    def transit(self, start, end, search_at, *, subway_only=False):
+    def transit(self, start, end, search_at, *, subway_only=False, day=None):
         self.transit_calls.append((start, end, search_at, subway_only))
         raise tmap.QuotaExceededError(tmap.QUOTA_MESSAGE)
 

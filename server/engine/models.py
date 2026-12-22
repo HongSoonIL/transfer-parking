@@ -130,8 +130,16 @@ class TransitStep:
 @dataclass
 class TransitPath:
     total_min: float
-    fare: int
+    fare: int  # 요금이 범위로 오면 높은 쪽 (비용을 적게 보이지 않게)
     steps: list[TransitStep]
+    fare_min: int | None = None  # 요금이 범위로 왔을 때 낮은 쪽 (한 구간에 탈 수 있는 버스가 여럿이라 생김)
+
+    @property
+    def fare_range(self) -> tuple[int, int] | None:
+        """요금이 탈 노선에 따라 다르면 (낮은 쪽, 높은 쪽)."""
+        if self.fare_min is None or self.fare_min >= self.fare:
+            return None
+        return self.fare_min, self.fare
 
     @property
     def first_ride(self) -> TransitStep | None:
@@ -153,7 +161,7 @@ class TransitPath:
 
     def reversed(self) -> "TransitPath":
         """반대 방향 경로 (구간 순서와 각 구간 방향을 뒤집는다). 요금·시간은 같다고 본다."""
-        return TransitPath(self.total_min, self.fare, [s.reversed() for s in reversed(self.steps)])
+        return TransitPath(self.total_min, self.fare, [s.reversed() for s in reversed(self.steps)], self.fare_min)
 
 
 @dataclass

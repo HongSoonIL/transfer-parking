@@ -1,4 +1,4 @@
-"""TMAP 대중교통 API (SK open API).
+"""TMAP 대중교통 API (SK open API). 카카오 대중교통(adapters/kakao_transit.py)의 보조로 쓴다.
 
 - POST /transit/routes: 대중교통 경로 최대 10개. searchDttm(yyyymmddhhmi)으로 검색 시각을 넘길 수 있다.
 - 소요시간(sectionTime·totalTime)은 초이고 대기 시간이 들어 있지 않다. 배차 간격·탑승 시각은 주지 않는다.
@@ -13,7 +13,7 @@ from config import env
 from engine.lines import canonical_line
 from engine.models import Point, TransitPath, TransitStep
 
-from .http import ExternalApiError, post_json
+from .http import ExternalApiError, NoRouteError, QuotaExceededError, post_json
 
 URL = "https://apis.openapi.sk.com/transit/routes"
 
@@ -23,14 +23,6 @@ NO_ROUTE_CODES = {11, 12, 13, 14}  # 근거리, 출발·도착 정류장 매핑 
 
 KST = timezone(timedelta(hours=9))
 QUOTA_MESSAGE = "오늘 TMAP 대중교통 조회 한도를 다 썼어요"
-
-
-class NoRouteError(ExternalApiError):
-    """경로 없음 (출발·도착이 너무 가깝거나 대중교통이 닿지 않음)."""
-
-
-class QuotaExceededError(ExternalApiError):
-    """일일 호출 한도 초과. 실패한 호출도 한도를 쓸 수 있어 그날은 더 부르지 않는다."""
 
 
 _quota_hit_on: date | None = None  # 한도를 넘은 날 (한국 날짜). 프로세스가 살아 있는 동안 기억한다

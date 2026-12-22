@@ -9,6 +9,14 @@ class ExternalApiError(RuntimeError):
     pass
 
 
+class NoRouteError(ExternalApiError):
+    """경로 없음 (출발·도착이 너무 가깝거나 대중교통이 닿지 않음)."""
+
+
+class QuotaExceededError(ExternalApiError):
+    """일일 호출 한도 초과. 실패한 호출도 한도를 쓸 수 있어 그날은 더 부르지 않는다."""
+
+
 def get_json(url: str, *, params: dict | None = None, headers: dict | None = None, secret: str = "",
              retries: int = 3, timeout: float = 60.0) -> dict:
     return _request("GET", url, params=params, headers=headers, secret=secret, retries=retries,

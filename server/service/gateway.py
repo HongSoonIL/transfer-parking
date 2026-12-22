@@ -1,18 +1,29 @@
-"""외부 경로·유가 데이터와 지하철 시각표 접근. 플래너는 이 인터페이스만 보고, 테스트에서는 가짜 구현을 넣는다."""
+"""외부 경로·유가 데이터와 지하철 시각표 접근. 플래너는 이 인터페이스만 보고, 테스트에서는 가짜 구현을 넣는다.
 
+대중교통 경로는 카카오 대중교통이 기본, TMAP이 보조다 (TMAP은 무료 하루 10건이라 검색 1번이면 한도에 닿는다).
+TMAP을 부르는 경우:
+- 카카오가 한도 초과·장애로 실패했을 때 (카카오가 '경로 없음'이면 TMAP도 대개 없어 부르지 않는다)
+- 막차 계산에 쓸 지하철만 쓰는 경로를 카카오가 주지 않았을 때 (TMAP은 검색 시각을 받아 다른 경로를 줄 수 있다)
+"""
+
+import logging
 from datetime import datetime, timedelta
 from typing import Protocol
 
 import config
-from adapters import kakao, opinet, tmap
+from adapters import kakao, kakao_transit, opinet, tmap
 from adapters.cache import ResponseCache, grid
-from engine.models import DriveLeg, Point, Timetable, TransitPath
+from adapters.http import ExternalApiError, NoRouteError, QuotaExceededError
+from engine.models import DayType, DriveLeg, Point, Timetable, TransitPath
+
+log = logging.getLogger(__name__)
+QUOTA_MESSAGE = "오늘 대중교통 조회 한도(카카오·TMAP)를 다 썼어요"
 
 
 class Gateway(Protocol):
     def drive(self, origin: Point, dest: Point, depart_at: datetime | None) -> DriveLeg: ...
     def transit(self, start: Point, end: Point, search_at: datetime | None, *,
-                subway_only: bool = False) -> list[TransitPath]: ...
+                subway_only: bool = False, day: DayType | None = None) -> list[TransitPath]: ...
     def timetable(self, key: tuple, hint_min: float | None = None) -> Timetable | None: ...
     def fuel_price(self, address: str | None, fuel: str) -> tuple[float, str]: ...
 
@@ -57,7 +68,40 @@ class LiveGateway:
         return kakao.parse_drive(raw)
 
     def transit(self, start: Point, end: Point, search_at: datetime | None, *,
-                subway_only: bool = False) -> list[TransitPath]:
+                subway_only: bool = False, day: DayType | None = None) -> list[TransitPath]:
+        """search_at: 출발지를 떠나는 시각 (None이면 지금). day: 요일 구분 (공휴일 반영용, 없으면 날짜로)."""
+        try:
+            paths = self._kakao(start, end, search_at, day)
+        except NoRouteError:
+            raise
+        except ExternalApiError as e:  # 한도 초과·장애
+            log.warning("카카오 대중교통 실패, TMAP으로 조회: %s", e)
+            try:
+                return self._tmap(start, end, search_at, subway_only)
+            except QuotaExceededError:
+                if isinstance(e, QuotaExceededError):
+                    raise QuotaExceededError(QUOTA_MESSAGE) from e
+                raise e from None  # 카카오 장애가 원인이면 그 오류를 알린다
+        if not subway_only:
+            return paths
+        only = [p for p in paths if p.subway_only]
+        if only:
+            return only
+        try:
+            return self._tmap(start, end, search_at, True)
+        except QuotaExceededError as e:
+            # 본 결과는 멀쩡하므로 한도 안내 대신 '지하철 경로 없음'으로 다룬다
+            raise NoRouteError("지하철만 쓰는 경로 없음 (카카오, TMAP은 오늘 한도 초과)") from e
+
+    def _kakao(self, start: Point, end: Point, search_at: datetime | None,
+               day: DayType | None) -> list[TransitPath]:
+        # 카카오는 검색 시각을 받지 않으므로 캐시 키에 시각을 넣지 않고, 시각은 파싱 때 반영한다
+        key = f"kakao_transit:{grid(start, self.g)}:{grid(end, self.g)}"
+        raw = self.cache.get_or_fetch(key, "kakao_transit", timedelta(hours=config.CACHE_TTL_KAKAO_TRANSIT_H),
+                                      lambda: kakao_transit.fetch_routes(start, end))
+        return kakao_transit.parse_routes(raw, start, end, search_at, day)
+
+    def _tmap(self, start: Point, end: Point, search_at: datetime | None, subway_only: bool) -> list[TransitPath]:
         at = search_slot(search_at)
         slot = at.strftime("%Y%m%d%H%M") if at else "now"
         key = f"tmap_transit:{grid(start, self.g)}:{grid(end, self.g)}:{slot}"

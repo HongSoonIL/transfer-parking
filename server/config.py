@@ -63,7 +63,13 @@ DEFAULT_FUEL = "gasoline"
 CACHE_GRID_DEG = 0.002  # 약 200m 격자
 CACHE_TTL_DRIVE_NOW_MIN = 15  # 지금 출발 (실시간 교통)
 CACHE_TTL_DRIVE_FUTURE_H = 24  # 미래 출발 (예측 교통)
-CACHE_TTL_TRANSIT_H = 23  # TMAP 약관: 결과를 저장 후 24시간 넘게 쓸 수 없다
+CACHE_TTL_TRANSIT_H = 23  # TMAP(보조) 약관: 결과를 저장 후 24시간 넘게 쓸 수 없다
+# 카카오 대중교통(기본) 운영정책: 캐시는 사용자 환경 개선 목적으로만, 최신 데이터로 유지. 정해진 기간이 없어 짧게 둔다
+CACHE_TTL_KAKAO_TRANSIT_H = 6
+# 카카오 대중교통은 검색 시각을 받지 않아 시간 한정 노선을 우리가 거른다: '(심야)' 버스는 이 시각 사이에만 탄다
+NIGHT_BUS_START_H = 23
+NIGHT_BUS_END_H = 5
+TRANSIT_WALK_GAP_MIN_M = 30  # 카카오 경로의 처음·마지막 도보: 좌표 차이가 이보다 작으면 도보 구간을 넣지 않는다
 TRANSIT_SEARCH_SLOT_MIN = 60  # 대중교통 검색 시각을 이 단위로 내려 같은 시간대 검색은 캐시를 함께 쓴다
 CACHE_TTL_FUEL_H = 12
 # --- 주차 상태 문구 3단계 (PRD 계산 로직 5). 모두 초기값: 서울 실시간을 몇 주 모은 뒤 정한다 (PRD 미결) ---
@@ -85,6 +91,6 @@ PARKING_FILL_MIN_PAIRS = 6  # 차는 속도를 믿을 최소 기록 쌍 수
 PARKING_RIDERS_PER_SPACE_RELAXED = 3.0
 PARKING_RIDERS_PER_SPACE_CROWDED = 15.0
 
-# F8 '자리 없어요': POST /plans 결과를 replan까지 메모리에 둔다. TMAP 결과가 들어 있어 24시간보다 짧게.
+# F8 '자리 없어요': POST /plans 결과를 replan까지 메모리에 둔다. TMAP(보조) 결과가 들어 있을 수 있어 24시간보다 짧게.
 PLAN_STORE_TTL_H = 12
 PLAN_STORE_MAX = 200

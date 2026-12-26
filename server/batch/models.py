@@ -79,6 +79,8 @@ class TransferLot:
     capacity: int | None
     fee_text: str | None
     operator: str | None
+    weekday_hours: str | None = None  # 원문 (예: '00:00~23:59', '무인(24시간)')
+    holiday_hours: str | None = None
 
 
 @dataclass

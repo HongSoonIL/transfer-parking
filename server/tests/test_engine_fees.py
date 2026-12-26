@@ -46,6 +46,8 @@ def test_parking_fee_repeats_basic_unit_when_no_extra_rule():
     ("2000(1일)", 2000), ("1일 2,000원", 2000), ("1일권 3,000원", 3000),
     ("800/기본 30분 / 300/10분 (1일 최대 1만)", None),  # 일반 상한이지 환승 할인이 아님
     ("600 / 200", None), (None, None),
+    ("GTX-A 이용 시 반값 할인, 1일 7,500원", 7500),  # data/manual/manual_lots.csv 대곡역
+    ("1500 / 500", None),  # 같은 주차장의 환승주차장 목록 원문 (단위가 없어 할인으로 읽지 않음)
 ])
 def test_transfer_daily_fee(note, fee):
     assert transfer_daily_fee(note) == fee

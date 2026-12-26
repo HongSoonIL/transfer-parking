@@ -13,7 +13,7 @@ CREATE INDEX IF NOT EXISTS stations_name_idx ON stations (name);
 
 CREATE TABLE IF NOT EXISTS parking_lots (
     lot_id               text PRIMARY KEY,  -- "{source}:{source_id}"
-    source               text NOT NULL,     -- national | seoul
+    source               text NOT NULL,     -- national | seoul | manual | transfer_list
     source_id            text NOT NULL,
     name                 text NOT NULL,
     address              text,

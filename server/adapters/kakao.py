@@ -59,11 +59,22 @@ def parse_drive(raw: dict) -> DriveLeg:
     )
 
 
-def fetch_keyword(query: str) -> dict:
+PARKING_CATEGORY = "PK6"  # 카카오 로컬 카테고리 그룹: 주차장
+
+
+def fetch_keyword(query: str, *, near: Point | None = None, radius_m: int | None = None,
+                  category: str | None = None) -> dict:
+    """near·radius_m을 주면 그 반경(최대 20km) 안에서만, category를 주면 그 분류만 찾는다."""
     headers, key = auth_headers()
+    params: dict = {"query": query, "size": 5}
+    if near is not None:
+        params.update(x=near.lng, y=near.lat)
+        if radius_m:
+            params["radius"] = min(int(radius_m), 20000)
+    if category:
+        params["category_group_code"] = category
     try:
-        return get_json(f"{LOCAL}/search/keyword.json", params={"query": query, "size": 5},
-                        headers=headers, secret=key)
+        return get_json(f"{LOCAL}/search/keyword.json", params=params, headers=headers, secret=key)
     except ExternalApiError as e:
         if "OPEN_MAP_AND_LOCAL" in str(e):
             raise ExternalApiError(LOCAL_DISABLED_MESSAGE) from e

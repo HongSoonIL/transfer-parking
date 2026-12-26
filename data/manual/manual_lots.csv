@@ -1,0 +1,2 @@
+id,name,address,lat,lng,capacity,lot_type,basic_minutes,basic_fee,extra_unit_minutes,extra_unit_fee,daily_max_fee,transfer_fee_note,open,close,reference_date,note
+daegok-gtx-a,GTX-A 대곡역 주차장,경기 고양시 덕양구 대주로 103-60,37.63184,126.81140,226,노외,30,1500,10,500,15000,"GTX-A 이용 시 반값 할인, 1일 7,500원",00:00,24:00,2026-12-27,"전국주차장 데이터에 없음. 면수·출구·요금(1500/500)은 국가철도공단 환승주차장 목록(SG레일), 1일 최대·GTX 할인은 고양 지역 보도와 이용자 확인, 위치는 지도 확인 (2026-12-27)"

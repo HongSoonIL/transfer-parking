@@ -8,23 +8,27 @@
     data/raw/parking/*.csv         전국주차장정보표준데이터 파일 버전 (API 대신 쓸 때)
     data/raw/transfer/*.csv        국가철도공단 노선별 환승주차장
 API 응답은 data/raw/cache/에 JSON으로 저장해 다시 쓴다.
+환승주차장 목록에만 있는 주차장은 카카오 로컬로 위치를 찾는다 (batch.transfer_places, .env의 KAKAO_REST_API_KEY).
 """
 
 import argparse
 import json
+import re
 import sys
 from collections import Counter
 from datetime import date
 from pathlib import Path
 
 import config
-from adapters import data_go_kr, seoul_parking
+from adapters import data_go_kr, kakao, seoul_parking
 from adapters.http import ExternalApiError
 from db import connect, init_schema
+from engine.models import Point
 
-from . import matching
+from . import matching, transfer_places
 from .models import ParkingLot, Station, StationParking
 from .parsers import (
+    parse_manual_lots,
     parse_match_overrides,
     parse_national_parking,
     parse_seoul_info,
@@ -92,6 +96,49 @@ def load_national(refresh: bool) -> list[ParkingLot]:
         )
     print(f"  전국주차장: API {len(rows):,}행")
     return parse_national_parking(rows)
+
+
+class TransferPlaceSearch:
+    """환승주차장 목록 줄 → 카카오 로컬 '주차장' 검색 결과. data/raw/cache/transfer_places.json에 저장해 다시 쓴다.
+
+    결과(좌표)는 카카오 응답이라 data/raw(커밋하지 않음)에만 둔다. 한 번 적재에 못 이은 줄 수만큼(수십 건) 부른다.
+    """
+
+    def __init__(self, refresh: bool):
+        self.path = CACHE / "transfer_places.json"
+        self.cache: dict[str, list] = (
+            json.loads(self.path.read_text(encoding="utf-8")) if self.path.exists() and not refresh else {}
+        )
+        self.calls = 0
+        self.error: str | None = None
+
+    def __call__(self, query: str, st: Station) -> list[transfer_places.Place]:
+        key = f"{st.name}|{st.lat:.5f},{st.lng:.5f}|{query}"
+        if key not in self.cache:
+            if self.error:
+                return []
+            try:
+                raw = kakao.fetch_keyword(query, near=Point(st.lat, st.lng),
+                                          radius_m=config.TRANSFER_LINK_LIMIT_M, category=kakao.PARKING_CATEGORY)
+            except (ExternalApiError, RuntimeError) as e:  # RuntimeError: .env에 키 없음
+                self.error = str(e)
+                return []
+            self.calls += 1
+            self.cache[key] = [[n, p.lat, p.lng, a] for n, p, a in kakao.parse_keyword(raw)]
+        return [tuple(x) for x in self.cache[key]]
+
+    def save(self) -> None:
+        CACHE.mkdir(parents=True, exist_ok=True)
+        self.path.write_text(json.dumps(self.cache, ensure_ascii=False), encoding="utf-8")
+
+
+def _file_date(paths: list[Path]) -> date | None:
+    """'..._20260630.CSV' → 2026-06-30 (가장 늦은 날짜)."""
+    found = [m.group(1) for p in paths if (m := re.search(r"(20\d{6})", p.stem))]
+    if not found:
+        return None
+    s = max(found)
+    return date(int(s[:4]), int(s[4:6]), int(s[6:]))
 
 
 def write_all(
@@ -171,13 +218,29 @@ def main(argv: list[str] | None = None) -> None:
     linked = sum(1 for l in lots if l.source == "national" and l.seoul_code)
     print(f"  전국 {len(national):,} + 서울 단독 {len(lots) - len(national):,} "
           f"(서울 코드가 붙은 전국 주차장 {linked:,})")
+    manual_path = config.MANUAL_DIR / "manual_lots.csv"
+    manual = parse_manual_lots(read_table(manual_path)) if manual_path.exists() else []
+    known = {l.lot_id for l in lots}
+    lots += [l for l in manual if l.lot_id not in known]
+    print(f"  직접 넣은 주차장 {len(manual)}곳: {', '.join(l.name for l in manual) or '없음'}")
 
     print("3) 환승주차장 목록")
-    transfers = parse_transfer_lots(r for f in _files("transfer", ".csv", ".xlsx") for r in read_table(f))
+    transfer_files = _files("transfer", ".csv", ".xlsx")
+    transfers = parse_transfer_lots(r for f in transfer_files for r in read_table(f))
     links = matching.link_transfer_lots(transfers, lots, stations, config.TRANSFER_LINK_LIMIT_M)
+    search = TransferPlaceSearch(args.refresh)
+    placed = transfer_places.place_unlinked(links, stations, lots, search, limit_m=config.TRANSFER_LINK_LIMIT_M,
+                                            reference_date=_file_date(transfer_files))
+    search.save()
+    links, lots = placed.links, lots + placed.new_lots
     lots = matching.mark_transfer_by_name(matching.apply_transfer_links(lots, links))
     print(f"  {len(transfers)}행, 연결 {sum(1 for k in links if k.lot_id)} · "
           f"사유별 {dict(Counter(k.reason for k in links))}")
+    print(f"  장소 검색: 카카오 로컬 {search.calls}건 호출, 새 주차장 {len(placed.new_lots)}곳")
+    if search.error:
+        print(f"    검색 중단 (남은 줄은 다음 적재 때 다시 찾음): {search.error}")
+    for t in placed.not_found:
+        print(f"    못 찾음 → manual_lots.csv에 넣을 수 있음: {t.line} {t.station_name} '{t.lot_name}'")
 
     print("4) 역-주차장 매칭")
     pairs = matching.match_stations(

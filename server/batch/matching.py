@@ -165,7 +165,8 @@ def apply_transfer_links(lots: list[ParkingLot], links: list[TransferLink]) -> l
             replace(
                 lot,
                 is_transfer_lot=True,
-                fee=replace(lot.fee, transfer_fee_note=t.fee_text),
+                # 직접 넣은 주차장(data/manual/manual_lots.csv)의 할인 문구가 목록 원문보다 정확하면 그것을 둔다
+                fee=replace(lot.fee, transfer_fee_note=lot.fee.transfer_fee_note or t.fee_text),
                 capacity=lot.capacity or t.capacity,
             )
         )

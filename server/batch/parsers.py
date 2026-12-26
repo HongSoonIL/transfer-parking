@@ -348,9 +348,73 @@ def parse_transfer_lots(rows: Iterable[dict]) -> list[TransferLot]:
                 capacity=to_int(pick(r, "주차면수")),
                 fee_text=" / ".join(f for f in fees if f) or None,
                 operator=clean_str(pick(r, "환승주차장운영기관")),
+                weekday_hours=clean_str(pick(r, "운영시간_평일")),
+                holiday_hours=clean_str(pick(r, "운영시간_휴일")),
             )
         )
     return out
+
+
+def parse_hours_range(text: str | None) -> tuple[str | None, str | None]:
+    """'00:00~23:59(유료 07:00~22:00)' → ('00:00', '24:00'), '무인(24시간)' → ('00:00', '24:00').
+
+    처음 나오는 범위를 쓴다. 23:59 종료는 자정까지로 본다.
+    """
+    s = clean_str(text)
+    if s is None:
+        return None, None
+    m = re.search(r"(\d{1,2}:\d{2})\s*[~\-]\s*(\d{1,2}:\d{2})", s)
+    if m:
+        o, c = to_hhmm(m.group(1)), to_hhmm(m.group(2))
+        return o, ("24:00" if c == "23:59" else c)
+    if "24시간" in s:
+        return "00:00", "24:00"
+    return None, None
+
+
+def parse_transfer_fee(text: str | None) -> FeeRule:
+    """환승주차장 목록의 요금 원문 → FeeRule. 단위가 적힌 형식만 읽고, 나머지는 '정보 없음'.
+
+    목록의 '800 / 300'처럼 숫자만 있는 칸은 기본·추가 시간 단위를 알 수 없어 짐작하지 않는다
+    (비용을 적게 보이지 않게). 원문은 transfer_fee_note에 남는다.
+    """
+    s = clean_str(text)
+    note = FeeRule(transfer_fee_note=s)
+    if s is None:
+        return note
+    flat = re.sub(r"\s+", " ", s.replace(",", ""))
+    nums = [int(n) for n in re.findall(r"\d+", flat)]
+    if (not nums and "무료" in flat) or (nums and all(n == 0 for n in nums)):
+        return FeeRule(is_free=True, transfer_fee_note=s)
+    basic = _fee_unit(_BASIC_FEE, flat)
+    extra = _fee_unit(_EXTRA_FEE, flat[basic[2]:]) if basic else None
+    if not basic or not extra:
+        return note
+    return FeeRule(is_free=False, basic_minutes=basic[0], basic_fee=basic[1],
+                   extra_unit_minutes=extra[0], extra_unit_fee=extra[1], transfer_fee_note=s)
+
+
+# (정규식, 묶음 순서). min_fee: 'N분 M원', fee_min: 'M원(N분)', free_min: 'N분 무료'
+_BASIC_FEE = [
+    (r"(?:기본|최초)\s*(\d+)\s*분\s*(\d+)", "min_fee"),  # '기본 30분 600', '최초 30분 550'
+    (r"^(\d+)\s*원?\s*\(\s*(\d+)\s*분\s*\)", "fee_min"),  # '500(30분)'
+    (r"^(\d+)\s*분\s*무료", "free_min"),  # '60분 무료'
+]
+_EXTRA_FEE = [
+    (r"(\d+)\s*분\s*(?:당|마다)\s*(\d+)", "min_fee"),  # '10분당 200', '10분마다 300'
+    (r"(\d+)\s*원?\s*\(\s*(\d+)\s*분\s*\)", "fee_min"),  # '200(10분)'
+]
+
+
+def _fee_unit(patterns: list[tuple[str, str]], s: str) -> tuple[int, int, int] | None:
+    """(분, 원, 끝 위치) 또는 None."""
+    for pat, kind in patterns:
+        if m := re.search(pat, s):
+            a = int(m.group(1))
+            b = int(m.group(2)) if kind != "free_min" else 0
+            minutes, fee = (b, a) if kind == "fee_min" else (a, b)
+            return minutes, fee, m.end()
+    return None
 
 
 # ---------------------------------------------------------------- 로컬 파일 읽기
@@ -396,6 +460,39 @@ def read_table(path: Path) -> list[dict]:
     if path.suffix.lower() in (".xlsx", ".xlsm"):
         return read_xlsx_rows(path)
     return read_csv_rows(path)
+
+
+def parse_manual_lots(rows: Iterable[dict]) -> list[ParkingLot]:
+    """data/manual/manual_lots.csv → ParkingLot (source "manual"). 전국 데이터에 없는 주차장을 직접 넣는다.
+
+    운영시간은 open·close 하나를 모든 요일에 쓴다. 좌표가 없거나 국내 범위 밖인 줄은 건너뛴다.
+    """
+    out = []
+    for r in rows:
+        sid = clean_str(r.get("id"))
+        if not sid or sid.startswith("#"):
+            continue
+        lat, lng = to_float(r.get("lat")), to_float(r.get("lng"))
+        if lat is None or lng is None or not is_valid_korea_coord(lat, lng):
+            continue
+        o, c = to_hhmm(r.get("open")), to_hhmm(r.get("close"))
+        basic_fee, extra_fee = to_int(r.get("basic_fee")), to_int(r.get("extra_unit_fee"))
+        out.append(ParkingLot(
+            lot_id=f"manual:{sid}", source="manual", source_id=sid,
+            name=clean_str(r.get("name")) or sid, lat=lat, lng=lng,
+            capacity=to_int(r.get("capacity")), address=clean_str(r.get("address")),
+            fee=FeeRule(
+                is_free=(basic_fee == 0 and not extra_fee) if basic_fee is not None else None,
+                basic_minutes=to_int(r.get("basic_minutes")), basic_fee=basic_fee,
+                extra_unit_minutes=to_int(r.get("extra_unit_minutes")), extra_unit_fee=extra_fee,
+                daily_max_fee=to_int(r.get("daily_max_fee")),
+                transfer_fee_note=clean_str(r.get("transfer_fee_note")),
+            ),
+            hours=OperatingHours(o, c, o, c, o, c),
+            reference_date=to_date(r.get("reference_date")),
+            lot_type=clean_str(r.get("lot_type")),
+        ))
+    return out
 
 
 def parse_match_overrides(rows: Iterable[dict]) -> list[MatchOverride]:

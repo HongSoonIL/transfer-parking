@@ -1,6 +1,7 @@
 """화면 문구 (CLI와 HTTP API가 함께 쓴다). 주차 관련 문구에 확률·퍼센트를 쓰지 않는다."""
 
 import config
+from engine.fees import transfer_daily_fee
 from engine.models import DayType, Deadline, FeeRule, Hours
 
 DAY_LABEL = {DayType.WEEKDAY: "평일", DayType.SATURDAY: "토요일", DayType.HOLIDAY: "일요일·공휴일"}
@@ -22,6 +23,8 @@ def fee_text(f: FeeRule) -> str:
         parts.append(f"추가 {f.extra_unit_minutes}분당 {f.extra_unit_fee:,}원")
     if f.daily_max_fee is not None:
         parts.append(f"1일 {f.daily_max_fee:,}원")
+    if (transfer := transfer_daily_fee(f.transfer_fee_note)) is not None:
+        parts.append(f"환승 할인 1일 {transfer:,}원")
     return ", ".join(parts) or "요금 정보 없음"
 
 

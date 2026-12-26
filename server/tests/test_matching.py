@@ -55,6 +55,32 @@ def test_transfer_listed_lot_matches_beyond_walk_limit():
     assert len(pairs) == 1 and pairs[0].match_reason == MATCH_TRANSFER_LIST
 
 
+def test_manual_lot_links_to_transfer_list_and_keeps_its_discount_note():
+    """전국 데이터에 없는 주차장(GTX-A 대곡역 주차장)을 직접 넣으면 환승주차장 목록과 이어지고,
+    직접 적은 할인 문구('GTX-A 이용 시 … 1일 7,500원')가 목록 원문('1500 / 500')보다 우선한다."""
+    from batch.matching import apply_transfer_links
+    from batch.parsers import parse_manual_lots
+
+    manual = parse_manual_lots([{
+        "id": "daegok-gtx-a", "name": "GTX-A 대곡역 주차장", "lat": str(BASE[0] + 30 * M), "lng": str(BASE[1]),
+        "capacity": "226", "lot_type": "노외", "basic_minutes": "30", "basic_fee": "1500",
+        "extra_unit_minutes": "10", "extra_unit_fee": "500", "daily_max_fee": "15000",
+        "transfer_fee_note": "GTX-A 이용 시 반값 할인, 1일 7,500원", "open": "00:00", "close": "24:00",
+        "reference_date": "2026-12-27",
+    }, {"id": "", "name": "빈 줄"}, {"id": "bad", "name": "좌표 없음", "lat": "", "lng": ""}])
+    assert [l.lot_id for l in manual] == ["manual:daegok-gtx-a"]
+    m = manual[0]
+    assert m.source == "manual" and m.hours.is_24h and m.fee.daily_max_fee == 15000 and m.fee.is_free is False
+    st = Station("S-대곡", "대곡", "수도권 광역급행철도", BASE[0], BASE[1])
+    transfer = TransferLot("3호선", "대곡", "GTX-A 대곡역 주차장", "5", 226, "1500 / 500", "SG레일")
+    links = link_transfer_lots([transfer], manual, [st], 1500)
+    assert links[0].lot_id == "manual:daegok-gtx-a"
+    linked = apply_transfer_links(manual, links)[0]
+    assert linked.is_transfer_lot and linked.fee.transfer_fee_note.startswith("GTX-A 이용 시")
+    pairs = match_stations([st], [linked], transfer_links=links, **KW)
+    assert len(pairs) == 1 and pairs[0].match_reason == MATCH_TRANSFER_LIST
+
+
 def test_transfer_link_requires_matching_name():
     transfer = TransferLot("", "운정중앙", "운정중앙역 환승주차장", None, None, None, None)
     links = link_transfer_lots([transfer], [lot(1, 100 * M, name="야당동 공영주차장")], [station()], 1500)

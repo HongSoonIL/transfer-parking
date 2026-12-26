@@ -18,10 +18,10 @@ cd server
 
 ### 2) 앱 (Flutter)
 
-Flutter SDK는 `C:\src\flutter`에 설치했다 (PATH에는 없음). JDK는 Unity에 들어 있는 OpenJDK 17을 쓴다.
+Flutter SDK는 `C:\src\flutter`에 설치했다 (PATH에는 없음). JDK는 `C:\Users\user\.jdks\openjdk-25.0.2`를 쓴다 (예전에 쓰던 Unity의 OpenJDK 17은 Unity 삭제로 사라졌다. 2026-12-27 JDK 25로 release APK 빌드를 확인했다).
 
 ```powershell
-$env:JAVA_HOME = "C:\Program Files\Unity\Hub\Editor\6000.3.16f1\Editor\Data\PlaybackEngines\AndroidPlayer\OpenJDK"
+$env:JAVA_HOME = "C:\Users\user\.jdks\openjdk-25.0.2"
 cd app
 C:\src\flutter\bin\flutter run `
   --dart-define=API_BASE_URL=http://192.168.0.10:8000 `
@@ -58,6 +58,8 @@ C:\src\flutter\bin\flutter analyze
 - **정렬(F5)을 바꾸면 다시 요청**한다. 서버가 정렬마다 상위 5개를 다시 고르기 때문이다. 같은 조건이라 외부 호출은 캐시로 끝나고, 앱은 정렬별 결과를 기억한다.
 - **장소 검색(F1)**: DB 역 이름 부분 검색 + 카카오 로컬. 카카오 로컬이 꺼져 있으면(2단계 메모) 역만 나오고 안내 문구를 붙인다. `위도,경도`도 직접 받는다.
 - **'자가용보다 N분 빠름 · N원 저렴'**: 결과 카드에서 비교 기준 대비 차이를 한 줄로 보여준다 (3분·500원 미만 차이는 '비슷해요').
+- **비교 기준 상세 (F4)**: '자가용으로 끝까지'·'대중교통만' 칸을 누르면 `BaselineScreen`이 경로 상세와 같은 세로 노선도로 보여준다. 응답의 `baselines[].route`(timeline·drive·transit·lot·cost·deadline·plan_b·warnings)를 쓴다. 자가용은 운전 → 도착지 주차장(P) → 도보와 주차장 요금, 플랜 B(도착지 다른 주차장), 대중교통만은 노선별 구간과 요금이다. 운전 안내 버튼은 두지 않았다 (비교용).
+- **버스 색**: 서버가 주는 `bus_type`으로 고른다 (`ui/lines.dart`의 `busColors`). 서울 간선 파랑 · 지선 초록 · 순환 노랑 · 마을 연두, 경기 일반 초록 · 좌석 하늘 · 마을 노랑, 직행좌석·광역·M버스 빨강. 종류를 모르면 기본 파랑.
 - **외부 내비(F7)**: 티맵 `tmap://route?rGoName&rGoX&rGoY`, 네이버 지도 `nmap://route/car?dlat&dlng&dname&appname`. 앱이 없으면 스토어. **카카오내비**는 URL Scheme이 없어 카카오 SDK(`NaviApi.navigate`, WGS84 좌표)로 부른다. 카카오내비 앱이 설치돼 있어야 하고(`isKakaoNaviInstalled`), 없거나 SDK가 실패하면 스토어로 보낸다. 네이티브 앱 키가 없는 빌드에서는 선택지에 나오지 않고, 키 없이 저장된 카카오 선택은 다시 묻는다. 매번 묻거나, 고른 앱을 기억한다(설정에서 변경).
 - **개발용 HTTP 허용**: 서버가 PC의 `http://` 주소라 Android `usesCleartextTraffic`, iOS `NSAllowsLocalNetworking`을 켰다. 서버를 HTTPS로 올리면 끈다.
 

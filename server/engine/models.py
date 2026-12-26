@@ -109,6 +109,7 @@ class TransitStep:
     line: str = ""  # 지하철 표준 노선 이름 (engine.lines.canonical_line). 시각표를 찾는 데 쓴다
     stops: list[str] = field(default_factory=list)  # 출발역~도착역 정차역 이름
     interval_min: float | None = None  # 배차 간격 (모르면 None)
+    bus_type: str = ""  # 버스 색 구분 (engine.buses.bus_class). 버스가 아니거나 모르면 빈 글자
 
     @property
     def timetable_key(self) -> tuple[str, str, str, str] | None:
@@ -124,7 +125,7 @@ class TransitStep:
     def reversed(self) -> "TransitStep":
         """반대 방향 같은 구간 (귀가 경로를 가는 길에서 만들 때)."""
         return TransitStep(self.kind, self.minutes, self.name, self.end, self.start, self.line,
-                           list(reversed(self.stops)), self.interval_min)
+                           list(reversed(self.stops)), self.interval_min, self.bus_type)
 
 
 @dataclass
@@ -251,3 +252,13 @@ class Baseline:
     cost: int | None
     cost_complete: bool
     detail: str = ""
+    # 경로 상세 (비교 기준을 눌렀을 때). 계산하지 못했으면 비어 있다
+    cost_detail: Cost | None = None
+    drive: DriveLeg | None = None  # 자가용으로 끝까지: 출발지 → 도착지 주차장
+    lot: Lot | None = None  # 자가용으로 끝까지: 도착지 주차장 (없으면 도착지로 바로)
+    park_min: float = 0.0
+    transit: TransitPath | None = None  # 대중교통만: 고른 경로
+    first_wait_min: float = 0.0  # 대중교통만: 첫 탑승 대기 (배차 간격 × wait_factor, total_min에 포함)
+    deadline: Deadline | None = None  # 자가용으로 끝까지: 도착지 주차장 운영 종료 기준
+    plan_b: PlanB | None = None  # 자가용으로 끝까지: 도착지 주차장이 차 있을 때 다른 주차장
+    warnings: list[str] = field(default_factory=list)

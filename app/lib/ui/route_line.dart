@@ -130,13 +130,14 @@ class _StripPainter extends CustomPainter {
       var x = tStart;
       for (final (i, r) in rides.indexed) {
         final len = (tEnd - tStart) * (sum > 0 ? weights[i] / sum : 1 / rides.length);
-        RouteBrush.solid(canvas, Offset(x, _y), Offset(x + len, _y), lineColor(r.kind, r.name), 7);
+        RouteBrush.solid(canvas, Offset(x, _y), Offset(x + len, _y), lineColor(r.kind, r.name, r.busType), 7);
         starts.add(x);
-        labels.add(_Label('${r.name} ${r.rideMin}분', '${r.rideMin}분', lineInk(r.kind, r.name), x + len / 2, len));
+        labels.add(_Label(
+            '${r.name} ${r.rideMin}분', '${r.rideMin}분', lineInk(r.kind, r.name, r.busType), x + len / 2, len));
         x += len;
       }
       for (final (i, r) in rides.indexed) {
-        RouteBrush.ring(canvas, Offset(starts[i], _y), lineColor(r.kind, r.name));
+        RouteBrush.ring(canvas, Offset(starts[i], _y), lineColor(r.kind, r.name, r.busType));
       }
     }
     RouteBrush.ring(canvas, Offset(tEnd, _y), AppColors.ink, r: 5.6, stroke: 3.4);
@@ -290,40 +291,74 @@ class _RailRow extends StatelessWidget {
 }
 
 /// 경로 상세의 세로 노선도: 왼쪽에 도착 시각, 가운데 선은 운전 점선 → 초록 P → 노선 색 실선.
+/// 후보 역 경유(RouteRail.option)와 비교 기준(자가용으로 끝까지: 운전 → P → 도착, 대중교통만: 출발 → 노선 → 도착)이 같이 쓴다.
 class RouteRail extends StatelessWidget {
-  final PlanOption option;
+  final RouteLegs legs;
+  final DateTime departAt;
+  final DateTime arriveAt;
   final String originLabel;
   final String destLabel;
+  final DriveInfo? drive;
+  final LotInfo? lot; // 주차하는 곳. 없으면 운전·P 줄을 그리지 않는다 (대중교통만)
+  final bool parkAtDest; // 자가용으로 끝까지: 주차장에서 도착지까지 걷는다
+  final String firstStart; // 첫 탑승 이름이 비었을 때 (주차한 역)
   final Widget? lotNote; // P 줄 아래 (고깔이 말풍선)
-  const RouteRail({super.key, required this.option, required this.originLabel, required this.destLabel, this.lotNote});
+  const RouteRail({
+    super.key,
+    required this.legs,
+    required this.departAt,
+    required this.arriveAt,
+    required this.originLabel,
+    required this.destLabel,
+    this.drive,
+    this.lot,
+    this.parkAtDest = false,
+    this.firstStart = '',
+    this.lotNote,
+  });
+
+  factory RouteRail.option(PlanOption o, {Key? key, required String originLabel, required String destLabel,
+          Widget? lotNote}) =>
+      RouteRail(
+        key: key,
+        legs: routeLegs(o),
+        departAt: o.departAt,
+        arriveAt: o.arriveAt,
+        originLabel: originLabel,
+        destLabel: destLabel,
+        drive: o.drive,
+        lot: o.lot,
+        firstStart: o.station.name,
+        lotNote: lotNote,
+      );
 
   @override
   Widget build(BuildContext context) {
-    final o = option;
-    final legs = routeLegs(o);
-    final drive = o.drive;
+    final drive = this.drive;
+    final lot = this.lot;
     final km = drive == null ? null : '${(drive.distanceM / 1000).toStringAsFixed(1)}km';
     final toll = drive == null || drive.toll <= 0 ? null : '통행료 ${won(drive.toll)}';
-    var t = o.departAt.add(Duration(minutes: legs.driveMin + legs.parkMin));
+    var t = departAt.add(Duration(minutes: legs.driveMin + legs.parkMin));
     final rows = <Widget>[
       _RailRow(
-        time: hhmm(o.departAt),
+        time: hhmm(departAt),
         rail: _RailPainter(_Node.start, dottedBelow: true),
         title: Text(originLabel, overflow: TextOverflow.ellipsis),
-        detailIcon: AppIcon.car,
-        detail: ['운전 ${legs.driveMin}분', ?km, ?toll].join(' · '),
+        detailIcon: lot == null ? null : AppIcon.car,
+        detail: lot == null ? null : ['운전 ${legs.driveMin}분', ?km, ?toll].join(' · '),
       ),
-      _RailRow(
-        time: hhmm(o.departAt.add(Duration(minutes: legs.driveMin))),
-        rail: _RailPainter(_Node.park, dottedBelow: true),
-        title: Text(o.lot.name),
-        detailIcon: AppIcon.walk,
-        detail: '주차·도보 ${legs.parkMin}분 · 역까지 ${o.lot.walkM}m',
-        extra: lotNote,
-      ),
+      if (lot != null)
+        _RailRow(
+          time: hhmm(departAt.add(Duration(minutes: legs.driveMin))),
+          rail: _RailPainter(_Node.park, dottedBelow: true),
+          title: Text(lot.name),
+          detailIcon: AppIcon.walk,
+          detail: '주차·도보 ${legs.parkMin}분 · ${parkAtDest ? '도착지' : '역'}까지 ${lot.walkM}m',
+          extra: lotNote,
+        ),
     ];
     for (final (i, r) in legs.rides.indexed) {
-      final c = lineColor(r.kind, r.name);
+      final c = lineColor(r.kind, r.name, r.busType);
       final first = i == 0;
       final detail = <String>[
         if (first && r.walkBefore > 0) '도보 ${r.walkBefore}분',
@@ -336,15 +371,15 @@ class RouteRail extends StatelessWidget {
         time: hhmm(t),
         rail: _RailPainter(_Node.stop, color: c, solidBelow: c),
         title: Wrap(crossAxisAlignment: WrapCrossAlignment.center, runSpacing: 3, children: [
-          Text(stopName(r, r.start.isNotEmpty ? r.start : (first ? o.station.name : ''))),
-          LineBadge(kind: r.kind, name: r.name),
+          Text(stopName(r, r.start.isNotEmpty ? r.start : (first ? firstStart : ''))),
+          LineBadge(kind: r.kind, name: r.name, busType: r.busType),
         ]),
         detail: detail.join(' · '),
       ));
       t = t.add(Duration(minutes: r.walkBefore + r.waitMin + r.minutes));
     }
     rows.add(_RailRow(
-      time: hhmm(o.arriveAt),
+      time: hhmm(arriveAt),
       rail: _RailPainter(_Node.end),
       title: Text('$destLabel 도착', overflow: TextOverflow.ellipsis),
       detail: legs.walkAfter > 0 ? '내려서 도보 ${legs.walkAfter}분' : null,
@@ -364,9 +399,9 @@ class LineBadges extends StatelessWidget {
     final lines = routeLines(legs);
     final shown = lines.isNotEmpty
         ? lines
-        : [for (final n in fallback) (kind: n.startsWith('버스') ? 'bus' : 'subway', name: n)];
+        : [for (final n in fallback) (kind: n.startsWith('버스') ? 'bus' : 'subway', name: n, busType: '')];
     return Row(mainAxisSize: MainAxisSize.min, children: [
-      for (final l in shown.take(3)) LineBadge(kind: l.kind, name: l.name),
+      for (final l in shown.take(3)) LineBadge(kind: l.kind, name: l.name, busType: l.busType),
     ]);
   }
 }

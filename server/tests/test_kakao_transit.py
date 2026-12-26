@@ -51,6 +51,16 @@ def test_total_is_step_sum_plus_first_and_last_walk(raw):
     assert bus_only.steps[-1].minutes == pytest.approx(12.6, abs=0.5)  # 약 680m
 
 
+def test_bus_type_from_first_vehicle(raw):
+    """버스 색 구분: 그 시각에 탈 수 있는 첫 버스의 종류. 지하철은 빈 글자."""
+    subway, mixed, bus_only = parse(raw)
+    assert all(s.bus_type == "" for s in subway.steps)
+    bus = next(s for s in mixed.steps if s.kind == "bus")
+    assert bus.name == "버스 421·507" and bus.bus_type == "seoul_trunk"  # 심야 버스는 낮에 빠진다
+    assert bus.reversed().bus_type == "seoul_trunk"
+    assert next(s for s in bus_only.steps if s.kind == "bus").bus_type == "express"  # 직행
+
+
 def test_fare_range_uses_high_side(raw):
     p = parse(raw)[1]
     assert p.fare == 3300 and p.fare_min == 2250 and p.fare_range == (2250, 3300)

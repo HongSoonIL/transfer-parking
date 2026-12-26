@@ -4,10 +4,10 @@
 비용 근거)만 문장으로 만들어 준다. 시각은 한국 시간 ISO 8601 (시간대 표기 없음).
 """
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from engine import ranking
-from engine.models import Baseline, DayType, Deadline, Lot, Option, PlanB, StationGroup, TransitPath
+from engine.models import Baseline, Cost, DayType, Deadline, Lot, Option, PlanB, StationGroup, TransitPath
 from engine.parking_status import ParkingStatus
 from service.planner import PlanRequest, PlanResult, Replan
 from service.present import (
@@ -94,6 +94,26 @@ def _transit_title(p: TransitPath) -> str:
     return "대중교통" if kinds else "도보"
 
 
+def steps_out(p: TransitPath) -> list[dict]:
+    """대중교통 구간들. 버스는 bus_type으로 색을 고른다 (engine.buses: seoul_trunk, gyeonggi_village …)."""
+    return [{"kind": s.kind, "kind_label": STEP_LABEL.get(s.kind, s.kind), "minutes": round(s.minutes),
+             "name": s.name, "start": s.start, "end": s.end, "bus_type": s.bus_type} for s in p.steps]
+
+
+def cost_out(c: Cost) -> dict:
+    return {
+        "total": c.total,
+        "complete": c.complete,
+        "fuel": c.fuel,
+        "toll": c.toll,
+        "parking": c.parking.amount,
+        "parking_basis": c.parking.basis,
+        "parking_basis_label": PARK_BASIS[c.parking.basis],
+        "parking_note": c.parking.note,
+        "transit": c.transit,
+    }
+
+
 def timeline(o: Option, dest_label: str) -> list[dict]:
     """경로 상세(F6) 구간: 운전 → 주차·도보 → 대중교통."""
     wait = round(o.first_wait_min)
@@ -117,17 +137,7 @@ def option_out(rank: int, o: Option, dt: DayType, dest_label: str) -> dict:
         "total_min": round(o.total_min),
         "depart_at": iso(o.depart_at),
         "arrive_at": iso(o.arrive_at),
-        "cost": {
-            "total": c.total,
-            "complete": c.complete,
-            "fuel": c.fuel,
-            "toll": c.toll,
-            "parking": c.parking.amount,
-            "parking_basis": c.parking.basis,
-            "parking_basis_label": PARK_BASIS[c.parking.basis],
-            "parking_note": c.parking.note,
-            "transit": c.transit,
-        },
+        "cost": cost_out(c),
         "route_label": f"운전 → 주차·도보 → {_transit_title(o.transit)}",
         "timeline": timeline(o, dest_label),
         "drive": {"distance_m": round(o.drive.distance_m), "minutes": round(o.drive.duration_min),
@@ -137,8 +147,7 @@ def option_out(rank: int, o: Option, dt: DayType, dest_label: str) -> dict:
             "first_wait_min": round(o.first_wait_min),
             "fare": o.transit.fare,
             "label": transit_label(o.transit),
-            "steps": [{"kind": s.kind, "kind_label": STEP_LABEL.get(s.kind, s.kind), "minutes": round(s.minutes),
-                       "name": s.name, "start": s.start, "end": s.end} for s in o.transit.steps],
+            "steps": steps_out(o.transit),
         },
         "lot": lot_out(o.lot, dt),
         "plan_b": plan_b_out(o.plan_b, dt),
@@ -148,10 +157,41 @@ def option_out(rank: int, o: Option, dt: DayType, dest_label: str) -> dict:
     }
 
 
-def baseline_out(b: Baseline | None, kind: str) -> dict:
+def baseline_route(b: Baseline, depart: datetime, dt: DayType) -> dict | None:
+    """비교 기준을 눌렀을 때 보여줄 경로 상세 (후보 카드의 timeline·drive·transit·lot·cost와 같은 꼴)."""
+    if b.total_min is None or b.cost_detail is None:
+        return None
+    out: dict = {
+        "depart_at": iso(depart),
+        "arrive_at": iso(depart + timedelta(minutes=round(b.total_min))),
+        "cost": cost_out(b.cost_detail),
+        "drive": None, "transit": None, "lot": None, "timeline": [],
+        "deadline": deadline_out(b.deadline), "plan_b": plan_b_out(b.plan_b, dt), "warnings": b.warnings,
+    }
+    if b.drive is not None:
+        walk = b.lot.walk_min if b.lot else 0
+        out["drive"] = {"distance_m": round(b.drive.distance_m), "minutes": round(b.drive.duration_min),
+                        "toll": b.drive.toll}
+        out["lot"] = lot_out(b.lot, dt) if b.lot else None
+        out["timeline"] = [
+            {"kind": "drive", "title": "운전", "minutes": round(b.drive.duration_min),
+             "detail": f"출발지 → {b.lot.name if b.lot else '도착지'} · {b.drive.distance_m / 1000:.1f}km"},
+            {"kind": "park_walk", "title": "주차·도보", "minutes": round(b.park_min + walk),
+             "detail": f"{b.lot.name} → 도착지 · 도보 {round(b.lot.walk_m)}m" if b.lot else "도착지 주차"},
+        ]
+    if b.transit is not None:
+        out["transit"] = {"minutes": round(b.total_min), "first_wait_min": round(b.first_wait_min),
+                          "fare": b.transit.fare, "label": transit_label(b.transit), "steps": steps_out(b.transit)}
+        out["timeline"] = [{"kind": "transit", "title": _transit_title(b.transit), "minutes": round(b.total_min),
+                            "detail": transit_label(b.transit)}]
+    return out
+
+
+def baseline_out(b: Baseline | None, kind: str, depart: datetime | None = None,
+                 dt: DayType = DayType.WEEKDAY) -> dict:
     if b is None:
         return {"kind": kind, "label": BASELINE_LABEL[kind], "ok": False, "total_min": None, "cost": None,
-                "cost_complete": False, "detail": "계산하지 못했어요"}
+                "cost_complete": False, "detail": "계산하지 못했어요", "route": None}
     return {
         "kind": b.kind,
         "label": BASELINE_LABEL[b.kind],
@@ -160,6 +200,7 @@ def baseline_out(b: Baseline | None, kind: str) -> dict:
         "cost": b.cost,
         "cost_complete": b.cost_complete,
         "detail": b.detail,
+        "route": baseline_route(b, depart, dt) if depart else None,
     }
 
 
@@ -178,8 +219,8 @@ def plan_out(r: PlanResult, plan_id: str | None = None) -> dict:
         "order_label": "빠른 순" if req.order == ranking.FAST else "저렴한 순",
         "fuel": {"kind": req.fuel, "label": FUEL_LABEL[req.fuel], "km_per_l": req.km_per_l,
                  "price": round(r.fuel_price), "region": r.fuel_region},
-        "baselines": [baseline_out(r.drive_baseline, "drive_through"),
-                      baseline_out(r.transit_baseline, "transit_only")],
+        "baselines": [baseline_out(r.drive_baseline, "drive_through", r.depart_at, r.day_type),
+                      baseline_out(r.transit_baseline, "transit_only", r.depart_at, r.day_type)],
         "options": [option_out(i, o, r.day_type, req.dest_label) for i, o in enumerate(r.options, 1)],
         "dominated": r.dominated,
         "skipped": [{"station": name, "reason": why} for name, why in r.skipped],

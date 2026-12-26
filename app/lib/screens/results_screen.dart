@@ -12,6 +12,7 @@ import '../ui/icons.dart';
 import '../ui/kit.dart';
 import '../ui/route_line.dart';
 import '../ui/theme.dart';
+import 'baseline_screen.dart';
 import 'detail_screen.dart';
 
 /// F3 후보 역 비교 목록 · F4 비교 기준 · F5 정렬(빠른 순·저렴한 순).
@@ -220,7 +221,16 @@ class ResultList extends StatelessWidget {
             child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               for (final (i, b) in r.baselines.indexed) ...[
                 if (i > 0) const SizedBox(width: 8),
-                Expanded(child: _BaselineBox(b)),
+                Expanded(
+                  child: _BaselineBox(
+                    b,
+                    onTap: b.ok && b.route != null
+                        ? () => Navigator.of(context).push(MaterialPageRoute(
+                              builder: (_) => BaselineScreen(baseline: b, route: b.route!, result: r),
+                            ))
+                        : null,
+                  ),
+                ),
               ],
             ]),
           ),
@@ -251,7 +261,7 @@ class ResultList extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(22, 14, 22, 0),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (r.dominated.isNotEmpty)
-              Text(keepAll('자가용으로 끝까지보다 느리고 비싸서 뺀 역: ${r.dominated.join(', ')}'), style: muted),
+              Text(keepAll('자가용으로 끝까지보다 비싸고 5분 이상 빠르지 않아 뺀 역: ${r.dominated.join(', ')}'), style: muted),
             for (final s in r.skipped) Text('계산하지 못한 역: $s', style: muted),
             Text(r.fuelText, style: muted),
           ]),
@@ -261,47 +271,54 @@ class ResultList extends StatelessWidget {
   }
 }
 
-/// 비교 기준 칸 (자가용으로 끝까지 · 대중교통만)
+/// 비교 기준 칸 (자가용으로 끝까지 · 대중교통만). 누르면 경로 상세 (BaselineScreen).
 class _BaselineBox extends StatelessWidget {
   final BaselineInfo b;
-  const _BaselineBox(this.b);
+  final VoidCallback? onTap;
+  const _BaselineBox(this.b, {this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final cost = b.cost == null ? '' : '${won(b.cost)}${b.costComplete ? '' : ' 이상'}';
-    return Tooltip(
-      message: b.detail.isEmpty ? b.label : b.detail,
-      triggerMode: TooltipTriggerMode.tap,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(13, 9, 13, 9),
-        decoration: BoxDecoration(color: AppColors.tint, borderRadius: BorderRadius.circular(18)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Ico(b.kind == 'drive_through' ? AppIcon.car : AppIcon.transit, size: 14, color: AppColors.sub),
-            const SizedBox(width: 4),
-            Flexible(
-              child: Text(b.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.sub)),
-            ),
-          ]),
-          const SizedBox(height: 2),
-          if (!b.ok)
-            const Text('계산하지 못했어요', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.sub))
-          else
-            Text.rich(
-              TextSpan(children: [
-                TextSpan(text: hm(b.totalMin)),
-                if (cost.isNotEmpty)
-                  TextSpan(
-                    text: '  $cost',
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: AppColors.sub),
-                  ),
-              ]),
-              style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, fontFeatures: tabular),
-            ),
+    final body = Padding(
+      padding: const EdgeInsets.fromLTRB(13, 9, 9, 9),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Ico(b.kind == 'drive_through' ? AppIcon.car : AppIcon.transit, size: 14, color: AppColors.sub),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Text(b.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.sub)),
+          ),
+          if (onTap != null) const Ico(AppIcon.chevronRight, size: 14, color: AppColors.faint),
         ]),
+        const SizedBox(height: 2),
+        if (!b.ok)
+          const Text('계산하지 못했어요', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.sub))
+        else
+          Text.rich(
+            TextSpan(children: [
+              TextSpan(text: hm(b.totalMin)),
+              if (cost.isNotEmpty)
+                TextSpan(
+                  text: '  $cost',
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: AppColors.sub),
+                ),
+            ]),
+            style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, fontFeatures: tabular),
+          ),
+      ]),
+    );
+    return Semantics(
+      button: onTap != null,
+      label: onTap == null ? null : '${b.label} 경로 보기',
+      child: Material(
+        color: AppColors.tint,
+        borderRadius: BorderRadius.circular(18),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(onTap: onTap, child: body),
       ),
     );
   }

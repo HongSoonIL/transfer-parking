@@ -32,7 +32,89 @@
    "total_min": 83,
    "cost": 75399,
    "cost_complete": true,
-   "detail": "도착지 주차 남산동 공영주차장 (도보 4분)"
+   "detail": "도착지 주차 남산동 공영주차장 (도보 4분)",
+   "route": {
+    "depart_at": "2026-11-20T08:00",
+    "arrive_at": "2026-11-20T09:23",
+    "cost": {
+     "total": 75399,
+     "complete": true,
+     "fuel": 15399,
+     "toll": 0,
+     "parking": 60000,
+     "parking_basis": "computed",
+     "parking_basis_label": "체류 시간 기준",
+     "parking_note": "",
+     "transit": 0
+    },
+    "drive": {
+     "distance_m": 49650,
+     "minutes": 76,
+     "toll": 0
+    },
+    "transit": null,
+    "lot": {
+     "lot_id": "national:dest",
+     "name": "남산동 공영주차장",
+     "lat": 37.562989,
+     "lng": 126.986325,
+     "capacity": 300,
+     "lot_type": "노외",
+     "is_transfer_lot": false,
+     "walk_m": 280,
+     "walk_min": 4.0,
+     "fee_text": "기본 5분 500원, 추가 5분당 500원",
+     "hours_text": "24시간",
+     "is_24h": true,
+     "reference_date": "2026-10-15"
+    },
+    "timeline": [
+     {
+      "kind": "drive",
+      "title": "운전",
+      "minutes": 76,
+      "detail": "출발지 → 남산동 공영주차장 · 49.6km"
+     },
+     {
+      "kind": "park_walk",
+      "title": "주차·도보",
+      "minutes": 7,
+      "detail": "남산동 공영주차장 → 도착지 · 도보 280m"
+     }
+    ],
+    "deadline": null,
+    "plan_b": {
+     "kind": "drive_through",
+     "kind_label": "자가용으로 끝까지",
+     "label": "자가용으로 끝까지 · 회현동 공영주차장",
+     "extra_min": 9,
+     "lot": {
+      "lot_id": "national:dest2",
+      "name": "회현동 공영주차장",
+      "lat": 37.5585,
+      "lng": 126.979,
+      "capacity": 300,
+      "lot_type": "노외",
+      "is_transfer_lot": false,
+      "walk_m": 760,
+      "walk_min": 10.9,
+      "fee_text": "기본 5분 500원, 추가 5분당 500원",
+      "hours_text": "24시간",
+      "is_24h": true,
+      "reference_date": "2026-10-15"
+     },
+     "station": null,
+     "deadline": null,
+     "parking_status": {
+      "level": "caution",
+      "label": "주의",
+      "text": "자리가 없을 수 있어요",
+      "basis": "실시간 정보가 없어요",
+      "live": false
+     }
+    },
+    "warnings": []
+   }
   },
   {
    "kind": "transit_only",
@@ -41,7 +123,126 @@
    "total_min": 108,
    "cost": 7600,
    "cost_complete": true,
-   "detail": "버스 90 → 경의중앙선 → GTX-A → 4호선"
+   "detail": "버스 90 → 경의중앙선 → GTX-A → 4호선",
+   "route": {
+    "depart_at": "2026-11-20T08:00",
+    "arrive_at": "2026-11-20T09:48",
+    "cost": {
+     "total": 7600,
+     "complete": true,
+     "fuel": 0,
+     "toll": 0,
+     "parking": 0,
+     "parking_basis": "free",
+     "parking_basis_label": "무료",
+     "parking_note": "",
+     "transit": 7600
+    },
+    "drive": null,
+    "lot": null,
+    "transit": {
+     "minutes": 108,
+     "first_wait_min": 0,
+     "fare": 3800,
+     "label": "버스 90 → 경의중앙선 → GTX-A → 4호선",
+     "steps": [
+      {
+       "kind": "walk",
+       "kind_label": "도보",
+       "minutes": 3,
+       "name": "",
+       "start": "",
+       "end": "",
+       "bus_type": ""
+      },
+      {
+       "kind": "bus",
+       "kind_label": "버스",
+       "minutes": 22,
+       "name": "버스 90",
+       "start": "파평면사무소",
+       "end": "문산역",
+       "bus_type": "city"
+      },
+      {
+       "kind": "walk",
+       "kind_label": "도보",
+       "minutes": 4,
+       "name": "",
+       "start": "",
+       "end": "",
+       "bus_type": ""
+      },
+      {
+       "kind": "subway",
+       "kind_label": "지하철",
+       "minutes": 28,
+       "name": "경의중앙선",
+       "start": "문산",
+       "end": "대곡",
+       "bus_type": ""
+      },
+      {
+       "kind": "walk",
+       "kind_label": "도보",
+       "minutes": 8,
+       "name": "",
+       "start": "",
+       "end": "",
+       "bus_type": ""
+      },
+      {
+       "kind": "subway",
+       "kind_label": "지하철",
+       "minutes": 12,
+       "name": "GTX-A",
+       "start": "대곡",
+       "end": "서울역",
+       "bus_type": ""
+      },
+      {
+       "kind": "walk",
+       "kind_label": "도보",
+       "minutes": 8,
+       "name": "",
+       "start": "",
+       "end": "",
+       "bus_type": ""
+      },
+      {
+       "kind": "subway",
+       "kind_label": "지하철",
+       "minutes": 4,
+       "name": "4호선",
+       "start": "서울역",
+       "end": "명동",
+       "bus_type": ""
+      },
+      {
+       "kind": "walk",
+       "kind_label": "도보",
+       "minutes": 2,
+       "name": "",
+       "start": "",
+       "end": "",
+       "bus_type": ""
+      }
+     ]
+    },
+    "timeline": [
+     {
+      "kind": "transit",
+      "title": "대중교통",
+      "minutes": 108,
+      "detail": "버스 90 → 경의중앙선 → GTX-A → 4호선"
+     }
+    ],
+    "deadline": null,
+    "plan_b": null,
+    "warnings": [
+     "버스 배차 간격을 몰라 버스 대기 시간은 빼고 계산했어요"
+    ]
+   }
   }
  ],
  "options": [
@@ -108,7 +309,8 @@
       "minutes": 13,
       "name": "",
       "start": "",
-      "end": ""
+      "end": "",
+      "bus_type": ""
      },
      {
       "kind": "subway",
@@ -116,7 +318,8 @@
       "minutes": 27,
       "name": "경의중앙선",
       "start": "월롱",
-      "end": "대곡"
+      "end": "대곡",
+      "bus_type": ""
      },
      {
       "kind": "walk",
@@ -124,7 +327,8 @@
       "minutes": 4,
       "name": "",
       "start": "",
-      "end": ""
+      "end": "",
+      "bus_type": ""
      },
      {
       "kind": "subway",
@@ -132,7 +336,8 @@
       "minutes": 12,
       "name": "GTX-A",
       "start": "대곡",
-      "end": "서울역"
+      "end": "서울역",
+      "bus_type": ""
      },
      {
       "kind": "walk",
@@ -140,7 +345,8 @@
       "minutes": 1,
       "name": "",
       "start": "",
-      "end": ""
+      "end": "",
+      "bus_type": ""
      },
      {
       "kind": "bus",
@@ -148,7 +354,8 @@
       "minutes": 8,
       "name": "버스 900",
       "start": "가짜정류장A",
-      "end": "가짜정류장C"
+      "end": "가짜정류장C",
+      "bus_type": "seoul_trunk"
      },
      {
       "kind": "walk",
@@ -156,7 +363,8 @@
       "minutes": 2,
       "name": "",
       "start": "",
-      "end": ""
+      "end": "",
+      "bus_type": ""
      }
     ]
    },
@@ -302,7 +510,8 @@
       "minutes": 2,
       "name": "",
       "start": "",
-      "end": ""
+      "end": "",
+      "bus_type": ""
      },
      {
       "kind": "bus",
@@ -310,7 +519,8 @@
       "minutes": 65,
       "name": "버스 9709",
       "start": "가짜역",
-      "end": "명동"
+      "end": "명동",
+      "bus_type": "express"
      },
      {
       "kind": "walk",
@@ -318,7 +528,8 @@
       "minutes": 3,
       "name": "",
       "start": "",
-      "end": ""
+      "end": "",
+      "bus_type": ""
      }
     ]
    },

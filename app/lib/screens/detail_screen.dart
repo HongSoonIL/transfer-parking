@@ -252,8 +252,8 @@ class _DetailScreenState extends State<DetailScreen> {
                     '${ch.transitLabel == null ? '' : ' · ${ch.transitLabel}'}'),
                 style: const TextStyle(fontSize: 12.5, color: AppColors.sub)),
           ),
-        RouteRail(
-          option: o,
+        RouteRail.option(
+          o,
           originLabel: widget.result.originLabel,
           destLabel: widget.result.destLabel,
           lotNote: ch.switched || status == null || status.level == 'relaxed'

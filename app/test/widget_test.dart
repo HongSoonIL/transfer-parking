@@ -13,11 +13,13 @@ import 'package:transfer_parking/format.dart';
 import 'package:transfer_parking/main.dart';
 import 'package:transfer_parking/models.dart';
 import 'package:transfer_parking/navigation.dart';
+import 'package:transfer_parking/screens/baseline_screen.dart';
 import 'package:transfer_parking/screens/detail_screen.dart';
 import 'package:transfer_parking/route_legs.dart';
 import 'package:transfer_parking/screens/results_screen.dart';
 import 'package:transfer_parking/screens/search_screen.dart';
 import 'package:transfer_parking/settings.dart';
+import 'package:transfer_parking/ui/lines.dart';
 import 'package:transfer_parking/ui/route_line.dart';
 import 'package:transfer_parking/ui/theme.dart';
 
@@ -305,6 +307,78 @@ void main() {
     expect(stopName(legs.rides.last, '가짜정류장A'), '가짜정류장A');
   });
 
+  test('bus colors follow Seoul and Gyeonggi bus types', () {
+    final r = PlanResult.fromJson(samplePlan());
+    final wollong = r.options.firstWhere((o) => o.station.name == '월롱');
+    final bus = routeLegs(wollong).rides.last;
+    expect(bus.busType, 'seoul_trunk');
+    expect(routeLines(routeLegs(wollong)).last.busType, 'seoul_trunk'); // 머리 배지 '버스'도 첫 버스 색
+    expect(lineColor('bus', '버스 501', 'seoul_trunk'), const Color(0xFF3D5BAB)); // 서울 간선 파랑
+    expect(lineColor('bus', '버스 동작01', 'seoul_village'), isNot(lineColor('bus', '버스 5511', 'seoul_branch')));
+    expect(lineColor('bus', '버스 075', 'gyeonggi_village'), isNot(lineColor('bus', '버스 동작01', 'seoul_village')));
+    expect(lineColor('bus', '버스 1200', 'express'), const Color(0xFFE60012)); // 직행좌석·광역 빨강
+    expect(lineColor('bus', '버스 900'), busColor); // 종류를 모르면 기본 파랑
+    expect(lineColor('subway', 'GTX-A', 'express'), lineColor('subway', 'GTX-A')); // 지하철은 상관없음
+  });
+
+  group('F4 비교 기준 상세', () {
+    late AppSettings settings;
+    late PlanResult r;
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({'vehicle.km_per_l': 12.0});
+      settings = await AppSettings.load();
+      r = PlanResult.fromJson(samplePlan());
+    });
+
+    test('baseline routes parse', () {
+      final drive = r.baselines.firstWhere((b) => b.kind == 'drive_through').route!;
+      expect(drive.lot!.name, '남산동 공영주차장');
+      expect(drive.planB!.lot!.name, '회현동 공영주차장');
+      expect(baselineLegs(drive).driveMin, 76);
+      expect(baselineLegs(drive).rides, isEmpty);
+      final transit = r.baselines.firstWhere((b) => b.kind == 'transit_only').route!;
+      final legs = baselineLegs(transit);
+      expect(legs.driveMin, 0);
+      expect(legs.rides.map((l) => l.name), ['버스 90', '경의중앙선', 'GTX-A', '4호선']);
+      expect(legs.rides.first.busType, 'city');
+    });
+
+    testWidgets('tapping 대중교통만 opens its route', (tester) async {
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: ResultList(result: r, settings: settings))));
+      await tester.tap(find.text('대중교통만'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BaselineScreen), findsOneWidget);
+      expect(find.byType(RouteRail), findsOneWidget);
+      expect(find.text('파평면사무소'), findsOneWidget); // 첫 버스 타는 곳
+      expect(find.text('대곡역'), findsOneWidget);
+      expect(find.text('명동역 도착'), findsOneWidget);
+      expect(find.text('도착지 주차장'), findsNothing); // 주차하지 않는다
+    });
+
+    testWidgets('tapping 자가용으로 끝까지 shows the destination lot and its plan B', (tester) async {
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: ResultList(result: r, settings: settings))));
+      await tester.tap(find.text('자가용으로 끝까지'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BaselineScreen), findsOneWidget);
+      expect(find.text('남산동 공영주차장'), findsWidgets); // 노선도 P 줄과 주차장 칸
+      expect(find.textContaining('도착지까지 280m'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('자가용으로 끝까지 · 회현동 공영주차장'), 300,
+          scrollable: find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)));
+      expect(find.text('플랜 B · 자리 없으면'), findsOneWidget);
+    });
+
+    testWidgets('a baseline without a route is not tappable', (tester) async {
+      final j = samplePlan();
+      ((j['baselines'] as List)[1] as Map<String, dynamic>)['route'] = null;
+      await tester.pumpWidget(
+          MaterialApp(home: Scaffold(body: ResultList(result: PlanResult.fromJson(j), settings: settings))));
+      await tester.tap(find.text('대중교통만'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BaselineScreen), findsNothing);
+    });
+  });
+
   test('compare to driving reads as one Korean sentence', () {
     final r = PlanResult.fromJson(samplePlan());
     final drive = r.baselines.first;
@@ -338,6 +412,9 @@ void main() {
           'detail ${o.station.name}',
           DetailScreen(option: o, result: r, settings: settings, alarms: FakeAlarms(), navigate: (_, _) async => true),
         );
+      }
+      for (final b in r.baselines) {
+        await fits('baseline ${b.kind}', BaselineScreen(baseline: b, route: b.route!, result: r));
       }
     }
   });

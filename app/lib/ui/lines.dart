@@ -37,19 +37,34 @@ const _lineInks = {
   '경의중앙선': Color(0xFF2E7D5F),
 };
 
-/// 버스는 종류(간선·지선·광역)를 몰라서 한 색으로 그린다
+/// 버스 종류를 모를 때 (TMAP 보조 경로 등). 서울 간선과 같은 파랑.
 const busColor = Color(0xFF3D5BAB);
 const _otherColor = Color(0xFF6B7F99);
 
-Color lineColor(String kind, String name) {
-  if (kind == 'bus' || name.startsWith('버스')) return busColor;
+/// 버스 색: 서울(간선 파랑 · 지선 초록 · 순환 노랑 · 마을 연두)과
+/// 경기(일반 초록 · 좌석 하늘 · 마을 노랑), 직행좌석·광역·M버스는 빨강.
+/// 키는 서버 engine/buses.py의 bus_type.
+const busColors = {
+  'seoul_trunk': Color(0xFF3D5BAB),
+  'seoul_branch': Color(0xFF53B332),
+  'seoul_circular': Color(0xFFF2B70A),
+  'seoul_village': Color(0xFF8DC63F),
+  'gyeonggi_village': Color(0xFFF5C400),
+  'city': Color(0xFF16A06A),
+  'seat': Color(0xFF2B9FDC),
+  'express': Color(0xFFE60012),
+};
+
+/// 노선 선 색. 버스는 종류(busType)로 고른다.
+Color lineColor(String kind, String name, [String busType = '']) {
+  if (kind == 'bus' || name.startsWith('버스')) return busColors[busType] ?? busColor;
   return _lineColors[name] ?? _otherColor;
 }
 
-Color lineInk(String kind, String name) {
+Color lineInk(String kind, String name, [String busType = '']) {
   final known = _lineInks[name];
   if (known != null) return known;
-  final hsl = HSLColor.fromColor(lineColor(kind, name));
+  final hsl = HSLColor.fromColor(lineColor(kind, name, busType));
   return hsl.withLightness((hsl.lightness * 0.78).clamp(0.0, 0.4)).toColor();
 }
 
@@ -65,11 +80,12 @@ String lineBadgeText(String name) {
 class LineBadge extends StatelessWidget {
   final String kind;
   final String name;
-  const LineBadge({super.key, required this.kind, required this.name});
+  final String busType;
+  const LineBadge({super.key, required this.kind, required this.name, this.busType = ''});
 
   @override
   Widget build(BuildContext context) {
-    final bg = lineColor(kind, name);
+    final bg = lineColor(kind, name, busType);
     final fg = bg.computeLuminance() > 0.4 ? AppColors.ink : Colors.white;
     return Container(
       margin: const EdgeInsets.only(left: 5),

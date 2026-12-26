@@ -194,13 +194,17 @@ class TransitStep {
   final String name;
   final String start;
   final String end;
+  /// 버스 색 구분 (server engine/buses.py): seoul_trunk · seoul_branch · seoul_circular · seoul_village ·
+  /// gyeonggi_village · city · seat · express. 모르면 빈 글자.
+  final String busType;
 
   TransitStep.fromJson(Map<String, dynamic> j)
       : kind = j['kind'] as String? ?? 'other',
         minutes = _int(j['minutes']) ?? 0,
         name = j['name'] as String? ?? '',
         start = j['start'] as String? ?? '',
-        end = j['end'] as String? ?? '';
+        end = j['end'] as String? ?? '',
+        busType = j['bus_type'] as String? ?? '';
 }
 
 class TransitInfo {
@@ -256,13 +260,14 @@ class PlanOption {
 }
 
 class BaselineInfo {
-  final String kind;
+  final String kind; // drive_through | transit_only
   final String label;
   final bool ok;
   final int? totalMin;
   final int? cost;
   final bool costComplete;
   final String detail;
+  final BaselineRoute? route; // 눌렀을 때 보여줄 경로 (계산하지 못했으면 null)
 
   BaselineInfo.fromJson(Map<String, dynamic> j)
       : kind = j['kind'] as String,
@@ -271,7 +276,36 @@ class BaselineInfo {
         totalMin = _int(j['total_min']),
         cost = _int(j['cost']),
         costComplete = j['cost_complete'] as bool? ?? false,
-        detail = j['detail'] as String? ?? '';
+        detail = j['detail'] as String? ?? '',
+        route = _map(j['route']) == null ? null : BaselineRoute.fromJson(_map(j['route'])!);
+}
+
+/// 비교 기준의 경로 상세. 자가용으로 끝까지는 운전 → 도착지 주차장, 대중교통만은 구간들.
+class BaselineRoute {
+  final DateTime departAt;
+  final DateTime arriveAt;
+  final CostInfo cost;
+  final List<TimelineLeg> timeline;
+  final DriveInfo? drive;
+  final TransitInfo? transit;
+  final LotInfo? lot; // 자가용으로 끝까지의 도착지 주차장
+  final DeadlineInfo? deadline;
+  final PlanBInfo? planB; // 도착지 주차장이 차 있을 때 다른 주차장
+  final List<String> warnings;
+
+  BaselineRoute.fromJson(Map<String, dynamic> j)
+      : departAt = _dt(j['depart_at'])!,
+        arriveAt = _dt(j['arrive_at'])!,
+        cost = CostInfo.fromJson(_map(j['cost'])!),
+        timeline = (j['timeline'] as List? ?? const [])
+            .map((e) => TimelineLeg.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        drive = DriveInfo.maybe(j['drive']),
+        transit = TransitInfo.maybe(j['transit']),
+        lot = _map(j['lot']) == null ? null : LotInfo.fromJson(_map(j['lot'])!),
+        deadline = DeadlineInfo.maybe(j['deadline']),
+        planB = _map(j['plan_b']) == null ? null : PlanBInfo.fromJson(_map(j['plan_b'])!),
+        warnings = _strs(j['warnings']);
 }
 
 class PlanResult {

@@ -50,7 +50,7 @@ class PlanResult:
     drive_baseline: Baseline | None
     transit_baseline: Baseline | None
     skipped: list[tuple[str, str]] = field(default_factory=list)  # (역 이름, 이유)
-    dominated: list[str] = field(default_factory=list)  # 자가용보다 느리고 비싸서 뺀 역
+    dominated: list[str] = field(default_factory=list)  # 자가용보다 비싸고 5분 이상 빠르지 않아 뺀 역
     evaluated: list[Option] = field(default_factory=list)  # 정밀 계산한 후보 전체 (검증용)
     quota_exceeded: bool = False  # 대중교통 일일 한도(카카오·TMAP 모두)에 걸려 일부(또는 전부)를 계산하지 못함
     notices: list[str] = field(default_factory=list)  # 결과 전체에 대한 안내
@@ -393,10 +393,18 @@ class Planner:
                                fuel_price=self.fuel_price,
                                parking=parking or fees.FeeEstimate(None, "unknown"), transit_fare=0)
         detail = f"도착지 주차 {lot.name} (도보 {walk:.0f}분)" if lot else "도착지 주변 주차장 정보 없음"
+        warnings = []
         if lot and parking and parking.amount is None:
             detail += " · 요금 정보 없음"
-        return Baseline("drive_through", drive.duration_min + config.PARK_MIN + walk, cost.total,
-                        cost.complete, detail), lot
+            warnings.append("주차 요금 정보가 없어 비용에서 뺐어요")
+        base = Baseline("drive_through", drive.duration_min + config.PARK_MIN + walk, cost.total,
+                        cost.complete, detail, cost_detail=cost, drive=drive, lot=lot, park_min=config.PARK_MIN,
+                        warnings=warnings)
+        if lot:
+            base.deadline = self._dest_deadline(lot)
+            # 도착지 주차장이 차 있으면 도착지의 다른 주차장 (플랜 B, 새 조회 없음)
+            base.plan_b = self._to_plan_b(None, lot, self._replacement(None, [], {lot.lot_id}), None, parked_at)
+        return base, lot
 
     def _transit_baseline(self) -> Baseline | None:
         try:
@@ -413,4 +421,9 @@ class Planner:
         rides = [s.name for s in p.steps if s.kind != "walk"]
         notes = [n for n in (BUS_WAIT_NOTE if _has_bus(p) else None, fare_range_note(p)) if n]
         detail = " → ".join(rides) + (f" ({' · '.join(notes)})" if notes else "")
-        return Baseline("transit_only", expected_min(p, config.TRANSIT_WAIT_FACTOR), 2 * p.fare, True, detail)
+        first = p.first_ride
+        first_wait = (first.interval_min or 0) * config.TRANSIT_WAIT_FACTOR if first else 0.0
+        cost = fees.total_cost(drive_m=0, toll=0, km_per_l=self.req.km_per_l, fuel_price=self.fuel_price,
+                               parking=fees.FeeEstimate(0, "free"), transit_fare=p.fare)
+        return Baseline("transit_only", expected_min(p, config.TRANSIT_WAIT_FACTOR), 2 * p.fare, True, detail,
+                        cost_detail=cost, transit=p, first_wait_min=first_wait, warnings=notes)

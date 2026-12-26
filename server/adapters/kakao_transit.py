@@ -17,6 +17,7 @@ import re
 from datetime import date, datetime, timedelta
 
 import config
+from engine.buses import bus_class
 from engine.geo import haversine_m
 from engine.lines import canonical_line
 from engine.models import DayType, Point, TransitPath, TransitStep
@@ -122,8 +123,12 @@ def _step(props: dict, at: datetime, day: DayType) -> TransitStep | None:
         return TransitStep("walk", minutes)
     if kind not in ("SUBWAY", "BUS"):
         return None  # 기차·고속버스 등은 환승주차 경로에서 뺀다 (TMAP과 같음)
-    names = [v.get("name") or "" for v in props.get("vehicles") or []]
-    names = [n for n in dict.fromkeys(names) if n and available(n, at, day)]
+    types: dict[str, str] = {}  # 노선 이름 → 종류 ('간선', '마을' ...). 처음 나온 것
+    for v in props.get("vehicles") or []:
+        n = v.get("name") or ""
+        if n and available(n, at, day):
+            types.setdefault(n, v.get("type") or "")
+    names = list(types)
     if not names:
         return None
     stops = [s.get("name", "") for s in props.get("stops") or []]
@@ -131,8 +136,9 @@ def _step(props: dict, at: datetime, day: DayType) -> TransitStep | None:
     if kind == "SUBWAY":
         line = canonical_line(names[0])
         return TransitStep("subway", minutes, name=line or names[0], start=start, end=end, line=line, stops=stops)
-    # 같은 구간에 탈 수 있는 버스가 여럿이면 세 개까지 보여준다 ('버스 104·463·604')
-    return TransitStep("bus", minutes, name="버스 " + "·".join(names[:3]), start=start, end=end, stops=stops)
+    # 같은 구간에 탈 수 있는 버스가 여럿이면 세 개까지 보여준다 ('버스 104·463·604'). 색은 첫 버스 종류로
+    return TransitStep("bus", minutes, name="버스 " + "·".join(names[:3]), start=start, end=end, stops=stops,
+                       bus_type=bus_class(types[names[0]], names[0]))
 
 
 def _fare(fare: dict | None) -> tuple[int, int | None]:

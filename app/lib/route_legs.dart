@@ -13,6 +13,7 @@ class RideLeg {
   final int minutes; // 타고 가는 시간
   final int waitMin; // 첫 열차·버스 대기 (첫 구간만)
   final int walkBefore; // 타기 전에 걷는 시간 (역 안·갈아타기 도보)
+  final String busType; // 버스 색 구분 (TransitStep.busType)
 
   const RideLeg({
     required this.kind,
@@ -22,6 +23,7 @@ class RideLeg {
     required this.minutes,
     this.waitMin = 0,
     this.walkBefore = 0,
+    this.busType = '',
   });
 
   /// 타는 곳에서 내릴 때까지 (대기 포함). 띠 글자에 쓴다.
@@ -47,12 +49,18 @@ class RouteLegs {
   int get spanMin => driveMin + transitMin;
 }
 
-RouteLegs routeLegs(PlanOption o) {
-  int leg(String kind) => o.timeline.where((l) => l.kind == kind).fold(0, (a, l) => a + l.minutes);
-  final transit = leg('transit');
+/// 구간 시간과 대중교통 구간으로 노선도를 만든다. 구간 정보가 없으면 대중교통을 한 덩어리(fallbackName)로 그린다.
+RouteLegs buildLegs({
+  required int driveMin,
+  required int parkMin,
+  required int transitMin,
+  TransitInfo? transit,
+  String fallbackName = '대중교통',
+  String fallbackStart = '',
+}) {
   final rides = <RideLeg>[];
   var walk = 0;
-  for (final s in o.transit?.steps ?? const <TransitStep>[]) {
+  for (final s in transit?.steps ?? const <TransitStep>[]) {
     if (s.kind == 'walk') {
       walk += s.minutes;
       continue;
@@ -63,37 +71,46 @@ RouteLegs routeLegs(PlanOption o) {
       start: s.start,
       end: s.end,
       minutes: s.minutes,
-      waitMin: rides.isEmpty ? o.transit!.firstWaitMin : 0,
+      waitMin: rides.isEmpty ? transit!.firstWaitMin : 0,
       walkBefore: walk,
+      busType: s.busType,
     ));
     walk = 0;
   }
-  if (rides.isEmpty && o.transit == null && transit > 0) {
+  if (rides.isEmpty && transit == null && transitMin > 0) {
     // 구간 정보가 없는 응답이면 한 덩어리로 그린다
-    rides.add(RideLeg(
-      kind: 'other',
-      name: o.station.lines.isNotEmpty ? o.station.lines.first : '대중교통',
-      start: o.station.name,
-      end: '',
-      minutes: transit,
-    ));
+    rides.add(RideLeg(kind: 'other', name: fallbackName, start: fallbackStart, end: '', minutes: transitMin));
   }
-  return RouteLegs(
-    driveMin: leg('drive'),
-    parkMin: leg('park_walk'),
-    transitMin: transit,
-    rides: rides,
-    walkAfter: walk,
-  );
+  return RouteLegs(driveMin: driveMin, parkMin: parkMin, transitMin: transitMin, rides: rides, walkAfter: walk);
 }
 
-/// 경로에 나오는 노선 (같은 노선은 한 번). 버스는 번호 없이 '버스' 하나로 묶는다.
-List<({String kind, String name})> routeLines(RouteLegs legs) {
+int _leg(List<TimelineLeg> timeline, String kind) =>
+    timeline.where((l) => l.kind == kind).fold(0, (a, l) => a + l.minutes);
+
+RouteLegs routeLegs(PlanOption o) => buildLegs(
+      driveMin: _leg(o.timeline, 'drive'),
+      parkMin: _leg(o.timeline, 'park_walk'),
+      transitMin: _leg(o.timeline, 'transit'),
+      transit: o.transit,
+      fallbackName: o.station.lines.isNotEmpty ? o.station.lines.first : '대중교통',
+      fallbackStart: o.station.name,
+    );
+
+/// 비교 기준(자가용으로 끝까지 · 대중교통만)의 노선도
+RouteLegs baselineLegs(BaselineRoute r) => buildLegs(
+      driveMin: _leg(r.timeline, 'drive'),
+      parkMin: _leg(r.timeline, 'park_walk'),
+      transitMin: _leg(r.timeline, 'transit'),
+      transit: r.transit,
+    );
+
+/// 경로에 나오는 노선 (같은 노선은 한 번). 버스는 번호 없이 '버스' 하나로 묶고, 색은 처음 타는 버스 종류로 한다.
+List<({String kind, String name, String busType})> routeLines(RouteLegs legs) {
   final seen = <String>{};
-  final out = <({String kind, String name})>[];
+  final out = <({String kind, String name, String busType})>[];
   for (final r in legs.rides) {
     final name = r.kind == 'bus' ? '버스' : r.name;
-    if (seen.add(name)) out.add((kind: r.kind, name: name));
+    if (seen.add(name)) out.add((kind: r.kind, name: name, busType: r.busType));
   }
   return out;
 }

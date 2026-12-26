@@ -89,6 +89,22 @@ def test_plans_cards(client):
     assert wollong["plan_b"]["parking_status"]["text"]
 
 
+def test_baselines_have_route_detail(client):
+    """비교 기준을 눌렀을 때 보여줄 경로: 자가용은 운전 → 도착지 주차장, 대중교통만은 구간과 버스 색 구분."""
+    data = client.post("/plans", json=BODY).json()
+    drive, transit = data["baselines"]
+    d = drive["route"]
+    assert [l["kind"] for l in d["timeline"]] == ["drive", "park_walk"]
+    assert d["lot"]["name"] == "남산동 공영주차장" and d["drive"]["minutes"] > 0
+    assert d["cost"]["total"] == drive["cost"] and d["cost"]["transit"] == 0
+    assert d["deadline"] is not None and d["transit"] is None
+    t = transit["route"]
+    assert t["drive"] is None and t["lot"] is None
+    assert t["cost"]["total"] == transit["cost"] and t["cost"]["fuel"] == 0
+    assert t["transit"]["steps"] and all("bus_type" in s for s in t["transit"]["steps"])
+    assert t["arrive_at"] > t["depart_at"] == data["depart_at"]
+
+
 def test_plans_no_probability_wording(client):
     text = json.dumps(client.post("/plans", json=BODY).json(), ensure_ascii=False)
     assert not re.search(r"확률|퍼센트|\d+\s*%", text)

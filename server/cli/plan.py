@@ -102,7 +102,7 @@ def render_evaluated(r: PlanResult) -> str:
     dominated = set(r.dominated)
     out = [f"정밀 계산한 후보 {len(r.evaluated)}곳 (직선거리 점수 상위 {config.CANDIDATE_PRECISE_LIMIT}곳)"]
     for o in sorted(r.evaluated, key=lambda o: ranking.sort_key(o, r.request.order)):
-        state = "표시" if id(o) in shown else ("자가용보다 느리고 비쌈" if o.station.name in dominated else "순위 밖")
+        state = "표시" if id(o) in shown else ("자가용보다 비싸고 5분 이상 빠르지 않음" if o.station.name in dominated else "순위 밖")
         out.append(f"  {o.station.name}역 ({' · '.join(o.station.lines)}) {hm(o.total_min)} · {won(o.cost.total)}"
                    f" · 운전 {hm(o.drive.duration_min)} + 대중교통 {hm(o.transit_min)} · {o.lot.name} → {state}")
     return "\n".join(out) + "\n"
@@ -152,7 +152,7 @@ def render(r: PlanResult) -> str:
             out.append(f"   ! {w}")
         out.append("")
     if r.dominated:
-        out.append(f"자가용으로 끝까지보다 느리고 비싸서 뺀 역: {', '.join(r.dominated)}")
+        out.append(f"자가용으로 끝까지보다 비싸고 5분 이상 빠르지 않아 뺀 역: {', '.join(r.dominated)}")
     for name, why in r.skipped:
         out.append(f"계산하지 못한 역: {name} ({why})")
     for n in r.notices:

@@ -39,6 +39,33 @@ def test_select_candidates_keeps_one_per_line_before_filling():
     assert "GTX" in [g.name for g in got] and len(got) == 3
 
 
+def test_select_candidates_counts_every_line_of_a_transfer_station():
+    # 화정(3호선)이 점수가 가장 좋고, 대곡은 3호선·GTX-A 환승역. 첫 노선만 보면 대곡이 3호선 자리를 잃고 빠진다
+    line3 = [group(f"h{i}", f"3호선{i}", Point(37.85 - i * 0.01, 126.83 + i * 0.01), [lot(i)], line="3호선")
+             for i in range(3)]
+    others = [group(f"o{i}", f"기타{i}", Point(37.80 - i * 0.01, 126.86 + i * 0.01), [lot(10 + i)], line=f"{i}호선x")
+              for i in range(2)]
+    daegok = StationGroup("d", "대곡", ["3호선", "GTX-A"], Point(37.72, 126.73), [lot(20)])
+    got = select_candidates(ORIGIN, DEST, line3 + others + [daegok], radius_m=30_000, limit=4)
+    assert "대곡" in [g.name for g in got] and len(got) == 4
+
+
+def test_bus_class_seoul_and_gyeonggi():
+    from engine.buses import bus_class
+
+    assert bus_class("간선", "501") == "seoul_trunk"
+    assert bus_class("지선", "5511") == "seoul_branch"
+    assert bus_class("마을", "동작01") == "seoul_village"
+    assert bus_class("마을", "영등포10") == "seoul_village"
+    assert bus_class("마을", "075") == "gyeonggi_village"
+    assert bus_class("일반", "92-1") == "city"
+    assert bus_class("좌석", "830") == "seat"
+    assert bus_class("직행", "1200") == "express"
+    assert bus_class("광역", "M7111") == "express"
+    assert bus_class("공항", "6001") == ""
+    assert bus_class(None, "501") == ""
+
+
 def test_ordered_lots_prefers_public_large_cheap_close():
     attached = lot(1, fee=FeeRule(is_free=True), lot_type="부설")
     small = lot(2, fee=FeeRule(is_free=True), cap=10)
@@ -84,6 +111,21 @@ def test_dominated_by_drive_is_removed():
     assert [o.station.key for o in rank([slow_pricey, slow_cheap], FAST, drive, 5)] == ["Y"]
     # 자가용 비용을 모르면 빼지 않는다
     assert not dominated_by_drive(slow_pricey, Baseline("drive_through", 80, 20000, False))
+
+
+def test_pricier_option_must_be_five_minutes_faster_than_driving():
+    # 2026-12-27 노들역: 자가용 64분 25,995원, 노들 62분 44,737원 → 뺀다
+    drive = Baseline("drive_through", 64, 25995, True)
+    barely = option("N", total_drive=36, transit=20, cost=44737)  # 62분 (주차·도보 6분 포함)
+    enough = option("F", total_drive=30, transit=23, cost=44737)  # 59분, 정확히 5분 빠름
+    cheaper = option("C", total_drive=36, transit=20, cost=20000)
+    assert barely.total_min == 62 and enough.total_min == 59
+    assert dominated_by_drive(barely, drive)
+    assert not dominated_by_drive(enough, drive)
+    assert not dominated_by_drive(cheaper, drive)
+    # 같은 값이면 비싼 게 아니다
+    assert not dominated_by_drive(option("S", total_drive=36, transit=20, cost=25995), drive)
+    assert [o.station.key for o in rank([barely, enough, cheaper], FAST, drive, 5)] == ["F", "C"]
 
 
 def test_plan_b_same_station_extra_minutes():

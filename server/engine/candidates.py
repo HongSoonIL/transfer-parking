@@ -34,14 +34,15 @@ def _diverse(ranked: list[StationGroup], limit: int) -> list[StationGroup]:
 
     직선거리 점수는 차이가 작아서 한 노선의 역들만 상위를 채우기 쉽다 (예: 파주 농촌 → 명동에서
     경의중앙선·의정부선 역만 남고 GTX-A가 빠짐). 노선이 다르면 대중교통 속도가 크게 달라서 하나씩은 계산해 본다.
+    환승역은 노선 전부를 본다. 첫 노선만 보면 3호선·GTX-A 대곡역이 3호선 자리를 화정역에 내주고 빠진다.
     """
     picked: list[StationGroup] = []
     seen_lines: set[str] = set()
     for s in ranked:
         if len(picked) >= limit:
             break
-        if s.lines[0] not in seen_lines:
-            seen_lines.add(s.lines[0])
+        if any(line not in seen_lines for line in s.lines):
+            seen_lines.update(s.lines)
             picked.append(s)
     for s in ranked:
         if len(picked) >= limit:

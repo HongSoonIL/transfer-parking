@@ -12,6 +12,9 @@ from .models import Baseline, Deadline, Lot, Option, PlanB
 FAST = "fast"
 CHEAP = "cheap"
 
+# '자가용으로 끝까지'보다 비싼 후보는 이만큼은 빨라야 보여준다 (2026-12-27, 노들역: 2분 빠르고 1.9만 원 비쌈)
+DRIVE_MIN_GAIN_MIN = 5.0
+
 
 def sort_key(option: Option, order: str) -> tuple:
     """빠른 순: 시간 → 비용. 저렴한 순: (요금 정보 있는 것 먼저) 비용 → 시간."""
@@ -22,18 +25,19 @@ def sort_key(option: Option, order: str) -> tuple:
 
 
 def rank(options: list[Option], order: str, drive_baseline: Baseline | None, limit: int) -> list[Option]:
-    """정렬하고, '자가용으로 끝까지'보다 느리면서 비싼 후보를 뺀 뒤 limit개."""
+    """정렬하고, '자가용으로 끝까지'보다 비싸면서 5분 이상 빠르지 않은 후보를 뺀 뒤 limit개."""
     kept = [o for o in options if not dominated_by_drive(o, drive_baseline)]
     kept.sort(key=lambda o: sort_key(o, order))
     return kept[:limit]
 
 
-def dominated_by_drive(option: Option, drive: Baseline | None) -> bool:
+def dominated_by_drive(option: Option, drive: Baseline | None, min_gain_min: float = DRIVE_MIN_GAIN_MIN) -> bool:
+    """자가용보다 비싼데 min_gain_min분 이상 빠르지 않으면(느린 것 포함) 뺄 후보. 비용을 모르면 빼지 않는다."""
     if drive is None or drive.total_min is None or drive.cost is None or not drive.cost_complete:
         return False
     if not option.cost.complete:
         return False
-    return option.total_min > drive.total_min and option.cost.total > drive.cost
+    return option.cost.total > drive.cost and drive.total_min - option.total_min < min_gain_min
 
 
 def short_drive_min(a_lat: float, a_lng: float, b_lat: float, b_lng: float, *,

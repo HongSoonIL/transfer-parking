@@ -23,18 +23,38 @@ Flutter SDK는 `C:\src\flutter`에 설치했다 (PATH에는 없음). JDK는 `C:\
 ```powershell
 $env:JAVA_HOME = "C:\Users\user\.jdks\openjdk-25.0.2"
 cd app
-C:\src\flutter\bin\flutter run `
-  --dart-define=API_BASE_URL=http://192.168.0.10:8000 `
-  --dart-define=NAVER_MAP_CLIENT_ID=<네이버 지도 Client ID> `
-  --dart-define=KAKAO_NATIVE_APP_KEY=<카카오 네이티브 앱 키>
+Copy-Item dart_defines.example.json dart_defines.json   # 처음 한 번. 값을 채운다 (커밋하지 않음)
+C:\src\flutter\bin\flutter run --dart-define-from-file=dart_defines.json
+C:\src\flutter\bin\flutter build apk --release --split-per-abi --dart-define-from-file=dart_defines.json   # 폰에 설치할 APK
 C:\src\flutter\bin\flutter test       # 앱 단위·위젯 테스트 (서버 불필요)
 C:\src\flutter\bin\flutter analyze
 ```
 
+- `API_BASE_URL`에 Tailscale 주소(3번)를 넣어 빌드하면 앱에서 서버 주소를 입력하지 않아도 된다. 앱에 저장된 주소가 있으면 그쪽이 먼저이고, 설정에서 서버 주소를 비우고 저장하면 기본값으로 돌아간다.
 - `API_BASE_URL`을 안 넣으면 Android 에뮬레이터용 `http://10.0.2.2:8000`. 앱 **설정** 화면에서도 서버 주소를 바꿀 수 있다 (기기에 저장).
 - `NAVER_MAP_CLIENT_ID` 발급은 `docs/setup-keys.md` 6번. 없으면 지도 자리에 안내 문구만 나온다.
 - `KAKAO_NATIVE_APP_KEY` 발급과 플랫폼 등록은 `docs/setup-keys.md` 9번. 없으면 카카오내비가 선택지에서 빠진다.
 - 폰은 USB 디버깅을 켜고 연결하면 `flutter run`이 바로 설치한다.
+
+### 3) 밖에서 접속 (Tailscale)
+
+혼자 실사용하는 동안은 PC 서버를 Tailscale로 연결한다. 내 계정에 로그인한 기기만 붙을 수 있다. **API에 인증과 호출 제한이 없으므로 Cloudflare Tunnel, Tailscale Funnel, 공유기 포트 개방으로 공개하지 않는다** (카카오 하루 한도가 검색 약 110번이면 끝난다). 다른 사람도 쓰게 되면 인증과 호출 제한을 먼저 넣고 클라우드(서울 리전)로 옮긴다.
+
+1. PC와 폰에 Tailscale을 설치하고 같은 계정으로 로그인한다. PC 트레이 메뉴 Preferences에서 **Run unattended**를 켠다 (또는 `tailscale set --unattended=true`). 꺼져 있으면 트레이 앱이 닫힐 때 접속이 끊긴다.
+2. API 서버와 실시간 수집기를 로그인 때 자동으로 켜지게 등록한다 (저장소 루트에서, 관리자 권한 불필요).
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File server\scripts\autostart.ps1 install
+   ```
+
+   `install` 대신 `status`(상태와 앱에 넣을 주소), `stop`, `start`, `uninstall`을 쓸 수 있다. 서버 코드를 고친 뒤에는 `stop` → `start`. 서버를 직접 띄울 때는 8000 포트가 겹치지 않게 먼저 `stop`.
+3. `status`가 알려 준 `http://100.x.x.x:8000`을 `app/dart_defines.json`의 `API_BASE_URL`에 넣고 빌드해 설치한다 (이미 설치한 앱은 **설정 → 서버 주소**에 한 번 넣어도 된다). 집에서도 같은 주소를 쓴다.
+4. 폰의 Wi-Fi를 끄고 브라우저에서 `http://100.x.x.x:8000/health`가 열리는지 본다.
+
+- 주소는 `http://`지만 기기 사이 통신은 Tailscale이 암호화한다.
+- 프로그램이 죽으면 10초 뒤 다시 켜진다. 로그는 `data/out/logs/api.log`, `collector.log`.
+- PC가 절전에 들어가면 접속과 수집이 모두 끊긴다. 전원을 연결해 두고, 전원 연결 중 덮개를 닫을 때의 동작을 "아무 것도 안 함"으로 둔다 (`powercfg /setacvalueindex SCHEME_CURRENT SUB_BUTTONS LIDACTION 0` 후 `powercfg /setactive SCHEME_CURRENT`). 배터리로 쓸 때는 절전된다. 재부팅하면 **Windows에 로그인해야** 다시 켜진다.
+- 폰에서 안 열리면: 두 기기의 Tailscale 연결 → `status` → Windows 방화벽의 Python 허용 순서로 본다. 안드로이드는 VPN을 하나만 켤 수 있어 다른 VPN과 같이 쓸 수 없다.
 
 ## 구조
 

@@ -13,7 +13,7 @@
 
 ## 1. 카카오 디벨로퍼스 — developers.kakao.com
 
-1. 로그인 → 내 애플리케이션 → 애플리케이션 추가 (이름은 가칭으로).
+1. 로그인 → 위쪽 메뉴 **앱** (예전 이름: 내 애플리케이션, developers.kakao.com/console/app) → 앱 추가 (이름은 가칭으로).
 2. 앱 키에서 **REST API 키**를 복사 → `KAKAO_REST_API_KEY`.
 3. 같은 키로 카카오 로컬 API(장소 검색)와 카카오모빌리티 길찾기 API를 함께 쓴다.
 4. 카카오모빌리티 길찾기는 앱 설정에서 사용 설정이 필요한지 콘솔에서 확인한다.
@@ -73,12 +73,12 @@
 
 ## 9. 카카오내비 SDK — 앱에서 카카오내비 호출 (F7)
 
-1. 1번에서 만든 같은 애플리케이션의 **앱 키**에서 **네이티브 앱 키**를 확인한다 (REST API 키와 다르다).
-2. **플랫폼 > Android**에 패키지명 `kr.transferparking.transfer_parking`과 **키 해시**를 등록한다. 개발용(debug) 키 해시는 Git Bash에서:
+1. 1번에서 만든 같은 앱의 **앱 > 플랫폼 키 > 네이티브 앱 키**를 확인한다 (REST API 키와 다르다).
+2. 같은 **네이티브 앱 키** 설정의 Android 앱 정보에 패키지명 `kr.transferparking.transfer_parking`과 **키 해시**를 등록한다. 개발용(debug) 키 해시는 Git Bash에서:
    `keytool -exportcert -alias androiddebugkey -keystore ~/.android/debug.keystore -storepass android | openssl sha1 -binary | openssl base64`
    릴리스 서명을 쓰게 되면 그 키의 해시도 추가한다.
 3. 카카오 디벨로퍼스의 제품 설정에 카카오내비 항목이 있으면 사용 설정을 켠다 (콘솔 화면은 바뀔 수 있어 공식 문서 확인).
-4. 빌드 때 `--dart-define=KAKAO_NATIVE_APP_KEY=...`로 넣는다. 네이버 지도 Client ID처럼 패키지명·키 해시로 제한되는 공개 식별자라 앱에 들어가도 되지만 저장소에는 커밋하지 않는다.
+4. `app/dart_defines.json`의 `KAKAO_NATIVE_APP_KEY`에 넣고 빌드한다 (docs/app-mvp.md). 네이버 지도 Client ID처럼 패키지명·키 해시로 제한되는 공개 식별자라 앱에 들어가도 되지만 저장소에는 커밋하지 않는다.
 5. 폰에 카카오내비 앱이 설치돼 있어야 한다. 없으면 앱이 스토어로 보낸다.
 
 ## 10. 카카오맵 대중교통 경로 조회 — 1번 앱 (대중교통 경로 기본)

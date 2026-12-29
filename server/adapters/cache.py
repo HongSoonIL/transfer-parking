@@ -12,6 +12,8 @@ from psycopg.types.json import Jsonb
 
 from engine.models import Point
 
+from .usage import DailyUsage
+
 
 def grid(p: Point, step: float) -> str:
     """좌표를 step(도) 격자로 반올림한 키 조각."""
@@ -19,8 +21,9 @@ def grid(p: Point, step: float) -> str:
 
 
 class ResponseCache:
-    def __init__(self, conn, *, enabled: bool = True):
+    def __init__(self, conn, *, enabled: bool = True, usage: DailyUsage | None = None):
         self.conn = conn
+        self.usage = usage  # 외부 API 하루 상한 (없으면 세지 않는다)
         self.enabled = enabled
         self.hits = 0
         self.misses = 0
@@ -33,6 +36,8 @@ class ResponseCache:
             if row:
                 self.hits += 1
                 return row[0]
+        if self.usage is not None:
+            self.usage.take(provider)  # 상한이면 부르지 않고 QuotaExceededError
         self.misses += 1
         data = fetch()
         if self.enabled:

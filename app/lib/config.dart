@@ -11,6 +11,9 @@ class AppConfig {
   static const defaultApiBaseUrl =
       String.fromEnvironment('API_BASE_URL', defaultValue: 'http://10.0.2.2:8000');
 
+  /// 서버가 앱을 확인하는 값 (서버 .env의 APP_TOKEN과 같게). 앱에서 꺼내 볼 수 있어 비밀로 믿지 않는다. 없으면 보내지 않는다.
+  static const appToken = String.fromEnvironment('APP_TOKEN');
+
   static const naverMapClientId = String.fromEnvironment('NAVER_MAP_CLIENT_ID');
 
   static bool get hasNaverMap => naverMapClientId.isNotEmpty;

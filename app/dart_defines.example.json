@@ -1,5 +1,6 @@
 {
   "API_BASE_URL": "http://100.x.x.x:8000",
+  "APP_TOKEN": "",
   "NAVER_MAP_CLIENT_ID": "",
   "KAKAO_NATIVE_APP_KEY": ""
 }

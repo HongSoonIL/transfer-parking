@@ -126,3 +126,11 @@ CREATE TABLE IF NOT EXISTS ridership_day_factor (
     use_month       text NOT NULL,
     PRIMARY KEY (station_name, day_type)
 );
+
+-- 외부 API 하루 호출 수 (한국 날짜, adapters/usage.py). 공개 서버에서 무료 한도를 넘지 않게 막는다.
+CREATE TABLE IF NOT EXISTS api_usage (
+    day          date NOT NULL,
+    provider     text NOT NULL,              -- kakao_transit | tmap_transit | kakao_drive | kakao_local
+    calls        integer NOT NULL,
+    PRIMARY KEY (day, provider)
+);

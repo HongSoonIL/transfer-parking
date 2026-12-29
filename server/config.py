@@ -94,3 +94,19 @@ PARKING_RIDERS_PER_SPACE_CROWDED = 15.0
 # F8 '자리 없어요': POST /plans 결과를 replan까지 메모리에 둔다. TMAP(보조) 결과가 들어 있을 수 있어 24시간보다 짧게.
 PLAN_STORE_TTL_H = 12
 PLAN_STORE_MAX = 200
+
+# --- API 보호 (api/guard.py, adapters/usage.py). 공개 주소로 열 때 쓴다. 횟수는 모두 초기값 ---
+APP_TOKEN = os.environ.get("APP_TOKEN", "").strip()  # 앱이 X-App-Token으로 보내는 값. 비우면 검사하지 않는다 (PC 개발용)
+# 접속 주소(IP)마다 [(횟수, 초)]. 통신사 망은 여러 사람이 주소 하나를 같이 써서 넉넉하게 둔다
+RATE_LIMITS = {
+    "plans": [(20, 600), (100, 86_400)],  # 새 검색 1번에 외부 호출 약 20건. 정렬 변경도 1번으로 센다
+    "places": [(60, 60)],  # 글자를 칠 때마다 부른다
+    "light": [(60, 60)],  # replan·주차장 상세
+}
+# 외부 API 하루 상한 (한국 날짜). 캐시로 끝난 조회는 세지 않는다
+EXTERNAL_DAILY_CAPS = {
+    "kakao_transit": 900,  # 무료 하루 1,000건
+    "tmap_transit": 10,  # 무료 하루 10건, 넘으면 건당 요금
+    "kakao_drive": 2_000,
+    "kakao_local": 3_000,
+}

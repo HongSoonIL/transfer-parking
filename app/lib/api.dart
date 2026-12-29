@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'config.dart';
 import 'models.dart';
 
 class ApiException implements Exception {
@@ -16,22 +17,28 @@ class ApiException implements Exception {
 /// 서버 호출. 처음 보는 경로는 외부 API를 여러 번 불러 수십 초 걸릴 수 있어 타임아웃을 길게 둔다.
 class ApiClient {
   final String baseUrl;
+  final String appToken;
   final http.Client _http;
 
-  ApiClient(String baseUrl, {http.Client? client})
+  ApiClient(String baseUrl, {http.Client? client, this.appToken = AppConfig.appToken})
       : baseUrl = baseUrl.replaceAll(RegExp(r'/+$'), ''),
         _http = client ?? http.Client();
 
+  Map<String, String> _headers({bool json = false}) => {
+        if (json) 'Content-Type': 'application/json',
+        if (appToken.isNotEmpty) 'X-App-Token': appToken,
+      };
+
   Future<PlacesResult> places(String q) async {
     final uri = Uri.parse('$baseUrl/places').replace(queryParameters: {'q': q});
-    final json = await _send(() => _http.get(uri), const Duration(seconds: 15));
+    final json = await _send(() => _http.get(uri, headers: _headers()), const Duration(seconds: 15));
     return PlacesResult.fromJson(json);
   }
 
   Future<PlanResult> plan(PlanQuery q) async {
     final json = await _send(
       () => _http.post(Uri.parse('$baseUrl/plans'),
-          headers: {'Content-Type': 'application/json'}, body: jsonEncode(q.toJson())),
+          headers: _headers(json: true), body: jsonEncode(q.toJson())),
       const Duration(seconds: 150),
     );
     return PlanResult.fromJson(json);
@@ -41,7 +48,7 @@ class ApiClient {
   Future<ReplanResult> replan(String planId, int rank, List<String> fullLotIds) async {
     final json = await _send(
       () => _http.post(Uri.parse('$baseUrl/plans/${Uri.encodeComponent(planId)}/replan'),
-          headers: {'Content-Type': 'application/json'},
+          headers: _headers(json: true),
           body: jsonEncode({'rank': rank, 'full_lot_ids': fullLotIds})),
       const Duration(seconds: 30),
     );

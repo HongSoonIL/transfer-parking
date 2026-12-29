@@ -8,6 +8,8 @@
 - POST /plans                 F3~F6 후보 목록·비교 기준·플랜 B·귀가 마감
 - POST /plans/{id}/replan     F8 '자리 없어요' → 다음 플랜 B 확정, 귀가 마감 다시 계산 (대중교통 API를 부르지 않는다)
 - GET  /parking/{lot_id}      주차장 상세 (요금·운영시간·데이터 기준일)
+
+/health 말고는 모두 앱 토큰(X-App-Token)과 호출 제한을 거친다 (api/guard.py).
 """
 
 import logging
@@ -24,6 +26,7 @@ import config
 from adapters import kakao
 from adapters.cache import ResponseCache
 from adapters.http import ExternalApiError
+from adapters.usage import DailyUsage
 from engine import ranking
 from engine.models import Point
 from engine.timeutil import day_type
@@ -31,6 +34,7 @@ from service.gateway import Gateway, LiveGateway
 from service.plan_store import PlanStore
 from service.planner import Planner, PlanRequest
 
+from .guard import guard
 from .serialize import lot_out, plan_out, replan_out
 
 log = logging.getLogger("uvicorn.error")  # uvicorn 기본 설정에서 INFO가 보이는 로거
@@ -59,12 +63,21 @@ def get_backend() -> Iterator[Backend]:
     from service.timetables import DbTimetables
 
     with connect() as conn:
-        cache = ResponseCache(conn)
-        yield Backend(repo=Repo(conn), gateway=LiveGateway(cache, DbTimetables(conn)), cache=cache)
+        usage = DailyUsage(conn)
+        cache = ResponseCache(conn, usage=usage)
+
+        def search_places(q: str) -> list[tuple[str, Point, str]]:
+            usage.take("kakao_local")
+            return kakao_places(q)
+
+        yield Backend(repo=Repo(conn), gateway=LiveGateway(cache, DbTimetables(conn)), cache=cache,
+                      search_places=search_places)
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    if not config.APP_TOKEN:
+        log.warning("APP_TOKEN이 없어 인증 없이 실행합니다. 공개 주소로 열지 마세요.")
     try:
         from db import connect, init_schema
 
@@ -75,7 +88,9 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="환승주차 길찾기 API", version="0.3.0", lifespan=lifespan)
+# 토큰을 쓰는 공개 서버에서는 API 문서 화면을 닫는다
+app = FastAPI(title="환승주차 길찾기 API", version="0.4.0", lifespan=lifespan,
+              **({"docs_url": None, "redoc_url": None, "openapi_url": None} if config.APP_TOKEN else {}))
 
 
 # ---------- 입력 ----------
@@ -117,7 +132,7 @@ def health() -> dict:
     return {"ok": True}
 
 
-@app.get("/places")
+@app.get("/places", dependencies=[Depends(guard("places"))])
 def places(q: str = Query(min_length=1, max_length=50), be: Backend = Depends(get_backend)) -> dict:
     items: list[dict] = []
     for name, line, p in be.repo.search_stations(q):
@@ -133,7 +148,7 @@ def places(q: str = Query(min_length=1, max_length=50), be: Backend = Depends(ge
     return {"items": items, "notice": notice}
 
 
-@app.post("/plans")
+@app.post("/plans", dependencies=[Depends(guard("plans"))])
 def plans(body: PlanIn, be: Backend = Depends(get_backend)) -> dict:
     now = be.clock()
     depart, ret = to_kst_naive(body.depart_at), to_kst_naive(body.return_at)
@@ -162,7 +177,7 @@ def plans(body: PlanIn, be: Backend = Depends(get_backend)) -> dict:
     return plan_out(result, be.plans.put(planner))
 
 
-@app.post("/plans/{plan_id}/replan")
+@app.post("/plans/{plan_id}/replan", dependencies=[Depends(guard("light"))])
 def replan(plan_id: str, body: ReplanIn, be: Backend = Depends(get_backend)) -> dict:
     planner = be.plans.get(plan_id)
     if planner is None:
@@ -177,7 +192,7 @@ def replan(plan_id: str, body: ReplanIn, be: Backend = Depends(get_backend)) -> 
     return replan_out(rp, plan_id, body.rank, planner.req, planner.dt)
 
 
-@app.get("/parking/{lot_id}")
+@app.get("/parking/{lot_id}", dependencies=[Depends(guard("light"))])
 def parking(lot_id: str, be: Backend = Depends(get_backend)) -> dict:
     found = be.repo.lot_detail(lot_id)
     if not found:

@@ -103,6 +103,21 @@ void main() {
     );
   });
 
+  test('app token header is sent only when set', () async {
+    final seen = <String?>[];
+    final client = MockClient((r) async {
+      seen.add(r.headers['X-App-Token'] ?? r.headers['x-app-token']);
+      return http.Response.bytes(utf8.encode(jsonEncode({'detail': '요청이 너무 많아요.'})), 429);
+    });
+    const q = PlanQuery(origin: _origin, dest: _dest, kmPerL: 12, fuel: 'gasoline');
+    final api = ApiClient('http://x', client: client, appToken: 'secret');
+    await expectLater(api.places('명동'), throwsA(isA<ApiException>()));
+    await expectLater(api.plan(q), throwsA(isA<ApiException>().having((e) => e.message, 'message', '요청이 너무 많아요.')));
+    await expectLater(api.replan('id', 1, const ['a']), throwsA(isA<ApiException>()));
+    await expectLater(ApiClient('http://x', client: client, appToken: '').places('명동'), throwsA(isA<ApiException>()));
+    expect(seen, ['secret', 'secret', 'secret', null]);
+  });
+
   test('navigation uris', () {
     const t = NavTarget('월롱역 환승', 37.7983, 126.792);
     expect(navUri('naver', t).toString(), startsWith('nmap://route/car?dlat=37.7983&dlng=126.792&dname='));

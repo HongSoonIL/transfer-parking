@@ -17,6 +17,7 @@ from datetime import datetime
 import config
 from adapters import kakao
 from adapters.cache import ResponseCache
+from adapters.usage import DailyUsage
 from adapters.http import ExternalApiError
 from db import connect, init_schema
 from engine import ranking
@@ -195,7 +196,7 @@ def main(argv: list[str] | None = None) -> None:
         req = PlanRequest(origin=origin, dest=dest, origin_label=o_label, dest_label=d_label,
                           depart_at=depart, return_at=ret, km_per_l=args.kmpl, fuel=args.fuel,
                           order=args.sort, holiday=args.holiday)
-        cache = ResponseCache(conn, enabled=not args.no_cache)
+        cache = ResponseCache(conn, enabled=not args.no_cache, usage=DailyUsage(conn))
         try:
             result = Planner(repo, LiveGateway(cache, DbTimetables(conn))).plan(req)
         except ExternalApiError as e:

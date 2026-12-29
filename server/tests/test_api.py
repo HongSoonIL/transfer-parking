@@ -8,6 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from adapters.http import ExternalApiError
+from api.guard import LIMITER
 from api.main import Backend, app, get_backend
 from engine.models import Point, StationGroup
 from service.plan_store import PlanStore
@@ -37,6 +38,13 @@ def _groups():
         ]),
         StationGroup("seoul:9999", "가짜", ["버스만"], FAKE, [lot(3, FAKE, walk=2, name="가짜역 공영")]),
     ]
+
+
+@pytest.fixture(autouse=True)
+def no_guard(monkeypatch):
+    """.env의 APP_TOKEN과 앞 테스트의 호출 수에 영향받지 않게 한다 (보호 기능은 test_guard.py)."""
+    monkeypatch.setattr("config.APP_TOKEN", "")
+    LIMITER.clear()
 
 
 @pytest.fixture

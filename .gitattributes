@@ -1,0 +1,3 @@
+# 리눅스 컨테이너·서버에서 실행하는 파일
+*.sh text eol=lf
+deploy/Caddyfile text eol=lf

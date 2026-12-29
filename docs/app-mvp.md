@@ -56,6 +56,22 @@ C:\src\flutter\bin\flutter analyze
 - PC가 절전에 들어가면 접속과 수집이 모두 끊긴다. 전원을 연결해 두고, 전원 연결 중 덮개를 닫을 때의 동작을 "아무 것도 안 함"으로 둔다 (`powercfg /setacvalueindex SCHEME_CURRENT SUB_BUTTONS LIDACTION 0` 후 `powercfg /setactive SCHEME_CURRENT`). 배터리로 쓸 때는 절전된다. 재부팅하면 **Windows에 로그인해야** 다시 켜진다.
 - 폰에서 안 열리면: 두 기기의 Tailscale 연결 → `status` → Windows 방화벽의 Python 허용 순서로 본다. 안드로이드는 VPN을 하나만 켤 수 있어 다른 VPN과 같이 쓸 수 없다.
 
+### 4) API 보호 (공개 주소로 열 때)
+
+런칭 전 테스트는 Oracle 무료 서버(공개 HTTPS 주소)로 옮기기로 했다 (2026-12-29). 공개 주소는 누구나 부를 수 있어 세 가지로 막는다. `/health`만 열려 있다.
+
+| 보호 | 내용 | 위치 |
+|---|---|---|
+| 앱 토큰 | `X-App-Token`이 서버 `.env`의 `APP_TOKEN`과 다르면 401. API 문서 화면(`/docs`)도 닫는다 | `server/api/guard.py` |
+| 호출 제한 | 접속 주소마다 `/plans` 10분 20번·하루 100번, `/places` 1분 60번, 나머지 1분 60번. 넘으면 429 | `config.RATE_LIMITS` |
+| 외부 API 하루 상한 | 카카오 대중교통 900 · TMAP 10 · 자동차 경로 2,000 · 장소 검색 3,000건 (한국 날짜). 넘으면 부르지 않고 캐시만 쓴다 | `server/adapters/usage.py`, `config.EXTERNAL_DAILY_CAPS` |
+
+- 서버를 올리는 순서는 docs/deploy.md.
+- 켜는 방법: `python -c "import secrets; print(secrets.token_urlsafe(32))"`로 만든 값을 서버 `.env`의 `APP_TOKEN`과 앱 `dart_defines.json`의 `APP_TOKEN`에 똑같이 넣고, 서버를 다시 켜고 앱을 새로 빌드한다.
+- `APP_TOKEN`을 비우면 토큰 검사만 꺼진다 (PC 개발용). 호출 제한과 하루 상한은 항상 적용된다.
+- 토큰은 앱에서 꺼내 볼 수 있다. 실제로 한도를 지키는 것은 호출 제한과 하루 상한이다.
+- 호출 제한은 메모리에 있어 서버 프로세스가 하나일 때만 맞다. 프록시 뒤에서는 `uvicorn --proxy-headers --forwarded-allow-ips <프록시 주소>`로 실제 접속 주소를 받아야 한다. 안 하면 모든 사용자가 한 사람으로 묶인다.
+
 ## 구조
 
 | 위치 | 하는 일 |

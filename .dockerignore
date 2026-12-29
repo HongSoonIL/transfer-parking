@@ -1,0 +1,6 @@
+# 필요한 것만 이미지에 넣는다 (.env, 원천 데이터, 앱은 넣지 않는다)
+*
+!server
+!data/manual
+server/tests
+**/__pycache__

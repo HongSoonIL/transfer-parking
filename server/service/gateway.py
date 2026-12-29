@@ -63,8 +63,11 @@ class LiveGateway:
             q = depart_at.replace(minute=depart_at.minute // 15 * 15, second=0, microsecond=0)
             slot, ttl = q.strftime("%Y%m%d%H%M"), timedelta(hours=config.CACHE_TTL_DRIVE_FUTURE_H)
         key = f"kakao_drive:{grid(origin, self.g)}:{grid(dest, self.g)}:{slot}"
-        raw = self.cache.get_or_fetch(key, "kakao_drive", ttl,
-                                      lambda: kakao.fetch_drive(origin, dest, depart_at))
+        try:
+            raw = self.cache.get_or_fetch(key, "kakao_drive", ttl,
+                                          lambda: kakao.fetch_drive(origin, dest, depart_at))
+        except QuotaExceededError as e:  # 플래너는 QuotaExceededError를 대중교통 한도로 안내한다
+            raise ExternalApiError(str(e)) from e
         return kakao.parse_drive(raw)
 
     def transit(self, start: Point, end: Point, search_at: datetime | None, *,

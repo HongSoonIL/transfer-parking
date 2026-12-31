@@ -14,6 +14,9 @@ CHEAP = "cheap"
 
 # '자가용으로 끝까지'보다 비싼 후보는 이만큼은 빨라야 보여준다 (2026-12-27, 노들역: 2분 빠르고 1.9만 원 비쌈)
 DRIVE_MIN_GAIN_MIN = 5.0
+# 더 비싼 후보의 운전 시간이 '자가용으로 끝까지'의 운전 시간의 이 비율 이상이면 사실상 자가용이라 뺀다
+# (2026-12-31, 노들역: 운전 56분/72분, 6분 빠르고 1.9만 원 비쌈)
+DRIVE_MAX_SHARE = 0.7
 
 
 def sort_key(option: Option, order: str) -> tuple:
@@ -25,19 +28,25 @@ def sort_key(option: Option, order: str) -> tuple:
 
 
 def rank(options: list[Option], order: str, drive_baseline: Baseline | None, limit: int) -> list[Option]:
-    """정렬하고, '자가용으로 끝까지'보다 비싸면서 5분 이상 빠르지 않은 후보를 뺀 뒤 limit개."""
+    """정렬하고, '자가용으로 끝까지'보다 비싸면서 이점이 적은 후보(dominated_by_drive)를 뺀 뒤 limit개."""
     kept = [o for o in options if not dominated_by_drive(o, drive_baseline)]
     kept.sort(key=lambda o: sort_key(o, order))
     return kept[:limit]
 
 
-def dominated_by_drive(option: Option, drive: Baseline | None, min_gain_min: float = DRIVE_MIN_GAIN_MIN) -> bool:
-    """자가용보다 비싼데 min_gain_min분 이상 빠르지 않으면(느린 것 포함) 뺄 후보. 비용을 모르면 빼지 않는다."""
+def dominated_by_drive(option: Option, drive: Baseline | None, min_gain_min: float = DRIVE_MIN_GAIN_MIN,
+                       max_drive_share: float = DRIVE_MAX_SHARE) -> bool:
+    """자가용보다 비싼데 min_gain_min분 이상 빠르지 않거나(느린 것 포함), 운전 시간이 끝까지 운전할 때의
+    max_drive_share 이상이면 뺄 후보. 비용을 모르면 빼지 않는다."""
     if drive is None or drive.total_min is None or drive.cost is None or not drive.cost_complete:
         return False
     if not option.cost.complete:
         return False
-    return option.cost.total > drive.cost and drive.total_min - option.total_min < min_gain_min
+    if option.cost.total <= drive.cost:
+        return False
+    if drive.total_min - option.total_min < min_gain_min:
+        return True
+    return drive.drive is not None and option.drive.duration_min >= drive.drive.duration_min * max_drive_share
 
 
 def short_drive_min(a_lat: float, a_lng: float, b_lat: float, b_lng: float, *,

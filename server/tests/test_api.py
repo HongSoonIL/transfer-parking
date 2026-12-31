@@ -124,6 +124,18 @@ def test_timezone_aware_times_become_kst(client):
     assert data["depart_at"] == "2026-11-20T08:00" and data["return_at"] == "2026-11-20T18:00"
 
 
+def test_stay_min_sets_parking_time(client):
+    body = {k: v for k, v in BODY.items() if k != "return_at"}
+    data = client.post("/plans", json={**body, "stay_min": 180}).json()
+    assert data["stay_min"] == 180 and data["return_at"] is None
+    drive = data["baselines"][0]["route"]
+    assert drive["cost"]["parking_basis_label"] == "3시간 11분 주차 기준"  # 180 + 주차 3 + 도보 왕복 8
+    # 둘 다 넣거나 범위를 벗어나면 거절한다
+    both = client.post("/plans", json={**BODY, "stay_min": 180})
+    assert both.status_code == 400 and "하나만" in both.json()["detail"]
+    assert client.post("/plans", json={**body, "stay_min": 5}).status_code == 422
+
+
 def test_cheap_order(client):
     data = client.post("/plans", json={**BODY, "order": "cheap"}).json()
     costs = [o["cost"]["total"] for o in data["options"] if o["cost"]["complete"]]

@@ -191,7 +191,11 @@ class ResultList extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = result;
     final drive = r.baselines.where((b) => b.kind == 'drive_through').firstOrNull;
-    final ret = r.returnAt == null ? '귀가 예정 없음' : '귀가 예정 ${hhmm(r.returnAt)}';
+    final ret = r.stayMin != null
+        ? '${duration(r.stayMin!)} 머무름'
+        : r.returnAt == null
+            ? '귀가 예정 없음'
+            : '귀가 예정 ${hhmm(r.returnAt)}';
     final legs = {for (final o in r.options) o: routeLegs(o)};
     // 후보끼리 같은 눈금: 가장 오래 걸리는 후보가 띠 끝까지 닿는다
     final scale = legs.values.fold(1, (m, l) => math.max(m, l.spanMin));
@@ -261,7 +265,7 @@ class ResultList extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(22, 14, 22, 0),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (r.dominated.isNotEmpty)
-              Text(keepAll('자가용으로 끝까지보다 비싸고 5분 이상 빠르지 않아 뺀 역: ${r.dominated.join(', ')}'), style: muted),
+              Text(keepAll('자가용으로 끝까지보다 비싼데 별로 빠르지 않거나 거의 다 운전해 가서 뺀 역: ${r.dominated.join(', ')}'), style: muted),
             for (final s in r.skipped) Text('계산하지 못한 역: $s', style: muted),
             Text(r.fuelText, style: muted),
           ]),

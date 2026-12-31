@@ -2,7 +2,7 @@
 
 import config
 from engine.fees import transfer_daily_fee
-from engine.models import DayType, Deadline, FeeRule, Hours
+from engine.models import DayType, Deadline, FeeEstimate, FeeRule, Hours
 
 DAY_LABEL = {DayType.WEEKDAY: "평일", DayType.SATURDAY: "토요일", DayType.HOLIDAY: "일요일·공휴일"}
 FUEL_LABEL = {"gasoline": "휘발유", "diesel": "경유", "lpg": "LPG"}
@@ -11,6 +11,18 @@ PARK_BASIS = {"free": "무료", "daily_max": "1일 요금", "computed": "체류 
               "unknown": "요금 정보 없음"}
 PLAN_B_KIND = {"same_station": "같은 역 다른 주차장", "next_station": "다른 후보 역",
                "drive_through": "자가용으로 끝까지"}
+
+
+def duration_text(minutes: float) -> str:
+    h, m = divmod(round(minutes), 60)
+    return " ".join(p for p in (f"{h}시간" if h else "", f"{m}분" if m or not h else "") if p)
+
+
+def parking_basis(e: FeeEstimate) -> str:
+    """주차비를 무엇으로 계산했는지. 시간으로 계산했으면 그 시간을 보여준다 ('5시간 12분 주차 기준')."""
+    if e.basis == "computed" and e.stay_min is not None:
+        return f"{duration_text(e.stay_min)} 주차 기준"
+    return PARK_BASIS[e.basis]
 
 
 def fee_text(f: FeeRule) -> str:

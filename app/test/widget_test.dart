@@ -70,6 +70,7 @@ void main() {
     expect(hm(65), '1시간 05분');
     expect(won(12345), '12,345원');
     expect(won(500), '500원');
+    expect([30, 60, 210].map(duration), ['30분', '1시간', '3시간 30분']);
     expect(hhmm(DateTime(2026, 1, 1, 7, 5)), '07:05');
   });
 
@@ -92,6 +93,51 @@ void main() {
     expect(j['return_at'], '2026-11-20T18:00');
     expect((j['origin'] as Map)['label'], '파평면');
     expect(PlanQuery(origin: _origin, dest: _dest, kmPerL: 12, fuel: 'diesel').toJson().containsKey('depart_at'), isFalse);
+  });
+
+  test('plan query sends stay time and keeps it when the order changes', () {
+    const q = PlanQuery(origin: _origin, dest: _dest, kmPerL: 12, fuel: 'gasoline', stayMin: 210);
+    expect(q.toJson()['stay_min'], 210);
+    expect(q.toJson().containsKey('return_at'), isFalse);
+    expect(q.withOrder('cheap').toJson()['stay_min'], 210);
+  });
+
+  testWidgets('stay time can be picked, adjusted and cleared on the search screen', (tester) async {
+    SharedPreferences.setMockInitialValues({'vehicle.km_per_l': 12.0});
+    final settings = await AppSettings.load();
+    await tester.pumpWidget(MaterialApp(theme: buildTheme(), home: SearchScreen(settings: settings)));
+    Future<void> open(String value) async {
+      await tester.ensureVisible(find.bySemanticsLabel('도착지에서 머무는 시간 (선택) $value'));
+      await tester.tap(find.bySemanticsLabel('도착지에서 머무는 시간 (선택) $value'));
+      await tester.pumpAndSettle();
+    }
+
+    await open('정하지 않음');
+    await tester.tap(find.widgetWithText(ChoiceChip, '4시간'));
+    await tester.pump();
+    await tester.tap(find.byTooltip('30분 늘리기'));
+    await tester.pump();
+    expect(tester.widget<Text>(find.byKey(const Key('stay-value'))).data, '4시간 30분');
+    await tester.tap(find.text('이 시간으로 계산'));
+    await tester.pumpAndSettle();
+    expect(find.text('4시간 30분'), findsOneWidget);
+    await open('4시간 30분'); // 다시 열면 고른 값에서 시작한다
+    expect(tester.widget<Text>(find.byKey(const Key('stay-value'))).data, '4시간 30분');
+    await tester.tap(find.text('이 시간으로 계산'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('머무는 시간 지우기'));
+    await tester.pump();
+    expect(find.text('4시간 30분'), findsNothing);
+  });
+
+  testWidgets('results show the stay time', (tester) async {
+    SharedPreferences.setMockInitialValues({'vehicle.km_per_l': 12.0});
+    final settings = await AppSettings.load();
+    final j = samplePlan()
+      ..['return_at'] = null
+      ..['stay_min'] = 210;
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: ResultList(result: PlanResult.fromJson(j), settings: settings))));
+    expect(find.textContaining('3시간 30분 머무름'), findsOneWidget);
   });
 
   test('api error detail is shown', () async {
@@ -435,6 +481,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       await fits('results', Scaffold(body: ResultList(result: r, settings: settings)));
       await fits('search', SearchScreen(settings: settings));
+      await fits('stay', const Scaffold(body: StaySheet(initial: 210)));
       for (final o in r.options) {
         await fits(
           'detail ${o.station.name}',

@@ -33,6 +33,7 @@ class PlanRequest:
     dest_label: str = ""
     depart_at: datetime | None = None  # None이면 지금 출발 (실시간 교통)
     return_at: datetime | None = None  # 귀가 예정 시각 (도착지에서 떠나는 시각)
+    stay_min: float | None = None  # 도착지에서 머무는 시간. return_at과 함께 쓰지 않는다 (있으면 return_at이 먼저)
     km_per_l: float = config.DEFAULT_KM_PER_L
     fuel: str = config.DEFAULT_FUEL
     order: str = ranking.FAST
@@ -50,7 +51,7 @@ class PlanResult:
     drive_baseline: Baseline | None
     transit_baseline: Baseline | None
     skipped: list[tuple[str, str]] = field(default_factory=list)  # (역 이름, 이유)
-    dominated: list[str] = field(default_factory=list)  # 자가용보다 비싸고 5분 이상 빠르지 않아 뺀 역
+    dominated: list[str] = field(default_factory=list)  # 자가용보다 비싸고 이점이 적어 뺀 역 (ranking.dominated_by_drive)
     evaluated: list[Option] = field(default_factory=list)  # 정밀 계산한 후보 전체 (검증용)
     quota_exceeded: bool = False  # 대중교통 일일 한도(카카오·TMAP 모두)에 걸려 일부(또는 전부)를 계산하지 못함
     notices: list[str] = field(default_factory=list)  # 결과 전체에 대한 안내
@@ -107,7 +108,7 @@ class Planner:
         # 미래 출발 API는 지금보다 뒤 시각만 받는다. 곧 출발이면 실시간 경로를 쓴다.
         self.drive_at = depart if req.depart_at and depart > self.now + timedelta(minutes=5) else None
         self.req, self.depart = req, depart
-        self.service_date: date = (req.return_at or depart).date()
+        self.service_date: date = self._service_date()
         self.dt = DayType.HOLIDAY if req.holiday else day_type(self.service_date)
         self.out_dt = DayType.HOLIDAY if req.holiday else day_type(depart.date())
         self.fuel_price, fuel_region = self.gw.fuel_price(self.repo.nearest_address(req.origin), req.fuel)
@@ -143,17 +144,23 @@ class Planner:
         return self.result
 
     # ---------- 후보 하나 ----------
-    def _stay_min(self, parked_at: datetime, back_min: float) -> float | None:
-        if not self.req.return_at:
-            return None
-        return max((self.req.return_at - parked_at).total_seconds() / 60 + back_min, 0)
+    def _parked_min(self, parked_at: datetime, to_dest_min: float, back_min: float) -> float | None:
+        """주차장에 차를 두는 시간. to_dest_min·back_min은 주차장 도착 → 도착지, 도착지 → 주차장 시간.
+
+        머무는 시간이 있으면 가는 시간 + 머무는 시간 + 오는 시간 (역 주차장이면 대중교통 왕복이 들어간다).
+        """
+        if self.req.return_at:
+            return max((self.req.return_at - parked_at).total_seconds() / 60 + back_min, 0)
+        if self.req.stay_min is not None:
+            return to_dest_min + self.req.stay_min + back_min
+        return None
 
     def _fee(self, lot: Lot, stay_min: float | None):
         return fees.parking_fee(lot.fee, stay_min, config.ASSUMED_STAY_MIN)
 
     def _option(self, g: StationGroup) -> Option:
         req = self.req
-        rough_stay = self._stay_min(self.depart, 0)
+        rough_stay = self._parked_min(self.depart, 0, 0)
         lots = ordered_lots(g, lambda l: self._fee(l, rough_stay).amount,
                             min_capacity=config.LOT_MIN_CAPACITY)
         lot = lots[0]
@@ -166,7 +173,8 @@ class Planner:
         out = self._best_outbound(paths, g.name, at_station)
         path, transit_min = out.path, out.minutes
         arrive = parked_at + timedelta(minutes=config.PARK_MIN + lot.walk_min + transit_min)
-        parking = self._fee(lot, self._stay_min(parked_at, transit_min + lot.walk_min))
+        back = transit_min + lot.walk_min  # 오는 길은 가는 길과 같다고 본다
+        parking = self._fee(lot, self._parked_min(parked_at, config.PARK_MIN + back, back))
         cost = fees.total_cost(drive_m=drive.distance_m, toll=drive.toll, km_per_l=req.km_per_l,
                                fuel_price=self.fuel_price, parking=parking, transit_fare=path.fare)
         opt = Option(station=g, lot=lot, drive=drive, transit=path, park_min=config.PARK_MIN,
@@ -219,9 +227,22 @@ class Planner:
         return min(outs, key=lambda o: (o.minutes, o.path.fare))
 
     # ---------- 귀가 마감 ----------
+    def _leave_estimate(self) -> datetime | None:
+        """도착지에서 떠나는 대략의 시각 (후보마다 다른 이동 시간은 빼고 본다)."""
+        if self.req.return_at:
+            return self.req.return_at
+        return self.depart + timedelta(minutes=self.req.stay_min) if self.req.stay_min is not None else None
+
+    def _service_date(self) -> date:
+        """귀가 마감(막차·주차장 종료)을 볼 날짜. 머무는 시간으로 새벽에 떠나게 되면 전날 막차를 본다."""
+        if self.req.return_at or self.req.stay_min is None:
+            return (self.req.return_at or self.depart).date()
+        leave = self._leave_estimate() - timedelta(hours=config.SERVICE_DAY_START_HOUR)
+        return max(leave.date(), self.depart.date())
+
     def _return_search_at(self) -> datetime:
-        """귀가 경로를 볼 시각: 귀가 예정 시각, 없으면 그날 저녁."""
-        return self.req.return_at or datetime.combine(self.service_date, datetime.min.time()).replace(
+        """귀가 경로를 볼 시각: 도착지에서 떠나는 시각, 모르면 그날 저녁."""
+        return self._leave_estimate() or datetime.combine(self.service_date, datetime.min.time()).replace(
             hour=config.RETURN_SEARCH_DEFAULT_HOUR)
 
     def _paths_back(self, g: StationGroup) -> list[TransitPath]:
@@ -260,8 +281,15 @@ class Planner:
 
     def _deadline_warnings(self, o: Option) -> None:
         d, ret = o.deadline, self.req.return_at
-        if d and d.leave_by and ret and d.leave_by < ret:
-            o.warnings.append(f"귀가 예정 {ret:%H:%M}보다 마감 {d.leave_by:%H:%M}이 빨라요")
+        if not (d and d.leave_by):
+            return
+        if ret:
+            if d.leave_by < ret:
+                o.warnings.append(f"귀가 예정 {ret:%H:%M}보다 마감 {d.leave_by:%H:%M}이 빨라요")
+        elif self.req.stay_min is not None:
+            leave = o.arrive_at + timedelta(minutes=self.req.stay_min)
+            if d.leave_by < leave:
+                o.warnings.append(f"머무는 시간대로면 {leave:%H:%M}에 떠나는데 귀가 마감 {d.leave_by:%H:%M}이 더 빨라요")
 
     # ---------- 플랜 B ----------
     def _replacement(self, current: Option | None, shown: list[Option], full: set[str]) -> Replacement | None:
@@ -379,7 +407,7 @@ class Planner:
         lot = None
         if lots:
             self.dest_lots = ordered_lots(StationGroup("dest", "", [], req.dest, lots),
-                                          lambda l: self._fee(l, self._stay_min(self.depart, 0)).amount,
+                                          lambda l: self._fee(l, self._parked_min(self.depart, 0, 0)).amount,
                                           min_capacity=config.LOT_MIN_CAPACITY)
             lot = self.dest_lots[0]
         try:
@@ -388,7 +416,7 @@ class Planner:
             return Baseline("drive_through", None, None, False, f"계산 실패: {e}"), lot
         walk = lot.walk_min if lot else 0
         parked_at = self.depart + timedelta(minutes=drive.duration_min)
-        parking = self._fee(lot, self._stay_min(parked_at, walk)) if lot else None
+        parking = self._fee(lot, self._parked_min(parked_at, config.PARK_MIN + walk, walk)) if lot else None
         cost = fees.total_cost(drive_m=drive.distance_m, toll=drive.toll, km_per_l=req.km_per_l,
                                fuel_price=self.fuel_price,
                                parking=parking or fees.FeeEstimate(None, "unknown"), transit_fare=0)

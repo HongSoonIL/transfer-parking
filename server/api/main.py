@@ -105,6 +105,7 @@ class PlanIn(BaseModel):
     dest: PlaceIn
     depart_at: datetime | None = Field(None, description="없으면 지금 출발")
     return_at: datetime | None = Field(None, description="귀가 예정 시각 (도착지에서 떠나는 시각)")
+    stay_min: int | None = Field(None, ge=10, le=3 * 24 * 60, description="도착지에서 머무는 시간(분). return_at과 함께 쓰지 않는다")
     km_per_l: float = Field(config.DEFAULT_KM_PER_L, gt=0, le=60)
     fuel: Literal["gasoline", "diesel", "lpg"] = config.DEFAULT_FUEL
     order: Literal["fast", "cheap"] = ranking.FAST
@@ -156,10 +157,12 @@ def plans(body: PlanIn, be: Backend = Depends(get_backend)) -> dict:
         raise HTTPException(400, "출발 시각이 이미 지났어요.")
     if ret and ret <= (depart or now):
         raise HTTPException(400, "귀가 예정 시각이 출발 시각보다 뒤여야 해요.")
+    if ret and body.stay_min is not None:
+        raise HTTPException(400, "머무는 시간과 귀가 예정 시각은 하나만 넣어 주세요.")
     req = PlanRequest(
         origin=Point(body.origin.lat, body.origin.lng), dest=Point(body.dest.lat, body.dest.lng),
         origin_label=body.origin.label or "출발지", dest_label=body.dest.label or "도착지",
-        depart_at=depart, return_at=ret, km_per_l=body.km_per_l, fuel=body.fuel, order=body.order,
+        depart_at=depart, return_at=ret, stay_min=body.stay_min, km_per_l=body.km_per_l, fuel=body.fuel, order=body.order,
         holiday=body.holiday,
     )
     planner = Planner(be.repo, be.gateway, now=now)

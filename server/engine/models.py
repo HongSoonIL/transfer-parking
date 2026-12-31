@@ -178,6 +178,7 @@ class FeeEstimate:
     amount: int | None  # None이면 요금 정보 없음
     basis: str  # free | computed | daily_max | assumed_stay | transfer | unknown
     note: str = ""
+    stay_min: float | None = None  # 시간으로 계산했으면 그 주차 시간
 
 
 @dataclass

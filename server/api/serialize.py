@@ -11,7 +11,7 @@ from engine.models import Baseline, Cost, DayType, Deadline, Lot, Option, PlanB,
 from engine.parking_status import ParkingStatus
 from service.planner import PlanRequest, PlanResult, Replan
 from service.present import (
-    DAY_LABEL, FUEL_LABEL, PARK_BASIS, PLAN_B_KIND, deadline_basis, deadline_text, fee_text, hours_text,
+    DAY_LABEL, FUEL_LABEL, PLAN_B_KIND, deadline_basis, deadline_text, fee_text, hours_text, parking_basis,
 )
 
 BASELINE_LABEL = {"drive_through": "자가용으로 끝까지", "transit_only": "대중교통만"}
@@ -108,7 +108,7 @@ def cost_out(c: Cost) -> dict:
         "toll": c.toll,
         "parking": c.parking.amount,
         "parking_basis": c.parking.basis,
-        "parking_basis_label": PARK_BASIS[c.parking.basis],
+        "parking_basis_label": parking_basis(c.parking),
         "parking_note": c.parking.note,
         "transit": c.transit,
     }
@@ -213,6 +213,7 @@ def plan_out(r: PlanResult, plan_id: str | None = None) -> dict:
         "depart_at": iso(r.depart_at),
         "depart_now": req.depart_at is None,
         "return_at": iso(req.return_at),
+        "stay_min": round(req.stay_min) if req.stay_min is not None else None,
         "day_type": r.day_type.value,
         "day_label": DAY_LABEL[r.day_type],
         "order": req.order,

@@ -317,6 +317,7 @@ class PlanResult {
   final DateTime departAt;
   final bool departNow;
   final DateTime? returnAt;
+  final int? stayMin; // 도착지에서 머무는 시간(분)
   final String dayLabel;
   final String order;
   final String fuelText;
@@ -336,6 +337,7 @@ class PlanResult {
         departAt = _dt(j['depart_at'])!,
         departNow = j['depart_now'] as bool? ?? false,
         returnAt = _dt(j['return_at']),
+        stayMin = _int(j['stay_min']),
         dayLabel = j['day_label'] as String? ?? '',
         order = j['order'] as String? ?? 'fast',
         fuelText = _fuelText(_map(j['fuel'])!),

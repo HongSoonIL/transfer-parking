@@ -48,7 +48,7 @@ def _metered(rule: FeeRule, minutes: float) -> int | None:
 def parking_fee(rule: FeeRule, stay_min: float | None, assumed_stay_min: float) -> FeeEstimate:
     """체류 시간의 주차비. 1일 요금을 하루 단위 상한으로 둔다.
 
-    stay_min이 None(귀가 예정 시각 없음)이면 1일 요금을 쓰고, 1일 요금이 없으면 assumed_stay_min으로 계산한다.
+    stay_min이 None(머무는 시간도 귀가 예정 시각도 없음)이면 1일 요금을 쓰고, 1일 요금이 없으면 assumed_stay_min으로 계산한다.
     """
     if rule.is_free:
         return FeeEstimate(0, "free")
@@ -76,7 +76,7 @@ def parking_fee(rule: FeeRule, stay_min: float | None, assumed_stay_min: float) 
         amount = int(days) * full + part
     else:
         amount = part
-    return _apply_transfer(FeeEstimate(amount, basis), transfer)
+    return _apply_transfer(FeeEstimate(amount, basis, stay_min=stay_min), transfer)
 
 
 def _apply_transfer(est: FeeEstimate, transfer: int | None) -> FeeEstimate:

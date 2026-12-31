@@ -89,6 +89,7 @@ class PlanQuery {
   final Place dest;
   final DateTime? departAt; // null이면 지금
   final DateTime? returnAt;
+  final int? stayMin; // 도착지에서 머무는 시간(분). returnAt과 함께 쓰지 않는다
   final double kmPerL;
   final String fuel;
   final String order; // fast | cheap
@@ -100,11 +101,13 @@ class PlanQuery {
     required this.fuel,
     this.departAt,
     this.returnAt,
+    this.stayMin,
     this.order = 'fast',
   });
 
   PlanQuery withOrder(String o) => PlanQuery(
-      origin: origin, dest: dest, departAt: departAt, returnAt: returnAt, kmPerL: kmPerL, fuel: fuel, order: o);
+      origin: origin, dest: dest, departAt: departAt, returnAt: returnAt, stayMin: stayMin,
+      kmPerL: kmPerL, fuel: fuel, order: o);
 
   static String _local(DateTime t) =>
       '${t.year.toString().padLeft(4, '0')}-${_pad(t.month)}-${_pad(t.day)}T${_pad(t.hour)}:${_pad(t.minute)}';
@@ -115,6 +118,7 @@ class PlanQuery {
         'dest': dest.toPlanJson(),
         if (departAt != null) 'depart_at': _local(departAt!),
         if (returnAt != null) 'return_at': _local(returnAt!),
+        if (stayMin != null) 'stay_min': stayMin,
         'km_per_l': kmPerL,
         'fuel': fuel,
         'order': order,

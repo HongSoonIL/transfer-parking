@@ -1,5 +1,6 @@
 """플래너 통합 테스트: DB·외부 API 대신 가짜 Repo와 저장된 응답(fixtures)을 쓰는 Gateway."""
 
+import math
 import re
 from dataclasses import replace
 from datetime import datetime, timedelta
@@ -342,3 +343,46 @@ def test_bus_paths_carry_wait_note(result):
     wollong = next(o for o in r.options if o.station.name == "월롱")
     assert (BUS_WAIT_NOTE in wollong.warnings) == any(s.kind == "bus" for s in wollong.transit.steps)
     assert not re.search(r"확률|퍼센트|\d+\s*%", BUS_WAIT_NOTE)
+
+
+# ---------- 머무는 시간 → 주차 시간 ----------
+HOURLY = FeeRule(is_free=False, basic_minutes=60, basic_fee=1000, extra_unit_minutes=1, extra_unit_fee=10)
+
+
+def plan_with(depart=datetime(2026, 11, 20, 8, 0), **kw):
+    wollong = StationGroup("seoul:1269", "월롱", ["경의중앙선"], WOLLONG,
+                           [lot(1, Point(WOLLONG.lat + 0.002, WOLLONG.lng), walk=4, fee=HOURLY)])
+    req = PlanRequest(origin=ORIGIN, dest=DEST, depart_at=depart, **kw)
+    r = Planner(FakeRepo([wollong]), FixtureGateway(), now=datetime(2026, 11, 19, 12, 0)).plan(req)
+    return r, r.evaluated[0]
+
+
+def test_stay_time_adds_round_trip_transit_to_station_parking():
+    r, o = plan_with(stay_min=180)
+    # 역 주차장: 주차 3분 + 도보·대중교통 왕복 + 머무는 3시간
+    want = 180 + 2 * o.transit_min + 2 * o.lot.walk_min + 3
+    assert o.cost.parking.basis == "computed" and o.cost.parking.stay_min == pytest.approx(want)
+    assert o.cost.parking.amount == 1000 + 10 * math.ceil(want - 60)
+    # 도착지 주차장: 대중교통 없이 머무는 시간 + 주차 3분 + 도보 왕복 4분씩
+    assert r.drive_baseline.cost_detail.parking.stay_min == pytest.approx(180 + 3 + 2 * 4)
+
+
+def test_stay_time_equals_the_same_return_time():
+    _, by_stay = plan_with(stay_min=240)
+    _, by_return = plan_with(return_at=by_stay.arrive_at + timedelta(minutes=240))
+    assert by_return.cost.parking.stay_min == pytest.approx(by_stay.cost.parking.stay_min)
+    assert by_return.cost.total == by_stay.cost.total
+
+
+def test_without_stay_time_keeps_the_assumed_nine_hours():
+    _, o = plan_with()
+    assert o.cost.parking.basis == "assumed_stay" and o.cost.parking.stay_min == 9 * 60
+
+
+def test_stay_past_the_deadline_warns_and_keeps_the_service_day():
+    _, short = plan_with(stay_min=120)
+    assert not [w for w in short.warnings if "귀가 마감" in w]
+    # 18시 출발, 7시간 머묾 → 새벽에 떠나지만 그날(20일) 막차·주차장 종료와 비교한다
+    r, late = plan_with(depart=datetime(2026, 11, 20, 18, 0), stay_min=420)
+    assert late.deadline.leave_by.date() == datetime(2026, 11, 20).date()
+    assert [w for w in late.warnings if "귀가 마감" in w]

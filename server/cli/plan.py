@@ -26,8 +26,7 @@ from service.gateway import LiveGateway
 from service.planner import Planner, PlanRequest, PlanResult
 from service.present import DAY_LABEL as _DAY_LABEL
 from service.present import FUEL_LABEL as _FUEL_LABEL
-from service.present import PARK_BASIS as _PARK_BASIS
-from service.present import deadline_text, fee_text, hours_text
+from service.present import deadline_text, duration_text, fee_text, hours_text, parking_basis
 from service.repo import Repo
 from service.timetables import DbTimetables
 
@@ -103,7 +102,7 @@ def render_evaluated(r: PlanResult) -> str:
     dominated = set(r.dominated)
     out = [f"정밀 계산한 후보 {len(r.evaluated)}곳 (직선거리 점수 상위 {config.CANDIDATE_PRECISE_LIMIT}곳)"]
     for o in sorted(r.evaluated, key=lambda o: ranking.sort_key(o, r.request.order)):
-        state = "표시" if id(o) in shown else ("자가용보다 비싸고 5분 이상 빠르지 않음" if o.station.name in dominated else "순위 밖")
+        state = "표시" if id(o) in shown else ("자가용보다 비싸고 이점이 적음" if o.station.name in dominated else "순위 밖")
         out.append(f"  {o.station.name}역 ({' · '.join(o.station.lines)}) {hm(o.total_min)} · {won(o.cost.total)}"
                    f" · 운전 {hm(o.drive.duration_min)} + 대중교통 {hm(o.transit_min)} · {o.lot.name} → {state}")
     return "\n".join(out) + "\n"
@@ -112,7 +111,12 @@ def render_evaluated(r: PlanResult) -> str:
 def render(r: PlanResult) -> str:
     req = r.request
     order = "빠른 순" if req.order == ranking.FAST else "저렴한 순"
-    ret = f" · 귀가 예정 {req.return_at:%H:%M}" if req.return_at else " · 귀가 예정 없음(주차비는 1일 요금)"
+    if req.return_at:
+        ret = f" · 귀가 예정 {req.return_at:%H:%M}"
+    elif req.stay_min is not None:
+        ret = f" · 도착지에서 {duration_text(req.stay_min)} 머무름"
+    else:
+        ret = " · 귀가 예정 없음(주차비는 1일 요금)"
     out = [
         f"{req.origin_label} → {req.dest_label}",
         f"{_when(r.depart_at)} 출발{'' if req.depart_at else ' (지금)'}{ret} · {_DAY_LABEL[r.day_type]} · {order}",
@@ -133,7 +137,7 @@ def render(r: PlanResult) -> str:
             f"{i}. {o.station.name}역 경유 ({lines})",
             f"   총 {hm(o.total_min)} · 왕복 {won(c.total)}{cost_note}"
             f"   [유류 {won(c.fuel)} · 통행료 {won(c.toll)} · 주차 {won(c.parking.amount)}"
-            f"({_PARK_BASIS[c.parking.basis]}) · 대중교통 {won(c.transit)}]",
+            f"({parking_basis(c.parking)}) · 대중교통 {won(c.transit)}]",
             f"   운전 {hm(o.drive.duration_min)} ({o.drive.distance_m / 1000:.1f}km) → 주차 {hm(o.park_min)}"
             f" · 도보 {hm(o.lot.walk_min)} → {_route(o)} {hm(o.transit_min)}{_wait(o)}"
             f"   ({o.depart_at:%H:%M} 출발 → {o.arrive_at:%H:%M} 도착)",
@@ -153,7 +157,7 @@ def render(r: PlanResult) -> str:
             out.append(f"   ! {w}")
         out.append("")
     if r.dominated:
-        out.append(f"자가용으로 끝까지보다 비싸고 5분 이상 빠르지 않아 뺀 역: {', '.join(r.dominated)}")
+        out.append(f"자가용으로 끝까지보다 비싼데 별로 빠르지 않거나 거의 다 운전해 가서 뺀 역: {', '.join(r.dominated)}")
     for name, why in r.skipped:
         out.append(f"계산하지 못한 역: {name} ({why})")
     for n in r.notices:
@@ -170,7 +174,9 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--from", dest="origin", required=True, help="출발지: '위도,경도' · 역 이름 · 장소 이름")
     ap.add_argument("--to", dest="dest", required=True, help="도착지")
     ap.add_argument("--depart", help="출발 시각 'YYYY-MM-DD HH:MM' 또는 'HH:MM' (기본: 지금)")
-    ap.add_argument("--return", dest="return_at", help="귀가 예정 시각 (도착지에서 떠나는 시각)")
+    when_back = ap.add_mutually_exclusive_group()
+    when_back.add_argument("--return", dest="return_at", help="귀가 예정 시각 (도착지에서 떠나는 시각)")
+    when_back.add_argument("--stay", type=float, help="도착지에서 머무는 시간 (시간 단위, 예: 3.5)")
     ap.add_argument("--kmpl", type=float, default=config.DEFAULT_KM_PER_L, help="연비 km/L")
     ap.add_argument("--fuel", choices=["gasoline", "diesel", "lpg"], default=config.DEFAULT_FUEL)
     ap.add_argument("--sort", choices=[ranking.FAST, ranking.CHEAP], default=ranking.FAST)
@@ -191,10 +197,12 @@ def main(argv: list[str] | None = None) -> None:
         except ExternalApiError as e:
             raise SystemExit(str(e))
         depart, ret = _dt(args.depart), _dt(args.return_at)
+        if args.stay is not None and args.stay <= 0:
+            raise SystemExit("머무는 시간은 0보다 커야 해요.")
         if ret and ret <= (depart or datetime.now()):
             raise SystemExit("귀가 예정 시각이 출발 시각보다 뒤여야 해요.")
         req = PlanRequest(origin=origin, dest=dest, origin_label=o_label, dest_label=d_label,
-                          depart_at=depart, return_at=ret, km_per_l=args.kmpl, fuel=args.fuel,
+                          depart_at=depart, return_at=ret, stay_min=args.stay * 60 if args.stay is not None else None, km_per_l=args.kmpl, fuel=args.fuel,
                           order=args.sort, holiday=args.holiday)
         cache = ResponseCache(conn, enabled=not args.no_cache, usage=DailyUsage(conn))
         try:

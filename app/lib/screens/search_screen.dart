@@ -13,7 +13,7 @@ import 'place_search_screen.dart';
 import 'results_screen.dart';
 import 'settings_screen.dart';
 
-/// F1 경로 검색 입력: 출발지·도착지(장소 검색, 현재 위치), 출발 시각(기본 지금), 귀가 예정 시각(선택).
+/// F1 경로 검색 입력: 출발지·도착지(장소 검색, 현재 위치), 출발 시각(기본 지금), 귀가 예정 시각 또는 머무는 시간(선택).
 class SearchScreen extends StatefulWidget {
   final AppSettings settings;
   const SearchScreen({super.key, required this.settings});
@@ -27,6 +27,7 @@ class _SearchScreenState extends State<SearchScreen> {
   Place? _dest;
   DateTime? _departAt; // null = 지금
   DateTime? _returnAt;
+  int? _stayMin; // 도착지에서 머무는 시간. _returnAt과 둘 중 하나만 쓴다
   bool _locating = false;
 
   ApiClient get _api => ApiClient(widget.settings.apiBaseUrl);
@@ -93,7 +94,23 @@ class _SearchScreenState extends State<SearchScreen> {
       _toast('귀가 예정 시각은 출발 시각보다 뒤여야 해요.');
       return;
     }
-    setState(() => _returnAt = t);
+    setState(() {
+      _returnAt = t;
+      _stayMin = null;
+    });
+  }
+
+  Future<void> _pickStay() async {
+    final v = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => StaySheet(initial: _stayMin ?? 180),
+    );
+    if (v == null || !mounted) return;
+    setState(() {
+      _stayMin = v;
+      _returnAt = null;
+    });
   }
 
   void _swap() => setState(() {
@@ -115,7 +132,8 @@ class _SearchScreenState extends State<SearchScreen> {
       return;
     }
     final q = PlanQuery(
-      origin: _origin!, dest: _dest!, departAt: _departAt, returnAt: _returnAt, kmPerL: s.kmPerL, fuel: s.fuel);
+      origin: _origin!, dest: _dest!, departAt: _departAt, returnAt: _returnAt, stayMin: _stayMin,
+      kmPerL: s.kmPerL, fuel: s.fuel);
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => ResultsScreen(settings: s, query: q)));
   }
 
@@ -222,6 +240,18 @@ class _SearchScreenState extends State<SearchScreen> {
               ),
             ),
             Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: _TimeChip(
+                icon: AppIcon.pin,
+                label: '도착지에서 머무는 시간 (선택)',
+                value: _stayMin == null ? '정하지 않음' : duration(_stayMin!),
+                muted: _stayMin == null,
+                onTap: _pickStay,
+                onClear: _stayMin == null ? null : () => setState(() => _stayMin = null),
+                clearTooltip: '머무는 시간 지우기',
+              ),
+            ),
+            Padding(
               padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
               child: InkWell(
                 onTap: _openSettings,
@@ -256,9 +286,9 @@ class _SearchScreenState extends State<SearchScreen> {
                   color: AppColors.tip,
                   child: Text.rich(
                     TextSpan(children: [
-                      TextSpan(text: keepAll('귀가 예정 시각을 넣으면 주차비를 머무는 시간만큼 계산해요. 비워 두면 ')),
+                      TextSpan(text: keepAll('머무는 시간이나 귀가 예정 시각을 넣으면 대중교통 왕복 시간까지 더해 주차비를 계산해요. 비워 두면 ')),
                       TextSpan(text: keepAll('1일 요금'), style: const TextStyle(fontWeight: FontWeight.w700)),
-                      TextSpan(text: keepAll('으로 계산해요.')),
+                      TextSpan(text: keepAll('(없으면 9시간)으로 계산해요.')),
                     ]),
                     style: const TextStyle(fontSize: 13.5, height: 1.42),
                   ),
@@ -359,7 +389,63 @@ class _PlaceRow extends StatelessWidget {
   }
 }
 
-/// 출발·귀가 시각 칩
+/// 머무는 시간 고르기: 자주 쓰는 시간을 누르거나 30분씩 조절한다. 고른 분을 돌려준다.
+class StaySheet extends StatefulWidget {
+  final int initial;
+  const StaySheet({super.key, required this.initial});
+
+  static const minMin = 30;
+  static const maxMin = 24 * 60;
+  static const presets = [60, 120, 180, 240, 360, 480, 540, 720];
+
+  @override
+  State<StaySheet> createState() => _StaySheetState();
+}
+
+class _StaySheetState extends State<StaySheet> {
+  late int _min = widget.initial;
+
+  void _set(int v) => setState(() => _min = v.clamp(StaySheet.minMin, StaySheet.maxMin));
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('도착지에서 얼마나 머무세요?', style: jua(20)),
+            const SizedBox(height: 6),
+            Text(keepAll('주차 시간은 여기에 대중교통 왕복 시간을 더해 계산해요.'),
+                style: const TextStyle(fontSize: 13.5, color: AppColors.sub, height: 1.4)),
+            const SizedBox(height: 14),
+            Row(children: [
+              IconButton.outlined(
+                tooltip: '30분 줄이기',
+                onPressed: _min > StaySheet.minMin ? () => _set(_min - 30) : null,
+                icon: const Text('−', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+              ),
+              Expanded(
+                child: Text(duration(_min),
+                    key: const Key('stay-value'), textAlign: TextAlign.center, style: jua(26)),
+              ),
+              IconButton.outlined(
+                tooltip: '30분 늘리기',
+                onPressed: _min < StaySheet.maxMin ? () => _set(_min + 30) : null,
+                icon: const Text('+', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+              ),
+            ]),
+            const SizedBox(height: 12),
+            Wrap(spacing: 8, runSpacing: 4, alignment: WrapAlignment.center, children: [
+              for (final m in StaySheet.presets)
+                ChoiceChip(label: Text(duration(m)), selected: _min == m, onSelected: (_) => _set(m)),
+            ]),
+            const SizedBox(height: 14),
+            PrimaryButton(label: '이 시간으로 계산', icon: AppIcon.check, onPressed: () => Navigator.of(context).pop(_min)),
+          ]),
+        ),
+      );
+}
+
+/// 출발·귀가 시각, 머무는 시간 칩
 class _TimeChip extends StatelessWidget {
   final AppIcon icon;
   final String label;

@@ -128,6 +128,22 @@ def test_pricier_option_must_be_five_minutes_faster_than_driving():
     assert [o.station.key for o in rank([barely, enough, cheaper], FAST, drive, 5)] == ["F", "C"]
 
 
+def test_pricier_option_that_is_mostly_driving_is_removed():
+    # 2026-12-31 노들역(중산마을 → 중앙대): 6분 빠르지만 자가용 운전 72분 중 56분을 운전하고 1.9만 원 비쌈
+    drive = Baseline("drive_through", 82, 32144, True, drive=DriveLeg(37_000, 72, 2200))
+    nodeul = option("N", total_drive=56, transit=14, cost=50877)  # 76분
+    daegok = option("D", total_drive=21, transit=49, cost=40000)  # 76분, 비싸도 운전이 짧으면 남긴다
+    cheaper = option("C", total_drive=56, transit=14, cost=32144)  # 많이 운전해도 자가용보다 비싸지 않으면 남긴다
+    assert nodeul.total_min == 76 and daegok.total_min == 76
+    assert dominated_by_drive(nodeul, drive)
+    assert not dominated_by_drive(daegok, drive)
+    assert not dominated_by_drive(cheaper, drive)
+    # 경계: 정확히 70%면 뺀다
+    exact = Baseline("drive_through", 120, 30000, True, drive=DriveLeg(50_000, 100, 0))
+    assert dominated_by_drive(option("E", total_drive=70, transit=20, cost=40000), exact)
+    assert not dominated_by_drive(option("L", total_drive=69, transit=20, cost=40000), exact)
+
+
 def test_plan_b_same_station_extra_minutes():
     o = option("A", walk=3)
     alt = lot("alt", walk=6, point=Point(o.lot.point.lat + 600 * M, o.lot.point.lng))

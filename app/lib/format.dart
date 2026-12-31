@@ -7,6 +7,12 @@ String hm(int? minutes) {
   return '${minutes ~/ 60}시간 ${(minutes % 60).toString().padLeft(2, '0')}분';
 }
 
+/// 고른 시간처럼 딱 떨어지는 길이: '3시간', '3시간 30분', '30분'
+String duration(int minutes) {
+  final h = minutes ~/ 60, m = minutes % 60;
+  return [if (h > 0) '$h시간', if (m > 0 || h == 0) '$m분'].join(' ');
+}
+
 String won(int? amount) {
   if (amount == null) return '-';
   final s = amount.abs().toString();

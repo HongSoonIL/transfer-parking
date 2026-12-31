@@ -48,10 +48,11 @@ PARK_MIN = 3  # T_park: 주차에 걸리는 시간
 TRANSIT_WAIT_FACTOR = 0.5  # 시각표가 없는 탑승의 대기 = 배차 간격 × 이 값
 SUBWAY_DEFAULT_INTERVAL_MIN = 10  # 초기값: 시각표에서 배차 간격을 못 구한 지하철 구간
 LOT_MIN_CAPACITY = 30  # 이보다 작은 주차장은 대표 주차장으로 고르지 않고 플랜 B로 미룬다
-ASSUMED_STAY_MIN = 9 * 60  # 귀가 예정 시각도 1일 요금도 없을 때 주차비 계산에 쓰는 체류 시간
+ASSUMED_STAY_MIN = 9 * 60  # 머무는 시간·귀가 예정 시각·1일 요금이 모두 없을 때 주차비 계산에 쓰는 체류 시간
 RETURN_BUFFER_MIN = 10  # 귀가 마감에 두는 여유 (PRD 미결 사항: 기본값 미정)
 RETURN_PATHS_FOR_LAST_TRAIN = 3  # 막차를 볼 귀가 경로 수 (가장 늦은 막차를 쓴다)
-RETURN_SEARCH_DEFAULT_HOUR = 21  # 귀가 예정 시각이 없을 때 귀가 경로를 따로 조회하는 시각
+SERVICE_DAY_START_HOUR = 4  # 이 시각 전에 도착지에서 떠나면 전날 막차로 본다 (머무는 시간으로 계산할 때)
+RETURN_SEARCH_DEFAULT_HOUR = 21  # 머무는 시간도 귀가 예정 시각도 없을 때 귀가 경로를 따로 조회하는 시각
 DEST_PARKING_RADIUS_M = 700  # '자가용으로 끝까지'에서 도착지 주차장을 찾는 반경
 SHORT_DRIVE_DETOUR = 1.4  # 플랜 B ① 주차장 사이 운전: 직선거리 보정 계수
 SHORT_DRIVE_M_PER_MIN = 300  # 플랜 B ① 주차장 사이 운전 속도 (약 18 km/h)

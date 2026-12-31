@@ -4,4 +4,6 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- http:// 허용은 개발용 빌드에만 둔다. Dart 통신에는 적용되지 않으므로 배포용은 API_BASE_URL에 https:// 주소를 넣는다 -->
+    <application android:usesCleartextTraffic="true"/>
 </manifest>

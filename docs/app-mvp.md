@@ -30,8 +30,8 @@ C:\src\flutter\bin\flutter test       # 앱 단위·위젯 테스트 (서버 불
 C:\src\flutter\bin\flutter analyze
 ```
 
-- `API_BASE_URL`에 Tailscale 주소(3번)를 넣어 빌드하면 앱에서 서버 주소를 입력하지 않아도 된다. 앱에 저장된 주소가 있으면 그쪽이 먼저이고, 설정에서 서버 주소를 비우고 저장하면 기본값으로 돌아간다.
-- `API_BASE_URL`을 안 넣으면 Android 에뮬레이터용 `http://10.0.2.2:8000`. 앱 **설정** 화면에서도 서버 주소를 바꿀 수 있다 (기기에 저장).
+- `API_BASE_URL`에 Tailscale 주소(3번)를 넣어 빌드하면 앱에서 서버 주소를 입력하지 않아도 된다. **배포용(release) 앱은 이 값만 쓰고** 설정에 서버 주소 칸이 없으며, 예전에 저장한 주소도 무시한다. 개발용(debug·profile) 앱은 저장된 주소가 먼저이고, 비우고 저장하면 기본값으로 돌아간다.
+- `API_BASE_URL`을 안 넣으면 Android 에뮬레이터용 `http://10.0.2.2:8000`. 개발용 앱은 **설정** 화면에서도 바꿀 수 있다 (기기에 저장).
 - `NAVER_MAP_CLIENT_ID` 발급은 `docs/setup-keys.md` 6번. 없으면 지도 자리에 안내 문구만 나온다.
 - `KAKAO_NATIVE_APP_KEY` 발급과 플랫폼 등록은 `docs/setup-keys.md` 9번. 없으면 카카오내비가 선택지에서 빠진다.
 - 폰은 USB 디버깅을 켜고 연결하면 `flutter run`이 바로 설치한다.
@@ -48,7 +48,7 @@ C:\src\flutter\bin\flutter analyze
    ```
 
    `install` 대신 `status`(상태와 앱에 넣을 주소), `stop`, `start`, `uninstall`을 쓸 수 있다. 서버 코드를 고친 뒤에는 `stop` → `start`. 서버를 직접 띄울 때는 8000 포트가 겹치지 않게 먼저 `stop`.
-3. `status`가 알려 준 `http://100.x.x.x:8000`을 `app/dart_defines.json`의 `API_BASE_URL`에 넣고 빌드해 설치한다 (이미 설치한 앱은 **설정 → 서버 주소**에 한 번 넣어도 된다). 집에서도 같은 주소를 쓴다.
+3. `status`가 알려 준 `http://100.x.x.x:8000`을 `app/dart_defines.json`의 `API_BASE_URL`에 넣고 빌드해 설치한다 (시험용이다. 배포용 앱에는 https:// 주소를 넣는다, docs/deploy.md). 집에서도 같은 주소를 쓴다.
 4. 폰의 Wi-Fi를 끄고 브라우저에서 `http://100.x.x.x:8000/health`가 열리는지 본다.
 
 - 주소는 `http://`지만 기기 사이 통신은 Tailscale이 암호화한다.
@@ -97,7 +97,7 @@ C:\src\flutter\bin\flutter analyze
 - **비교 기준 상세 (F4)**: '자가용으로 끝까지'·'대중교통만' 칸을 누르면 `BaselineScreen`이 경로 상세와 같은 세로 노선도로 보여준다. 응답의 `baselines[].route`(timeline·drive·transit·lot·cost·deadline·plan_b·warnings)를 쓴다. 자가용은 운전 → 도착지 주차장(P) → 도보와 주차장 요금, 플랜 B(도착지 다른 주차장), 대중교통만은 노선별 구간과 요금이다. 운전 안내 버튼은 두지 않았다 (비교용).
 - **버스 색**: 서버가 주는 `bus_type`으로 고른다 (`ui/lines.dart`의 `busColors`). 서울 간선 파랑 · 지선 초록 · 순환 노랑 · 마을 연두, 경기 일반 초록 · 좌석 하늘 · 마을 노랑, 직행좌석·광역·M버스 빨강. 종류를 모르면 기본 파랑.
 - **외부 내비(F7)**: 티맵 `tmap://route?rGoName&rGoX&rGoY`, 네이버 지도 `nmap://route/car?dlat&dlng&dname&appname`. 앱이 없으면 스토어. **카카오내비**는 URL Scheme이 없어 카카오 SDK(`NaviApi.navigate`, WGS84 좌표)로 부른다. 카카오내비 앱이 설치돼 있어야 하고(`isKakaoNaviInstalled`), 없거나 SDK가 실패하면 스토어로 보낸다. 네이티브 앱 키가 없는 빌드에서는 선택지에 나오지 않고, 키 없이 저장된 카카오 선택은 다시 묻는다. 매번 묻거나, 고른 앱을 기억한다(설정에서 변경).
-- **개발용 HTTP 허용**: 서버가 PC의 `http://` 주소라 Android `usesCleartextTraffic`, iOS `NSAllowsLocalNetworking`을 켰다. 서버를 HTTPS로 올리면 끈다.
+- **개발용 HTTP 허용**: 서버가 PC의 `http://` 주소라 Android `usesCleartextTraffic`(debug·profile 빌드만), iOS `NSAllowsLocalNetworking`을 켰다. Android 설정은 Dart 통신(서버 호출)을 막지 않으므로, 배포용은 `API_BASE_URL`에 `https://` 주소를 넣어야 한다.
 
 ## 4단계에서 정한 것
 
@@ -120,7 +120,7 @@ C:\src\flutter\bin\flutter analyze
 ## 완료 기준 확인 방법
 
 1. 서버를 `0.0.0.0:8000`으로 띄우고 폰 브라우저에서 `http://<PC IP>:8000/health`가 열리는지 본다.
-2. 앱 첫 실행 → 차량 정보 저장 → 설정에서 서버 주소 확인.
+2. 앱 첫 실행 → 차량 정보 저장.
 3. 출발지 '현재 위치', 도착지 검색, 귀가 예정 시각을 넣고 결과 목록을 본다 (비교 기준 2개, 카드마다 플랜 B·귀가 마감).
 4. 1순위 카드 → 상세 → 지도에 주차장·역·플랜 B가 보이는지, "운전 안내 시작"으로 티맵·네이버 지도가 그 주차장으로 안내하는지.
 5. 실제로 주차장까지 운전하고 대중교통으로 도착지까지 간다.

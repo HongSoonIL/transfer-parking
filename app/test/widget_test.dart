@@ -18,6 +18,7 @@ import 'package:transfer_parking/screens/detail_screen.dart';
 import 'package:transfer_parking/route_legs.dart';
 import 'package:transfer_parking/screens/results_screen.dart';
 import 'package:transfer_parking/screens/search_screen.dart';
+import 'package:transfer_parking/screens/settings_screen.dart';
 import 'package:transfer_parking/settings.dart';
 import 'package:transfer_parking/ui/lines.dart';
 import 'package:transfer_parking/ui/route_line.dart';
@@ -116,6 +117,18 @@ void main() {
     await expectLater(api.replan('id', 1, const ['a']), throwsA(isA<ApiException>()));
     await expectLater(ApiClient('http://x', client: client, appToken: '').places('명동'), throwsA(isA<ApiException>()));
     expect(seen, ['secret', 'secret', 'secret', null]);
+  });
+
+  testWidgets('release app hides the server address and ignores a saved one', (tester) async {
+    SharedPreferences.setMockInitialValues({'server.base_url': 'http://100.1.2.3:8000', 'vehicle.km_per_l': 12.0});
+    final prefs = await SharedPreferences.getInstance();
+    for (final editable in [true, false]) {
+      final s = AppSettings(prefs, canEditServer: editable);
+      expect(s.apiBaseUrl, editable ? 'http://100.1.2.3:8000' : AppConfig.defaultApiBaseUrl);
+      await tester.pumpWidget(MaterialApp(key: ValueKey(editable), home: SettingsScreen(settings: s)));
+      await tester.scrollUntilVisible(find.text('저장'), 200, scrollable: find.byType(Scrollable).first);
+      expect(find.text('서버 주소 (개발용)'), editable ? findsOneWidget : findsNothing);
+    }
   });
 
   test('navigation uris', () {

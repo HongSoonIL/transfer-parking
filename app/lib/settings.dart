@@ -22,7 +22,10 @@ class AppSettings extends ChangeNotifier {
   static const _kAlarmAuto = 'alarm.auto';
 
   final SharedPreferences _prefs;
-  AppSettings(this._prefs);
+
+  /// 서버 주소를 바꿀 수 있는지. 배포용 앱은 false라 예전에 저장한 주소도 쓰지 않는다.
+  final bool canEditServer;
+  AppSettings(this._prefs, {this.canEditServer = AppConfig.canEditServer});
 
   static Future<AppSettings> load() async => AppSettings(await SharedPreferences.getInstance());
 
@@ -30,7 +33,7 @@ class AppSettings extends ChangeNotifier {
   bool get vehicleConfigured => _prefs.containsKey(_kKmpl);
   double get kmPerL => _prefs.getDouble(_kKmpl) ?? 12.0;
   String get fuel => _prefs.getString(_kFuel) ?? 'gasoline';
-  String get apiBaseUrl => _prefs.getString(_kApi) ?? AppConfig.defaultApiBaseUrl;
+  String get apiBaseUrl => (canEditServer ? _prefs.getString(_kApi) : null) ?? AppConfig.defaultApiBaseUrl;
   /// 저장한 내비. 이 빌드에서 쓸 수 없는 것(키 없이 저장된 카카오내비 등)이면 null → 다시 묻는다.
   String? get navApp {
     final v = _prefs.getString(_kNav);

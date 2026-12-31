@@ -5,7 +5,7 @@ import '../config.dart';
 import '../settings.dart';
 import 'search_screen.dart';
 
-/// F2 차량 설정 (연비·유종, 기기에 저장) + 서버 주소 + 자주 쓰는 내비 + F9 귀가 알림 시간.
+/// F2 차량 설정 (연비·유종, 기기에 저장) + 자주 쓰는 내비 + F9 귀가 알림 시간 + 서버 주소(개발용 빌드만).
 class SettingsScreen extends StatefulWidget {
   final AppSettings settings;
   final bool firstRun;
@@ -35,7 +35,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!_form.currentState!.validate()) return;
     final s = widget.settings;
     await s.saveVehicle(kmPerL: double.parse(_kmpl.text.trim()), fuel: _fuel);
-    await s.saveApiBaseUrl(_server.text);
+    if (s.canEditServer) await s.saveApiBaseUrl(_server.text);
     await s.saveNavApp(_nav);
     await s.saveAlarm(leadMin: _lead, auto: _auto);
     if (!mounted) return;
@@ -106,22 +106,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onChanged: (v) => setState(() => _auto = v),
                 title: const Text('운전 안내를 시작하면 알림 맞추기'),
               ),
-              const SizedBox(height: 20),
-              TextFormField(
-                controller: _server,
-                keyboardType: TextInputType.url,
-                decoration: InputDecoration(
-                  labelText: '서버 주소',
-                  helperText: '비우면 기본값 ${AppConfig.defaultApiBaseUrl}',
-                  border: const OutlineInputBorder(),
+              if (widget.settings.canEditServer) ...[
+                const SizedBox(height: 20),
+                TextFormField(
+                  controller: _server,
+                  keyboardType: TextInputType.url,
+                  decoration: InputDecoration(
+                    labelText: '서버 주소 (개발용)',
+                    helperText: '비우면 기본값 ${AppConfig.defaultApiBaseUrl}',
+                    border: const OutlineInputBorder(),
+                  ),
+                  validator: (v) {
+                    final s = (v ?? '').trim();
+                    if (s.isEmpty) return null;
+                    final u = Uri.tryParse(s);
+                    return (u == null || !u.hasScheme || u.host.isEmpty) ? 'http://IP:8000 형식으로 입력해 주세요' : null;
+                  },
                 ),
-                validator: (v) {
-                  final s = (v ?? '').trim();
-                  if (s.isEmpty) return null;
-                  final u = Uri.tryParse(s);
-                  return (u == null || !u.hasScheme || u.host.isEmpty) ? 'http://IP:8000 형식으로 입력해 주세요' : null;
-                },
-              ),
+              ],
             ],
             const SizedBox(height: 28),
             FilledButton(onPressed: _save, child: Text(widget.firstRun ? '시작하기' : '저장')),

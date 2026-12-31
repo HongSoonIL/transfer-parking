@@ -62,7 +62,9 @@ class ApiClient {
     } on TimeoutException {
       throw ApiException('서버 응답이 너무 늦어요. 잠시 뒤 다시 시도해 주세요.');
     } catch (_) {
-      throw ApiException('서버에 연결하지 못했어요. 설정에서 서버 주소($baseUrl)를 확인해 주세요.');
+      throw ApiException(AppConfig.canEditServer
+          ? '서버에 연결하지 못했어요. 설정에서 서버 주소($baseUrl)를 확인해 주세요.'
+          : '서버에 연결하지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 다시 시도해 주세요.');
     }
     final body = utf8.decode(res.bodyBytes);
     if (res.statusCode != 200) {

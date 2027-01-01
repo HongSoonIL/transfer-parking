@@ -30,7 +30,7 @@ class TransferParkingApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: '환승주차 길찾기',
+      title: '대고타',
       debugShowCheckedModeBanner: false,
       // 다크 테마는 아직 디자인 전이라 밝은 화면만 쓴다
       theme: buildTheme(),

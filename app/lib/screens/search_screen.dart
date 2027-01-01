@@ -152,7 +152,7 @@ class _SearchScreenState extends State<SearchScreen> {
               child: Row(children: [
                 const Gokkal(size: 30),
                 const SizedBox(width: 5),
-                Expanded(child: Text('환승주차', style: jua(19))),
+                Expanded(child: Text('대고타', style: jua(19))),
                 IconButton(
                   tooltip: '설정',
                   onPressed: _openSettings,

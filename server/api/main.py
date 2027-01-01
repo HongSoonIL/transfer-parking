@@ -89,7 +89,7 @@ async def lifespan(_: FastAPI):
 
 
 # 토큰을 쓰는 공개 서버에서는 API 문서 화면을 닫는다
-app = FastAPI(title="환승주차 길찾기 API", version="0.4.0", lifespan=lifespan,
+app = FastAPI(title="대고타 API", version="0.4.0", lifespan=lifespan,
               **({"docs_url": None, "redoc_url": None, "openapi_url": None} if config.APP_TOKEN else {}))
 
 

@@ -13,7 +13,7 @@
 
 ## 1. 카카오 디벨로퍼스 — developers.kakao.com
 
-1. 로그인 → 위쪽 메뉴 **앱** (예전 이름: 내 애플리케이션, developers.kakao.com/console/app) → 앱 추가 (이름은 가칭으로).
+1. 로그인 → 위쪽 메뉴 **앱** (예전 이름: 내 애플리케이션, developers.kakao.com/console/app) → 앱 추가 (이름은 대고타로).
 2. 앱 키에서 **REST API 키**를 복사 → `KAKAO_REST_API_KEY`.
 3. 같은 키로 카카오 로컬 API(장소 검색)와 카카오모빌리티 길찾기 API를 함께 쓴다.
 4. 카카오모빌리티 길찾기는 앱 설정에서 사용 설정이 필요한지 콘솔에서 확인한다.

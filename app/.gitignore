@@ -49,3 +49,4 @@ app.*.map.json
 
 # 빌드 인자 (서버 주소, 지도·카카오 앱 식별자). dart_defines.example.json을 복사해서 만든다
 /dart_defines.json
+/server_defines.json

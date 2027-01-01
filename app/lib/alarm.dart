@@ -74,7 +74,7 @@ class LocalDeadlineAlarms implements DeadlineAlarms {
     _seoul = tz.getLocation('Asia/Seoul');
     await _plugin.initialize(
       settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        android: AndroidInitializationSettings('@drawable/ic_stat_gokkal'),
         iOS: DarwinInitializationSettings(
             requestAlertPermission: false, requestBadgePermission: false, requestSoundPermission: false),
       ),

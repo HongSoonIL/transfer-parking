@@ -99,6 +99,7 @@ C:\src\flutter\bin\flutter analyze
 - **버스 색**: 서버가 주는 `bus_type`으로 고른다 (`ui/lines.dart`의 `busColors`). 서울 간선 파랑 · 지선 초록 · 순환 노랑 · 마을 연두, 경기 일반 초록 · 좌석 하늘 · 마을 노랑, 직행좌석·광역·M버스 빨강. 종류를 모르면 기본 파랑.
 - **외부 내비(F7)**: 티맵 `tmap://route?rGoName&rGoX&rGoY`, 네이버 지도 `nmap://route/car?dlat&dlng&dname&appname`. 앱이 없으면 스토어. **카카오내비**는 URL Scheme이 없어 카카오 SDK(`NaviApi.navigate`, WGS84 좌표)로 부른다. 카카오내비 앱이 설치돼 있어야 하고(`isKakaoNaviInstalled`), 없거나 SDK가 실패하면 스토어로 보낸다. 네이티브 앱 키가 없는 빌드에서는 선택지에 나오지 않고, 키 없이 저장된 카카오 선택은 다시 묻는다. 매번 묻거나, 고른 앱을 기억한다(설정에서 변경).
 - **개발용 HTTP 허용**: 서버가 PC의 `http://` 주소라 Android `usesCleartextTraffic`(debug·profile 빌드만), iOS `NSAllowsLocalNetworking`을 켰다. Android 설정은 Dart 통신(서버 호출)을 막지 않으므로, 배포용은 `API_BASE_URL`에 `https://` 주소를 넣어야 한다.
+- **앱 아이콘**: 원본은 `app/branding/icon_background.svg`·`icon_foreground.svg`이고, 고친 뒤 `python app/branding/make_icons.py`(Pillow·Chrome 필요)로 Android·iOS·스토어용 PNG를 다시 만든다. 알림 아이콘은 흰 실루엣 `drawable/ic_stat_gokkal.xml`을 따로 쓴다.
 
 ## 4단계에서 정한 것
 

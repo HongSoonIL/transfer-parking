@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 알림 아이콘 (흰색 실루엣만 쓸 수 있다) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="120" android:viewportHeight="120">
+    <group android:scaleX="1" android:scaleY="1" android:translateX="0" android:translateY="-1">
+        <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M28.5,93 H91.5 A8.5,8.5 0 0 1 91.5,110 H28.5 A8.5,8.5 0 0 1 28.5,93 Z" />
+        <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M42.4,59 H77.6 L86,90 H34 Z M50,72 A3.4,3.4 0 1 0 56.8,72 A3.4,3.4 0 1 0 50,72 Z M63.2,72 A3.4,3.4 0 1 0 70,72 A3.4,3.4 0 1 0 63.2,72 Z M53,79 H67 Q60,89 53,79 Z" />
+        <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M43.5,48 L49,26 Q60,2 71,26 L76.5,48 Z" />
+    </group>
+</vector>

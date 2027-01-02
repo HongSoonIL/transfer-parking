@@ -53,10 +53,41 @@ PC의 `.env`에 있는 API 키에 세 개를 더한다. `DATABASE_URL`은 compos
 
 4. `app/dart_defines.json`의 `API_BASE_URL`을 `https://<도메인>`, `APP_TOKEN`을 서버와 같은 값으로 바꿔 앱을 새로 빌드한다.
 
+## 기차 데이터만 옮기기
+
+이미 켜 둔 서버에 기차·버스 환승(2027-01-02)을 넣을 때, 또는 기차 시각표가 바뀌었을 때. DB를 통째로 바꾸지 않아 서버가 모은 실시간 기록이 남는다.
+
+1. 서버에서 새 코드를 켠다. 엑셀을 읽는 `xlrd`가 늘어 이미지를 다시 만들어야 한다. API가 켜지면서 `rail_*` 테이블을 만들고 옛 역 이름 7곳을 고친다.
+
+   ```sh
+   git pull && docker compose up -d --build
+   ```
+
+2. PC에서 `python -m batch.rail`로 적재한 기차 데이터를 내보낸다 (docs/data-sources.md). 컨테이너 안에는 원천 파일을 둘 곳이 없어 배치는 PC에서 돌린다.
+
+   ```powershell
+   $env:PGCLIENTENCODING = "UTF8"   # 없으면 한글이 CP949로 나간다
+   $bin = "C:\Program Files\PostgreSQL\17\bin"
+   & "$bin\pg_dump.exe" -d "<PC의 DATABASE_URL>" --data-only --no-owner -t rail_stations -t rail_trains -t rail_fares -f rail.sql
+   & "$bin\psql.exe" -d "<PC의 DATABASE_URL>" -c "\copy (SELECT * FROM parking_lots WHERE source = 'rail_station') TO 'rail_lots.tsv'"
+   scp rail.sql rail_lots.tsv <서버>:<저장소 경로>/
+   ```
+
+3. 서버에서 넣는다. 다시 돌려도 된다. 넣은 뒤 두 파일은 지운다 (커밋하지 않는다).
+
+   ```sh
+   db="docker compose exec -T db psql -U postgres -d transfer_parking -q -1 -v ON_ERROR_STOP=1"
+   $db -c "TRUNCATE rail_stations, rail_trains, rail_fares" -f - < rail.sql
+   $db -c "DELETE FROM parking_lots WHERE source = 'rail_station'" -c "\copy parking_lots FROM PSTDIN" < rail_lots.tsv
+   docker compose restart api
+   ```
+
+기차 데이터가 없어도 서버는 돌아간다. 그때는 기차역 후보와 기차를 타는 '대중교통만'만 빠진다. 앱은 서버보다 먼저 올려도 된다 (예전 서버의 응답도 읽는다).
+
 ## 운영
 
 - 상태 `docker compose ps`, 로그 `docker compose logs -f api collector`, 새 코드 반영 `git pull && docker compose up -d --build`
-- 배치: `docker compose run --rm collector python -m batch.ridership`, `batch.timetables --refresh`. `batch.load`는 원천 파일(`data/raw`)이 필요해 PC에서 돌리고 DB를 옮긴다.
+- 배치: `docker compose run --rm collector python -m batch.ridership`, `batch.timetables --refresh`. `batch.load`와 `batch.rail`은 원천 파일(`data/raw`)이 필요해 PC에서 돌리고 DB를 옮긴다.
 - 백업: `sh deploy/backup.sh`를 cron으로 매일 돌리고, **PC로도 내려받는다**. Oracle은 7일 동안 거의 쓰지 않은 무료 서버를 회수할 수 있다.
 - `docker compose down`은 데이터를 남긴다. **`down -v`는 DB와 인증서를 지운다.**
 - PC에서 시험: `DOMAIN=localhost BIND=127.0.0.1`로 켜면 이 PC에서만 열리고 자체 서명 인증서를 쓴다 (`curl -k`).

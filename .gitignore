@@ -36,3 +36,5 @@ Thumbs.db
 # DB 백업
 backups/
 *.dump
+rail.sql
+rail_lots.tsv

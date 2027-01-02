@@ -7,7 +7,8 @@ from dataclasses import dataclass, replace
 from math import ceil
 
 from .geo import haversine_m
-from .models import Baseline, Deadline, Lot, Option, PlanB
+from .hubs import drop_same_lot
+from .models import RAIL, SUBWAY, Baseline, Deadline, Lot, Option, PlanB, StationGroup
 
 FAST = "fast"
 CHEAP = "cheap"
@@ -28,8 +29,9 @@ def sort_key(option: Option, order: str) -> tuple:
 
 
 def rank(options: list[Option], order: str, drive_baseline: Baseline | None, limit: int) -> list[Option]:
-    """정렬하고, '자가용으로 끝까지'보다 비싸면서 이점이 적은 후보(dominated_by_drive)를 뺀 뒤 limit개."""
-    kept = [o for o in options if not dominated_by_drive(o, drive_baseline)]
+    """정렬하고, '자가용으로 끝까지'보다 비싸면서 이점이 적은 후보(dominated_by_drive)와 같은 주차장을 쓰면서
+    나을 것 없는 후보(hubs.drop_same_lot)를 뺀 뒤 limit개."""
+    kept = drop_same_lot([o for o in options if not dominated_by_drive(o, drive_baseline)])
     kept.sort(key=lambda o: sort_key(o, order))
     return kept[:limit]
 
@@ -55,14 +57,30 @@ def short_drive_min(a_lat: float, a_lng: float, b_lat: float, b_lng: float, *,
     return max(1.0, ceil(haversine_m(a_lat, a_lng, b_lat, b_lng) * detour_factor / m_per_min))
 
 
+OTHER_PLACE_LABEL = "다른 환승 지점"  # 플랜 B ②
+
+
+def same_place_label(station: StationGroup | None) -> str:
+    """플랜 B ① 이름. 버스 정류장은 '역'이라고 하지 않는다."""
+    return "같은 역 다른 주차장" if station is None or station.kind in (SUBWAY, RAIL) else "근처 다른 주차장"
+
+
+def move_to_lot_min(a: Lot, b: Lot, *, detour_factor: float, m_per_min: float) -> float:
+    return short_drive_min(a.point.lat, a.point.lng, b.point.lat, b.point.lng,
+                           detour_factor=detour_factor, m_per_min=m_per_min)
+
+
 def plan_b_same_station(option: Option, alt: Lot, alt_deadline: Deadline | None, *,
-                        detour_factor: float, m_per_min: float) -> PlanB:
-    """① 같은 역 다른 주차장. 추가 시간 = 주차장 사이 운전 + 도보 차이."""
-    a, b = option.lot.point, alt.point
-    move = short_drive_min(a.lat, a.lng, b.lat, b.lng, detour_factor=detour_factor, m_per_min=m_per_min)
-    extra = move + alt.walk_min - option.lot.walk_min
-    return PlanB("same_station", f"같은 역 다른 주차장 · {alt.name}", max(extra, 0), alt,
-                 option.station, alt_deadline)
+                        detour_factor: float, m_per_min: float, transit_min: float | None = None) -> PlanB:
+    """① 같은 역 다른 주차장. 추가 시간 = 주차장 사이 운전 + 도보 차이.
+
+    transit_min: 옮겨 가서 늦게 닿을 때의 대중교통 시간 (기차는 다음 열차까지 기다린다). 없으면 처음과 같다.
+    """
+    move = move_to_lot_min(option.lot, alt, detour_factor=detour_factor, m_per_min=m_per_min)
+    later = option.transit_min if transit_min is None else transit_min
+    extra = move + alt.walk_min + later - option.lot.walk_min - option.transit_min
+    return PlanB("same_station", f"{same_place_label(option.station)} · {alt.name}", max(extra, 0), alt,
+                 option.station, alt_deadline, move_min=move)
 
 
 def pick_other_station(option: Option, others: list[Option], *, detour_factor: float,
@@ -85,8 +103,10 @@ def plan_b_next_station(option: Option, nxt: Option, move_min: float) -> PlanB:
     """② 다른 후보 역. 대표 주차장에서 그 역 주차장으로 옮겨 가는 경우의 추가 시간."""
     before = option.lot.walk_min + option.transit_min
     after = move_min + nxt.park_min + nxt.lot.walk_min + nxt.transit_min
-    return PlanB("next_station", f"다른 후보 역 · {nxt.station.name}역 {nxt.lot.name}",
-                 max(after - before, 0), nxt.lot, nxt.station, nxt.deadline)
+    # 주차장 이름에 역 이름이 이미 있으면 한 번만 쓴다 ('평택지제역 주차장')
+    place = nxt.lot.name if nxt.station.label in nxt.lot.name else f"{nxt.station.label} {nxt.lot.name}"
+    return PlanB("next_station", f"{OTHER_PLACE_LABEL} · {place}",
+                 max(after - before, 0), nxt.lot, nxt.station, nxt.deadline, move_min=move_min)
 
 
 def plan_b_drive_through(option: Option, move_min: float, dest_walk_min: float, park_min: float,
@@ -94,7 +114,8 @@ def plan_b_drive_through(option: Option, move_min: float, dest_walk_min: float, 
     """③ 자가용으로 끝까지. 대표 주차장에서 도착지(주차장)까지 운전하는 경우의 추가 시간."""
     before = option.lot.walk_min + option.transit_min
     after = move_min + park_min + dest_walk_min
-    return PlanB("drive_through", drive_through_label(lot), max(after - before, 0), lot, None, deadline)
+    return PlanB("drive_through", drive_through_label(lot), max(after - before, 0), lot, None, deadline,
+                 move_min=move_min)
 
 
 def drive_through_label(lot: Lot | None) -> str:
@@ -107,7 +128,7 @@ def plan_b_dest_lot(full: Lot, alt: Lot, alt_deadline: Deadline | None, *, detou
     move = short_drive_min(full.point.lat, full.point.lng, alt.point.lat, alt.point.lng,
                            detour_factor=detour_factor, m_per_min=m_per_min)
     return PlanB("drive_through", drive_through_label(alt), max(move + alt.walk_min - full.walk_min, 0), alt,
-                 None, alt_deadline)
+                 None, alt_deadline, move_min=move)
 
 
 # ---------- 플랜 B 전환 (F8) ----------

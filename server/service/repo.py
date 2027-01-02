@@ -1,11 +1,14 @@
-"""경로 계산에 쓰는 DB 조회 (1단계에서 적재한 역·주차장·매칭)."""
+"""경로 계산에 쓰는 DB 조회 (1단계에서 적재한 역·주차장·매칭, 코레일 시각표)."""
 
 from datetime import date, datetime, timedelta
 
 import config
+from engine.fees import without_typos
 from engine.geo import haversine_m
-from engine.models import DayType, FeeRule, Hours, Lot, Point, StationGroup, station_base
+from engine.hubs import has_station_name
+from engine.models import RAIL, DayType, FeeRule, Hours, Lot, Point, StationGroup, station_base
 from engine.parking_status import LiveSnapshot, fill_rate, sensor_stuck
+from engine.rail import RailData, RailTrain
 from engine.timeutil import day_type
 
 _LOT_COLS = """
@@ -23,11 +26,21 @@ def _lot(row, walk_m: float, walk_min: float) -> Lot:
     return Lot(
         lot_id=lot_id, name=name, point=Point(lat, lng), walk_m=walk_m, walk_min=walk_min,
         capacity=capacity, lot_type=lot_type, is_transfer_lot=is_transfer,
-        fee=FeeRule(is_free, bmin, bfee, umin, ufee, daily, tnote),
+        fee=without_typos(FeeRule(is_free, bmin, bfee, umin, ufee, daily, tnote)),
         hours=Hours(wo, wc, so, sc, ho, hc, is_24h),
         reference_date=ref.isoformat() if isinstance(ref, date) else None,
         seoul_code=seoul_code,
     )
+
+
+def _walk(straight_m: float) -> tuple[float, float]:
+    """직선거리 → (도보 거리 m, 도보 시간 분)."""
+    walk_m = straight_m * config.WALK_DETOUR_FACTOR
+    return walk_m, round(walk_m / config.WALK_SPEED_M_PER_MIN, 1)
+
+
+# 기차 시각표는 1,000여 편이라 검색마다 읽지 않고 프로세스가 함께 쓴다. 다시 적재하면(loaded_at) 새로 읽는다
+_rail_cache: tuple[datetime, RailData] | None = None
 
 
 class Repo:
@@ -59,11 +72,53 @@ class Repo:
                 WHERE ST_DWithin(l.geom, ST_SetSRID(ST_MakePoint(%s, %s), 4326)::geography, %s)""",
             (dest.lng, dest.lat, radius_m),
         ).fetchall()
-        lots = []
-        for row in rows:
-            walk_m = haversine_m(dest.lat, dest.lng, row[2], row[3]) * config.WALK_DETOUR_FACTOR
-            lots.append(_lot(row, walk_m, round(walk_m / config.WALK_SPEED_M_PER_MIN, 1)))
-        return lots
+        return [_lot(row, *_walk(haversine_m(dest.lat, dest.lng, row[2], row[3]))) for row in rows]
+
+    def lots_near(self, p: Point, walk_limit_m: float) -> list[Lot]:
+        """p에서 걸어서 walk_limit_m 안의 주차장 (버스 정류장용)."""
+        return self.dest_lots(p, walk_limit_m / config.WALK_DETOUR_FACTOR)
+
+    # ---------- 기차 (batch.rail) ----------
+    def rail_data(self) -> RailData | None:
+        """코레일 시각표·운임·역 좌표. 적재하지 않았으면 None."""
+        global _rail_cache
+        loaded = self.conn.execute("SELECT max(loaded_at) FROM rail_trains").fetchone()[0]
+        if loaded is None:
+            return None
+        if _rail_cache is None or _rail_cache[0] != loaded:
+            trains = [RailTrain(no, kind, frozenset(i for i, d in enumerate(days) if d == "1"),
+                                tuple((name, minute) for name, minute in stops))
+                      for no, days, kind, stops in self.conn.execute(
+                          "SELECT train_no, days, kind, stops FROM rail_trains ORDER BY train_no, days")]
+            points = {name: Point(lat, lng) for name, lat, lng in self.conn.execute(
+                "SELECT name, ST_Y(geom::geometry), ST_X(geom::geometry) FROM rail_stations")}
+            fares = {(g, a, b): fare for g, a, b, fare in self.conn.execute(
+                "SELECT fare_group, station_a, station_b, fare FROM rail_fares")}
+            basis = self.conn.execute("SELECT max(basis_date) FROM rail_trains").fetchone()[0]
+            _rail_cache = (loaded, RailData(trains, points, fares, basis))
+        return _rail_cache[1]
+
+    def rail_groups(self, origin: Point, radius_m: float) -> list[StationGroup]:
+        """출발지 반경 안의 기차역과 주차장. 주차장을 모르는 역도 넣는다 (lots가 빔, '대중교통만'에서 쓴다).
+
+        걸어서 500m 안이거나 이름에 그 역이 들어간 1.5km 안의 주차장이다 (전철역 매칭과 같은 기준).
+        """
+        rows = self.conn.execute(
+            f"""SELECT r.name, ST_Y(r.geom::geometry), ST_X(r.geom::geometry), ST_Distance(r.geom, l.geom), {_LOT_COLS}
+                FROM rail_stations r LEFT JOIN parking_lots l ON ST_DWithin(r.geom, l.geom, %s)
+                WHERE ST_DWithin(r.geom, ST_SetSRID(ST_MakePoint(%s, %s), 4326)::geography, %s)
+                ORDER BY r.name, l.lot_id""",
+            (config.TRANSFER_LINK_LIMIT_M, origin.lng, origin.lat, radius_m),
+        ).fetchall()
+        groups: dict[str, StationGroup] = {}
+        for name, lat, lng, straight_m, *lot_row in rows:
+            g = groups.setdefault(name, StationGroup(f"rail:{name}", name, [], Point(lat, lng), [], RAIL, False))
+            if lot_row[0] is None:
+                continue
+            walk_m, walk_min = _walk(straight_m)
+            if walk_m <= config.MATCH_WALK_LIMIT_M or has_station_name(lot_row[1], station_base(name)):
+                g.lots.append(_lot(lot_row, walk_m, walk_min))
+        return list(groups.values())
 
     def nearest_address(self, p: Point) -> str | None:
         """좌표에서 가장 가까운 주차장 주소 (유가 지역을 정할 때 씀. 외부 API 없이 시군구를 얻는다)."""
@@ -86,7 +141,7 @@ class Repo:
         return (row[0], Point(row[1], row[2])) if row else None
 
     def search_stations(self, text: str, limit: int = 5) -> list[tuple[str, str, Point]]:
-        """역 이름 부분 검색 (F1 장소 검색). [(역 이름, 노선, 좌표)], 정확히 같은 이름 먼저."""
+        """역 이름 부분 검색 (F1 장소 검색). [(역 이름, 노선, 좌표)], 정확히 같은 이름 먼저 (서울역만 '역'까지 이름이다)."""
         base = text.strip()
         if base.endswith("역") and len(base) > 1:
             base = base[:-1]
@@ -95,8 +150,8 @@ class Repo:
         rows = self.conn.execute(
             """SELECT name, line, ST_Y(geom::geometry), ST_X(geom::geometry) FROM stations
                WHERE name LIKE %s
-               ORDER BY (name = %s) DESC, length(name), name, station_id LIMIT %s""",
-            (f"%{base}%", base, limit),
+               ORDER BY (name IN (%s, %s)) DESC, length(name), name, station_id LIMIT %s""",
+            (f"%{base}%", base, base + "역", limit),
         ).fetchall()
         return [(name, line, Point(lat, lng)) for name, line, lat, lng in rows]
 

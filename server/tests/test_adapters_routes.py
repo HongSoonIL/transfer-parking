@@ -1,6 +1,8 @@
 """저장된 외부 API 응답(data/fixtures)으로 어댑터 파서를 확인한다. 실제 API는 부르지 않는다.
 TMAP은 약관(24시간 저장 제한) 때문에 형식만 같은 가짜 응답이다 (data/fixtures/tmap/make_fixtures.py)."""
 
+from datetime import datetime
+
 import pytest
 
 import config
@@ -24,7 +26,7 @@ def test_kakao_drive_failure_code():
 def test_tmap_routes(load_fixture):
     raw = load_fixture("tmap/routes_wollong_to_myeongdong.json")
     paths = tmap.parse_routes(raw)
-    assert len(paths) == 3  # 4개 중 시외버스 섞인 1개는 뺀다
+    assert len(paths) == 4
     p = next(p for p in paths if p.subway_only)
     assert [s.name for s in p.steps if s.kind != "walk"] == ["경의중앙선", "GTX-A", "4호선"]
     first = p.first_ride
@@ -34,6 +36,40 @@ def test_tmap_routes(load_fixture):
     assert first.interval_min is None  # TMAP은 배차 간격을 주지 않는다
     assert p.fare == 4000 and p.total_min == pytest.approx(4110 / 60)  # 초 → 분, 대기 없음
     assert p.leading_walk_min == pytest.approx(780 / 60)
+
+
+def _tmap_raw(*legs, fare=9000):
+    return {"metaData": {"plan": {"itineraries": [
+        {"pathType": 4, "totalTime": 60 * 60, "fare": {"regular": {"totalFare": fare}}, "legs": list(legs)}]}}}
+
+
+def test_tmap_express_bus_has_own_fare_and_terminal():
+    """고속버스: 구간 요금과 승차 터미널 좌표가 함께 온다 (환승 지점 후보로 쓴다)."""
+    bus = {"mode": "EXPRESSBUS", "route": "고속버스:가짜종합-서울경부", "sectionTime": 3420, "routePayment": 7300,
+           "start": {"name": "가짜종합버스터미널", "lat": 37.01, "lon": 127.26}, "end": {"name": "서울경부"}}
+    s = tmap.parse_routes(_tmap_raw({"mode": "WALK", "sectionTime": 300}, bus))[0].first_ride
+    assert (s.kind, s.bus_type, s.name, s.fare, s.minutes) == ("bus", "intercity", "고속버스", 7300, 57)
+    assert s.start_point == Point(37.01, 127.26) and s.vehicles == ["가짜종합-서울경부"]
+
+
+def test_tmap_intercity_kept_but_train_dropped(load_fixture):
+    """시외버스는 쓰고, 기차는 시각이 없어 뺀다 (코레일 시각표로 따로 계산)."""
+    paths = tmap.parse_routes(load_fixture("tmap/routes_wollong_to_myeongdong.json"))
+    assert any(s.name == "시외버스" and s.bus_type == "intercity" for s in paths[3].steps)
+    with pytest.raises(tmap.NoRouteError):
+        tmap.parse_routes(_tmap_raw({"mode": "TRAIN", "route": "무궁화호", "sectionTime": 3000}))
+
+
+def test_tmap_night_bus_is_dropped_in_the_daytime():
+    """TMAP은 낮으로 검색해도 심야버스(N61)를 섞어 준다."""
+    def bus(route):
+        return {"mode": "BUS", "route": route, "sectionTime": 1800, "start": {"name": "가"}, "end": {"name": "나"}}
+
+    day, night = datetime(2027, 1, 4, 8), datetime(2027, 1, 4, 23, 30)
+    with pytest.raises(tmap.NoRouteError):
+        tmap.parse_routes(_tmap_raw(bus("일반:N61")), at=day)
+    assert len(tmap.parse_routes(_tmap_raw(bus("일반:N61")), at=night)) == 1
+    assert len(tmap.parse_routes(_tmap_raw(bus("간선:461")), at=day)) == 1
 
 
 def test_tmap_bus_and_subway_only_filter(load_fixture):

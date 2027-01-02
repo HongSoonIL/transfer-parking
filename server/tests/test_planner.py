@@ -11,6 +11,7 @@ from adapters import tmap
 from cli.plan import render
 from engine.geo import haversine_m
 from engine.models import DriveLeg, FeeRule, Hours, Lot, Point, StationGroup, TransitPath, TransitStep
+from engine.rail import RailData
 from service.planner import BUS_WAIT_NOTE, Planner, PlanRequest
 
 from .conftest import load_timetables, load_tmap
@@ -43,6 +44,20 @@ class FakeRepo:
                     fee=FeeRule(is_free=False, basic_minutes=5, basic_fee=500, extra_unit_minutes=5,
                                 extra_unit_fee=500, daily_max_fee=None),
                     hours=Hours(is_24h=True), cap=300, name="남산동 공영주차장")]
+
+    near: dict = {}  # 좌표 → 걸어갈 거리의 주차장 (버스 정류장)
+
+    def lots_near(self, p, walk_limit_m):
+        return self.near.get(p, [])
+
+    rail: RailData | None = None  # 기차 시각표 (없으면 기차를 보지 않는다)
+    rail_stations: list = []
+
+    def rail_data(self):
+        return self.rail
+
+    def rail_groups(self, origin, radius_m):
+        return list(self.rail_stations)
 
     def nearest_address(self, p):
         return "경기도 파주시 파평면 율곡리 1"
@@ -293,7 +308,7 @@ def test_quota_exceeded_is_reported_once():
     req = PlanRequest(origin=ORIGIN, dest=DEST, depart_at=datetime(2026, 11, 20, 8, 0))
     r = Planner(FakeRepo([wollong]), QuotaGateway(), now=datetime(2026, 11, 19, 12, 0)).plan(req)
     assert r.quota_exceeded and len(r.notices) == 1 and "한도" in r.notices[0]
-    assert r.skipped == [("월롱", "대중교통 조회 한도 초과")]
+    assert r.skipped == [("월롱역", "대중교통 조회 한도 초과")]
     assert not r.transit_baseline.total_min and "한도" in r.transit_baseline.detail
     assert "한도" in render(r)
 
@@ -369,7 +384,7 @@ def test_stay_time_adds_round_trip_transit_to_station_parking():
 
 def test_stay_time_equals_the_same_return_time():
     _, by_stay = plan_with(stay_min=240)
-    _, by_return = plan_with(return_at=by_stay.arrive_at + timedelta(minutes=240))
+    _, by_return = plan_with(return_at=by_stay.depart_at + timedelta(minutes=by_stay.total_min + 240))
     assert by_return.cost.parking.stay_min == pytest.approx(by_stay.cost.parking.stay_min)
     assert by_return.cost.total == by_stay.cost.total
 
@@ -386,3 +401,12 @@ def test_stay_past_the_deadline_warns_and_keeps_the_service_day():
     r, late = plan_with(depart=datetime(2026, 11, 20, 18, 0), stay_min=420)
     assert late.deadline.leave_by.date() == datetime(2026, 11, 20).date()
     assert [w for w in late.warnings if "귀가 마감" in w]
+
+
+def test_return_after_midnight_is_checked_against_the_evening_before():
+    """귀가 예정을 00:30으로 고르면 마감은 전날 밤이다. 다음 날 밤으로 잡으면 경고도 없고 알림이 하루 늦게 울린다."""
+    _, o = plan_with(return_at=datetime(2026, 11, 21, 0, 30))
+    assert o.deadline.leave_by.date() == datetime(2026, 11, 20).date()
+    assert [w for w in o.warnings if "귀가 예정 00:30보다" in w]
+    _, next_morning = plan_with(return_at=datetime(2026, 11, 21, 7, 0))  # 자고 아침에 돌아오면 그날 밤까지다
+    assert next_morning.deadline.leave_by.date() == datetime(2026, 11, 21).date()

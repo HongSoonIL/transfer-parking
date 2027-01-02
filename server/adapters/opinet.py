@@ -9,6 +9,7 @@ from config import env
 from .http import ExternalApiError, get_json
 
 BASE = "http://www.opinet.co.kr/api"
+TIMEOUT_S = 5.0  # 유가는 대신 쓸 값이 있어 오래 기다리지 않는다 (service/planner._fuel_price)
 
 # 차량 설정의 유종 → 오피넷 제품 코드
 PRODUCT_CODES = {"gasoline": "B027", "diesel": "D047", "lpg": "K015"}
@@ -16,13 +17,13 @@ PRODUCT_CODES = {"gasoline": "B027", "diesel": "D047", "lpg": "K015"}
 
 def fetch_sido(product: str) -> dict:
     key = env("OPINET_API_KEY")
-    return get_json(f"{BASE}/avgSidoPrice.do", secret=key,
+    return get_json(f"{BASE}/avgSidoPrice.do", secret=key, retries=1, timeout=TIMEOUT_S,
                     params={"out": "json", "code": key, "prodcd": product})
 
 
 def fetch_sigun(sido_code: str, product: str) -> dict:
     key = env("OPINET_API_KEY")
-    return get_json(f"{BASE}/avgSigunPrice.do", secret=key,
+    return get_json(f"{BASE}/avgSigunPrice.do", secret=key, retries=1, timeout=TIMEOUT_S,
                     params={"out": "json", "code": key, "sido": sido_code, "prodcd": product})
 
 

@@ -4,6 +4,8 @@
 TMAP을 부르는 경우:
 - 카카오가 한도 초과·장애로 실패했을 때 (카카오가 '경로 없음'이면 TMAP도 대개 없어 부르지 않는다)
 - 막차 계산에 쓸 지하철만 쓰는 경로를 카카오가 주지 않았을 때 (TMAP은 검색 시각을 받아 다른 경로를 줄 수 있다)
+- 고속버스를 찾을 때 (카카오는 고속버스를 주지 않는다). 하루 10건 중 정해 둔 몫(tmap_express)만 쓴다
+기차는 두 곳 다 쓸 만하게 주지 않아 코레일 시각표(DB, engine/rail.py)로 계산한다.
 """
 
 import logging
@@ -24,6 +26,7 @@ class Gateway(Protocol):
     def drive(self, origin: Point, dest: Point, depart_at: datetime | None) -> DriveLeg: ...
     def transit(self, start: Point, end: Point, search_at: datetime | None, *,
                 subway_only: bool = False, day: DayType | None = None) -> list[TransitPath]: ...
+    def express_bus(self, start: Point, end: Point, search_at: datetime | None) -> list[TransitPath]: ...
     def timetable(self, key: tuple, hint_min: float | None = None) -> Timetable | None: ...
     def fuel_price(self, address: str | None, fuel: str) -> tuple[float, str]: ...
 
@@ -104,13 +107,23 @@ class LiveGateway:
                                       lambda: kakao_transit.fetch_routes(start, end))
         return kakao_transit.parse_routes(raw, start, end, search_at, day)
 
-    def _tmap(self, start: Point, end: Point, search_at: datetime | None, subway_only: bool) -> list[TransitPath]:
+    def _tmap(self, start: Point, end: Point, search_at: datetime | None, subway_only: bool,
+              share: str | None = None) -> list[TransitPath]:
+        if not tmap.has_key():  # 한도를 세기 전에 멈추고, 한도를 다 썼을 때와 똑같이 다룬다
+            raise QuotaExceededError("TMAP_APP_KEY가 없어 TMAP으로 찾지 않음")
         at = search_slot(search_at)
         slot = at.strftime("%Y%m%d%H%M") if at else "now"
         key = f"tmap_transit:{grid(start, self.g)}:{grid(end, self.g)}:{slot}"
         raw = self.cache.get_or_fetch(key, "tmap_transit", timedelta(hours=config.CACHE_TTL_TRANSIT_H),
-                                      lambda: tmap.fetch_routes(start, end, at))
-        return tmap.parse_routes(raw, subway_only=subway_only)
+                                      lambda: tmap.fetch_routes(start, end, at), share=share)
+        return tmap.parse_routes(raw, subway_only=subway_only, at=search_at)
+
+    def express_bus(self, start: Point, end: Point, search_at: datetime | None) -> list[TransitPath]:
+        """고속버스를 타는 경로 (TMAP). 고속버스는 구간 요금(step.fare)이 따로 오는 것으로 알아본다."""
+        if not tmap.has_key():
+            return []
+        paths = self._tmap(start, end, search_at, False, share="tmap_express")
+        return [p for p in paths if any(s.kind == "bus" and s.fare is not None for s in p.steps)]
 
     def timetable(self, key: tuple, hint_min: float | None = None) -> Timetable | None:
         return self.timetables.timetable(key, hint_min)
@@ -119,12 +132,12 @@ class LiveGateway:
         product = opinet.PRODUCT_CODES[fuel]
         ttl = timedelta(hours=config.CACHE_TTL_FUEL_H)
         sido_raw = self.cache.get_or_fetch(f"opinet:sido:{product}", "opinet", ttl,
-                                           lambda: opinet.fetch_sido(product))
+                                           lambda: opinet.fetch_sido(product), stale_ok=True)
         sido = opinet.parse_prices(sido_raw, "SIDOCD", "SIDONM")
         code = opinet.match_sido(address, sido)
         sigun = []
         if code:
             sigun_raw = self.cache.get_or_fetch(f"opinet:sigun:{code}:{product}", "opinet", ttl,
-                                                lambda: opinet.fetch_sigun(code, product))
+                                                lambda: opinet.fetch_sigun(code, product), stale_ok=True)
             sigun = opinet.parse_prices(sigun_raw, "SIGUNCD", "SIGUNNM")
         return opinet.pick_price(address, sido, sigun)

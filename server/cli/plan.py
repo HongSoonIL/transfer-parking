@@ -21,12 +21,14 @@ from adapters.usage import DailyUsage
 from adapters.http import ExternalApiError
 from db import connect, init_schema
 from engine import ranking
-from engine.models import Baseline, Option, Point
+from engine.models import Baseline, Cost, Option, Point
 from service.gateway import LiveGateway
 from service.planner import Planner, PlanRequest, PlanResult
 from service.present import DAY_LABEL as _DAY_LABEL
 from service.present import FUEL_LABEL as _FUEL_LABEL
-from service.present import deadline_text, duration_text, fee_text, hours_text, parking_basis
+from service.present import (
+    cost_missing_text, deadline_text, duration_text, fee_text, first_wait_text, hours_text, parking_basis,
+)
 from service.repo import Repo
 from service.timetables import DbTimetables
 
@@ -76,6 +78,13 @@ def won(amount: int | None) -> str:
     return "-" if amount is None else f"{amount:,}원"
 
 
+def _fare(c: Cost) -> str:
+    """'6,200원', '요금 정보 없음', '16,800원 + 시외버스 요금'."""
+    if not c.transit_unknown:
+        return won(c.transit)
+    return f"{won(c.transit)} + {c.transit_unknown} 요금" if c.transit else "요금 정보 없음"
+
+
 def _when(t: datetime) -> str:
     return f"{t:%Y-%m-%d}({_WEEKDAY[t.weekday()]}) {t:%H:%M}"
 
@@ -88,13 +97,13 @@ def _route(o: Option) -> str:
 def _baseline(b: Baseline | None, label: str) -> str:
     if b is None or b.total_min is None:
         return f"  {label:<10} 계산하지 못했어요 ({b.detail if b else ''})"
-    cost = won(b.cost) + ("" if b.cost_complete else " + 주차비 미상")
-    return f"  {label:<10} {hm(b.total_min)} · 왕복 {cost}  ({b.detail})"
+    missing = cost_missing_text(b.cost_detail.missing) if b.cost_detail else ""
+    return f"  {label:<10} {hm(b.total_min)} · 왕복 {won(b.cost)}{f' ({missing})' if missing else ''}  ({b.detail})"
 
 
 def _wait(o: Option) -> str:
-    w = round(o.first_wait_min)
-    return f" (첫 열차 대기 {w}분 포함)" if w > 0 else ""
+    w = first_wait_text(o.station, o.transit.first_ride, o.first_wait_min)
+    return f" ({w})" if w else ""
 
 
 def render_evaluated(r: PlanResult) -> str:
@@ -102,8 +111,8 @@ def render_evaluated(r: PlanResult) -> str:
     dominated = set(r.dominated)
     out = [f"정밀 계산한 후보 {len(r.evaluated)}곳 (직선거리 점수 상위 {config.CANDIDATE_PRECISE_LIMIT}곳)"]
     for o in sorted(r.evaluated, key=lambda o: ranking.sort_key(o, r.request.order)):
-        state = "표시" if id(o) in shown else ("자가용보다 비싸고 이점이 적음" if o.station.name in dominated else "순위 밖")
-        out.append(f"  {o.station.name}역 ({' · '.join(o.station.lines)}) {hm(o.total_min)} · {won(o.cost.total)}"
+        state = "표시" if id(o) in shown else ("자가용보다 비싸고 이점이 적음" if o.station.label in dominated else "순위 밖")
+        out.append(f"  {o.station.label} ({' · '.join(o.station.lines)}) {hm(o.total_min)} · {won(o.cost.total)}"
                    f" · 운전 {hm(o.drive.duration_min)} + 대중교통 {hm(o.transit_min)} · {o.lot.name} → {state}")
     return "\n".join(out) + "\n"
 
@@ -128,16 +137,16 @@ def render(r: PlanResult) -> str:
         "",
     ]
     if not r.options:
-        out.append("조건에 맞는 후보 역이 없어요.")
+        out.append("조건에 맞는 환승 지점이 없어요. 위의 비교 기준으로 가는 게 나아요.")
     for i, o in enumerate(r.options, 1):
         c = o.cost
         lines = " · ".join(o.station.lines)
-        cost_note = "" if c.complete else " + 주차비 미상"
+        cost_note = "" if c.complete else f" ({cost_missing_text(c.missing)})"
         out += [
-            f"{i}. {o.station.name}역 경유 ({lines})",
+            f"{i}. {o.station.label} 경유 ({lines})",
             f"   총 {hm(o.total_min)} · 왕복 {won(c.total)}{cost_note}"
             f"   [유류 {won(c.fuel)} · 통행료 {won(c.toll)} · 주차 {won(c.parking.amount)}"
-            f"({parking_basis(c.parking)}) · 대중교통 {won(c.transit)}]",
+            f"({parking_basis(c.parking)}) · 대중교통 {_fare(c)}]",
             f"   운전 {hm(o.drive.duration_min)} ({o.drive.distance_m / 1000:.1f}km) → 주차 {hm(o.park_min)}"
             f" · 도보 {hm(o.lot.walk_min)} → {_route(o)} {hm(o.transit_min)}{_wait(o)}"
             f"   ({o.depart_at:%H:%M} 출발 → {o.arrive_at:%H:%M} 도착)",
@@ -152,14 +161,16 @@ def render(r: PlanResult) -> str:
             extra = f"+{round(b.extra_min)}분" if round(b.extra_min) > 0 else "추가 시간 거의 없음"
             ps = f" · {b.parking_status.text}" if b.parking_status else ""
             out.append(f"   플랜 B: {b.label} ({extra}){dl}{ps}")
-        out.append(f"   귀가: {deadline_text(o.deadline)}")
+        out.append(f"   귀가: {deadline_text(o.deadline, o.arrive_at)}")
         for w in o.warnings:
             out.append(f"   ! {w}")
         out.append("")
     if r.dominated:
-        out.append(f"자가용으로 끝까지보다 비싼데 별로 빠르지 않거나 거의 다 운전해 가서 뺀 역: {', '.join(r.dominated)}")
+        out.append(f"끝까지 운전하는 것보다 비싸고 별로 빠르지 않아 뺀 곳: {', '.join(r.dominated)}")
+    if r.no_ride:
+        out.append(f"막차가 끊겨 뺀 곳: {', '.join(r.no_ride)}")
     for name, why in r.skipped:
-        out.append(f"계산하지 못한 역: {name} ({why})")
+        out.append(f"계산하지 못한 곳: {name} ({why})")
     for n in r.notices:
         out.append(f"! {n}")
     return "\n".join(out).rstrip() + "\n"

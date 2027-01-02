@@ -1,6 +1,6 @@
 import pytest
 
-from engine.fees import fuel_cost, parking_fee, total_cost, transfer_daily_fee
+from engine.fees import fuel_cost, parking_fee, total_cost, transfer_daily_fee, without_typos
 from engine.models import FeeEstimate, FeeRule
 
 # 파주 공영주차장 전형: 기본 30분 600원, 10분당 250원, 1일 9,000원
@@ -35,6 +35,16 @@ def test_parking_fee_without_return_time_or_daily_fee_assumes_stay():
 def test_parking_fee_free_and_unknown():
     assert parking_fee(FeeRule(is_free=True), 600, ASSUME).amount == 0
     assert parking_fee(FeeRule(), 600, ASSUME) == FeeEstimate(None, "unknown")
+
+
+def test_impossible_extra_fee_is_a_typo():
+    # 이촌1동 노상주차장 원본: 기본 5분 250원, 추가 '2분당 51,000원' → 하루 대면 1,476만 원으로 나왔다
+    typo = without_typos(FeeRule(basic_minutes=5, basic_fee=250, extra_unit_minutes=2, extra_unit_fee=51_000))
+    assert parking_fee(typo, 60, ASSUME).amount == 3_000  # 기본 단위를 반복한다
+    # 기본요금이 0원이면 반복해도 0원이라 '무료'로 보인다 → 모르는 것으로 둔다
+    hours = without_typos(FeeRule(basic_minutes=2, basic_fee=0, extra_unit_minutes=1, extra_unit_fee=1_000))
+    assert parking_fee(hours, 600, ASSUME).amount is None
+    assert without_typos(PAJU) is PAJU
 
 
 def test_parking_fee_repeats_basic_unit_when_no_extra_rule():

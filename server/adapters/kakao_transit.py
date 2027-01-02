@@ -7,6 +7,8 @@
   총 시간 = 구간 시간 합 + 처음·마지막 도보 (요청 좌표 ↔ 첫·마지막 구간 좌표 직선 × 보정 ÷ 도보 속도).
 - 요금: {"value"} 하나 또는 {"min", "max"} 범위로 온다. 범위는 한 구간에 탈 수 있는 버스가 여럿이라 생긴다
   (예: 간선 104와 심야 N16). 어느 버스를 탈지 모르므로 높은 쪽을 요금으로 쓰고 낮은 쪽을 fare_min에 남긴다.
+  시외버스가 들어간 경로는 요금을 주지 않는다 (fare 없음). 0원이 아니라 '모름'으로 둔다 (TransitPath.unknown_fare).
+- 수단: 지하철·광역전철, 시내·광역·직행·시외버스를 준다. 기차(KTX·ITX·무궁화)와 고속버스는 주지 않는다 (2027-01-02 확인).
 - 지하철 구간은 역 중심 좌표에서 시작해 출구→승강장 도보가 따로 없다. 정차역 목록의 처음·끝이 승차·하차역이다.
 - 무료 하루 1,000건 (개발자 계정에서 카카오맵을 처음 켠 앱). 넘으면 HTTP 400 code -10. 그날은 더 부르지 않는다.
 - 운영정책: 캐시는 사용자 환경 개선 목적으로만, 최신 데이터로 유지 (config.CACHE_TTL_KAKAO_TRANSIT_H).
@@ -17,15 +19,15 @@ import re
 from datetime import date, datetime, timedelta
 
 import config
-from engine.buses import bus_class
+from engine.buses import INTERCITY, bus_class, is_night_bus
 from engine.geo import haversine_m
 from engine.lines import canonical_line
 from engine.models import DayType, Point, TransitPath, TransitStep
-from engine.timeutil import day_type
+from engine.timeutil import day_type, until_open
 
 from .http import ExternalApiError, NoRouteError, QuotaExceededError, get_json
 from .kakao import LOCAL_DISABLED_MESSAGE, auth_headers
-from .tmap import KST
+from .tmap import KST, is_night
 
 URL = "https://dapi.kakao.com/v2/routing/publictraffic"
 NO_ROUTE_STATUS = {"STARTNODES_NULL", "ENDNODES_NULL", "EQUAL_POINTS", "NO_RESULTS"}
@@ -76,26 +78,51 @@ def _raise_status(raw: dict) -> None:
 _TAG = re.compile(r"\(([^)]*)\)")
 
 
-def is_night(t: datetime) -> bool:
-    return t.hour >= config.NIGHT_BUS_START_H or t.hour < config.NIGHT_BUS_END_H
+def _tag_days(tag: str) -> set[DayType] | None:
+    """괄호 표시가 말하는 운행 요일. 요일 말이 없으면 None. '공휴일제외'처럼 빼는 표시도 읽는다."""
+    days: set[DayType] = set()
+    if "평일" in tag:
+        days.add(DayType.WEEKDAY)
+    if "토요일" in tag:
+        days.add(DayType.SATURDAY)
+    if "일요일" in tag or "공휴일" in tag:
+        days.add(DayType.HOLIDAY)
+    elif "주말" in tag or "휴일" in tag:
+        days |= {DayType.SATURDAY, DayType.HOLIDAY}
+    if not days:
+        return None
+    return set(DayType) - days if "제외" in tag else days
+
+
+def _commute_ok(tag: str, at: datetime) -> bool | None:
+    """'출근'·'퇴근'·'출퇴근' 표시가 있으면 그 시간대인지. 표시가 없으면 None."""
+    def within(hours: tuple[int, int]) -> bool:
+        return hours[0] <= at.hour < hours[1]
+
+    morning, evening = within(config.COMMUTE_MORNING_H), within(config.COMMUTE_EVENING_H)
+    if "출퇴근" in tag:
+        return morning or evening
+    if "출근" in tag:
+        return morning
+    if "퇴근" in tag:
+        return evening
+    return None
 
 
 def available(vehicle_name: str, at: datetime, day: DayType) -> bool:
     """노선 이름의 괄호 표시로 그 시각·요일에 타는 노선인지. 모르는 표시는 탄다고 본다.
 
-    'N16(심야)', '반딧불이01(심야)', '7111(평일)'처럼 온다.
+    'N16(심야)', '3100N', '7111(평일)', '8002-1(평일 출근)', 'P9201(출근)', '9802(공휴일제외)'처럼 온다.
     """
+    if is_night_bus(vehicle_name) and not is_night(at):
+        return False
     for tag in _TAG.findall(vehicle_name):
-        tag = tag.strip()
-        if tag == "심야" and not is_night(at):
+        days, commute = _tag_days(tag), _commute_ok(tag, at)
+        if commute is not None and days is None:
+            days = {DayType.WEEKDAY}  # 출퇴근 전용은 평일에만 다닌다
+        if days is not None and day not in days:
             return False
-        if tag == "평일" and day != DayType.WEEKDAY:
-            return False
-        if tag in ("주말", "휴일", "주말·휴일") and day == DayType.WEEKDAY:
-            return False
-        if tag == "토요일" and day != DayType.SATURDAY:
-            return False
-        if tag in ("일요일", "공휴일") and day != DayType.HOLIDAY:
+        if commute is False:
             return False
     return True
 
@@ -115,14 +142,14 @@ def _points(step: dict) -> list:
     return (step.get("path") or {}).get("points") or []
 
 
-def _step(props: dict, at: datetime, day: DayType) -> TransitStep | None:
-    """구간 하나. 그 시각에 탈 노선이 없거나 다루지 않는 수단이면 None (그 경로를 뺀다)."""
+def _step(props: dict, at: datetime, day: DayType, start_at: list | None = None) -> TransitStep | None:
+    """구간 하나. 그 시각에 탈 노선이 없거나 다루지 않는 수단이면 None (그 경로를 뺀다). start_at: 타는 곳 [경도, 위도]."""
     kind = props.get("type")
     minutes = float(props.get("time") or 0) / 60
     if kind == "WALKING":
         return TransitStep("walk", minutes)
     if kind not in ("SUBWAY", "BUS"):
-        return None  # 기차·고속버스 등은 환승주차 경로에서 뺀다 (TMAP과 같음)
+        return None  # 문서에 없는 수단. 기차는 코레일 시각표(engine/rail.py)로 따로 계산한다
     types: dict[str, str] = {}  # 노선 이름 → 종류 ('간선', '마을' ...). 처음 나온 것
     for v in props.get("vehicles") or []:
         n = v.get("name") or ""
@@ -131,14 +158,20 @@ def _step(props: dict, at: datetime, day: DayType) -> TransitStep | None:
     names = list(types)
     if not names:
         return None
+    if until_open(at.hour * 60 + at.minute, config.BUS_HOURS) is not None:
+        names = [n for n in names if is_night_bus(n)] or names  # 새벽에는 같이 적힌 낮 버스를 안내하지 않는다
     stops = [s.get("name", "") for s in props.get("stops") or []]
     start, end = (stops[0], stops[-1]) if stops else ("", "")
+    point = Point(float(start_at[1]), float(start_at[0])) if start_at and len(start_at) >= 2 else None
     if kind == "SUBWAY":
         line = canonical_line(names[0])
-        return TransitStep("subway", minutes, name=line or names[0], start=start, end=end, line=line, stops=stops)
+        return TransitStep("subway", minutes, name=line or names[0], start=start, end=end, line=line, stops=stops,
+                           start_point=point)
     # 같은 구간에 탈 수 있는 버스가 여럿이면 세 개까지 보여준다 ('버스 104·463·604'). 색은 첫 버스 종류로
-    return TransitStep("bus", minutes, name="버스 " + "·".join(names[:3]), start=start, end=end, stops=stops,
-                       bus_type=bus_class(types[names[0]], names[0]))
+    cls = bus_class(types[names[0]], names[0])
+    label = "시외버스 " if cls == INTERCITY else "버스 "
+    return TransitStep("bus", minutes, name=label + "·".join(names[:3]), start=start, end=end, stops=stops,
+                       bus_type=cls, start_point=point, vehicles=names)
 
 
 def _fare(fare: dict | None) -> tuple[int, int | None]:
@@ -152,6 +185,11 @@ def _fare(fare: dict | None) -> tuple[int, int | None]:
     hi = int(hi if hi is not None else lo)
     lo = int(lo if lo is not None else hi)
     return hi, (lo if lo < hi else None)
+
+
+def _unpriced(steps: list[TransitStep]) -> str:
+    """요금이 오지 않은 경로에서 요금을 모르는 것. 시외버스가 들어가면 함께 타는 지하철·버스 요금도 오지 않는다."""
+    return "시외버스" if all(s.bus_type == INTERCITY for s in steps if s.kind != "walk") else "대중교통"
 
 
 def parse_routes(raw: dict, start: Point, end: Point, at: datetime | None = None,
@@ -171,7 +209,7 @@ def parse_routes(raw: dict, start: Point, end: Point, at: datetime | None = None
         t = at + timedelta(minutes=sum(s.minutes for s in steps))
         ok = True
         for rs in rsteps:
-            step = _step(rs.get("properties") or {}, t, day)
+            step = _step(rs.get("properties") or {}, t, day, (_points(rs) or [None])[0])
             if step is None:
                 ok = False
                 break
@@ -184,7 +222,8 @@ def parse_routes(raw: dict, start: Point, end: Point, at: datetime | None = None
             steps.append(last)
         props = route.get("properties") or {}
         fare, fare_min = _fare(props.get("fare"))
-        paths.append(TransitPath(sum(s.minutes for s in steps), fare, steps, fare_min))
+        paths.append(TransitPath(sum(s.minutes for s in steps), fare, steps, fare_min,
+                                 "" if props.get("fare") else _unpriced(steps)))
     if subway_only:
         paths = [p for p in paths if p.subway_only]
     if not paths:

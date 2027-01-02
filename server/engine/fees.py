@@ -4,11 +4,13 @@ C = 2 · (D_drive / E) · P_fuel + F_park(t_stay) + 2 · F_transit + 2 · F_toll
 """
 
 import re
+from dataclasses import replace
 from math import ceil
 
 from .models import Cost, FeeEstimate, FeeRule
 
 DAY_MIN = 24 * 60
+MAX_FEE_PER_HOUR = 30_000  # 추가요금이 이보다 비싸면 입력 오류로 본다 (수도권 공영주차장은 비싸도 시간당 12,000원)
 
 # 환승주차장 요금 원문 중 '1일 요금'으로 읽을 수 있는 형태만 쓴다. 예: '2000(1일)', '1일 2,000원'
 _DAILY_PATTERNS = [
@@ -26,6 +28,19 @@ def transfer_daily_fee(note: str | None) -> int | None:
         if m:
             return int(m.group(1).replace(",", ""))
     return None
+
+
+def without_typos(rule: FeeRule) -> FeeRule:
+    """말이 안 되게 비싼 추가요금을 뺀 규칙. 예: 이촌1동 노상주차장 원본 '추가 2분당 51,000원' (시간당 153만 원).
+
+    기본요금이 있으면 그 단위를 반복해 계산하고(_metered), 없으면 요금을 모르는 것으로 둔다.
+    """
+    if not (rule.extra_unit_fee and rule.extra_unit_minutes):
+        return rule
+    if rule.extra_unit_fee / rule.extra_unit_minutes * 60 <= MAX_FEE_PER_HOUR:
+        return rule
+    rule = replace(rule, extra_unit_minutes=None, extra_unit_fee=None)
+    return rule if rule.basic_fee else replace(rule, basic_minutes=None, basic_fee=None)
 
 
 def _metered(rule: FeeRule, minutes: float) -> int | None:
@@ -93,10 +108,12 @@ def fuel_cost(one_way_m: float, km_per_l: float, price_per_l: float) -> int:
 
 
 def total_cost(*, drive_m: float, toll: int, km_per_l: float, fuel_price: float,
-               parking: FeeEstimate, transit_fare: int) -> Cost:
+               parking: FeeEstimate, transit_fare: int, transit_unknown: str = "") -> Cost:
+    """transit_unknown: 요금을 몰라 transit_fare에서 빠진 것 ('시외버스'). 비용 미상으로 표시한다."""
     return Cost(
         fuel=fuel_cost(drive_m, km_per_l, fuel_price),
         toll=2 * toll,
         parking=parking,
         transit=2 * transit_fare,
+        transit_unknown=transit_unknown,
     )

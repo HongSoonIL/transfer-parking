@@ -12,6 +12,7 @@ from engine.ranking import (
 M = 1 / 111_195  # 위도 1m
 ORIGIN = Point(37.90, 126.80)
 DEST = Point(37.56, 126.98)
+RULES = dict(radius_m=30_000, min_from_origin_m=1_000, behind_ok_m=5_000)
 
 
 def lot(i, *, fee=None, walk=3.0, cap=100, lot_type="노외", point=None):
@@ -28,14 +29,39 @@ def test_select_candidates_filters_radius_and_direction():
     behind = group("b", "반대편", Point(37.98, 126.78), [lot(2)])  # 도착지에서 출발지보다 멂
     far = group("c", "먼역", Point(37.57, 126.97), [lot(3)])  # 반경 밖
     no_lots = group("d", "주차장없음", Point(37.80, 126.83), [])
-    got = select_candidates(ORIGIN, DEST, [near, behind, far, no_lots], radius_m=30_000, limit=8)
+    got = select_candidates(ORIGIN, DEST, [near, behind, far, no_lots], limit=8, **RULES)
     assert [g.name for g in got] == ["가까운역"]
+
+
+def test_select_candidates_gives_one_place_to_the_closest_station():
+    # 평택 → 서울역: 가는 길 위의 먼 역들이 직선거리 합으로는 앞서서, 운전이 가장 짧은 역이 빠졌다
+    ahead = [group(f"a{i}", f"앞역{i}", Point(37.78 - i * 0.01, 126.86 + i * 0.005), [lot(i)]) for i in range(4)]
+    close = group("c", "가장가까운역", Point(37.91, 126.83), [lot(8)])  # 출발지에서 3km, 조금 뒤쪽
+    walkable = group("w", "걸어갈역", Point(37.895, 126.80), [lot(9)])  # 600m: 걸어가면 되니 자리를 주지 않는다
+    names = [g.name for g in select_candidates(ORIGIN, DEST, ahead + [close, walkable], limit=3, **RULES)]
+    assert "가장가까운역" in names and len(names) == 3
+    without = [g.name for g in select_candidates(ORIGIN, DEST, ahead + [walkable], limit=3, **RULES)]
+    assert "앞역0" in without  # 걸어갈 역 말고 가장 가까운 역
+
+
+def test_select_candidates_gives_one_place_to_the_closest_gtx_station():
+    # 운정 → 판교: 가는 길에 노선이 많으면 GTX 역이 직선거리 점수에서 밀려, 20분 빠른 길이 통째로 빠졌다
+    others = [group(f"o{i}", f"기타{i}", Point(37.80 - i * 0.01, 126.86 + i * 0.01), [lot(i)], line=f"{i}호선")
+              for i in range(1, 7)]
+    others.append(group("c", "가장가까운역", Point(37.885, 126.81), [lot(9)]))
+    gtx = "수도권 광역급행철도"  # 역사마스터의 GTX-A 이름
+    near = group("g1", "가까운GTX", Point(37.91, 126.76), [lot(20)], line=gtx)  # 조금 뒤쪽, 3.7km
+    far = group("g2", "먼GTX", Point(37.70, 126.75), [lot(21)], line=gtx)
+    got = [g.name for g in select_candidates(ORIGIN, DEST, [*others, far, near], limit=4, **RULES)]
+    assert "가까운GTX" in got and "먼GTX" not in got and len(got) == 4
+    no_lots = group("g3", "주차장없는GTX", Point(37.90, 126.82), [], line=gtx)
+    assert "주차장없는GTX" not in [g.name for g in select_candidates(ORIGIN, DEST, [*others, no_lots], limit=4, **RULES)]
 
 
 def test_select_candidates_keeps_one_per_line_before_filling():
     line_a = [group(f"a{i}", f"A{i}", Point(37.85 - i * 0.01, 126.83 + i * 0.01), [lot(i)]) for i in range(5)]
     other = group("b", "GTX", Point(37.72, 126.73), [lot(9)], line="GTX-A")  # 점수는 나쁘지만 다른 노선
-    got = select_candidates(ORIGIN, DEST, line_a + [other], radius_m=30_000, limit=3)
+    got = select_candidates(ORIGIN, DEST, line_a + [other], limit=3, **RULES)
     assert "GTX" in [g.name for g in got] and len(got) == 3
 
 
@@ -46,7 +72,7 @@ def test_select_candidates_counts_every_line_of_a_transfer_station():
     others = [group(f"o{i}", f"기타{i}", Point(37.80 - i * 0.01, 126.86 + i * 0.01), [lot(10 + i)], line=f"{i}호선x")
               for i in range(2)]
     daegok = StationGroup("d", "대곡", ["3호선", "GTX-A"], Point(37.72, 126.73), [lot(20)])
-    got = select_candidates(ORIGIN, DEST, line3 + others + [daegok], radius_m=30_000, limit=4)
+    got = select_candidates(ORIGIN, DEST, line3 + others + [daegok], limit=4, **RULES)
     assert "대곡" in [g.name for g in got] and len(got) == 4
 
 
@@ -159,6 +185,14 @@ def test_pick_other_station_prefers_closest_switch_not_next_rank():
     b = plan_b_next_station(here, near, move_min=8)
     assert b.kind == "next_station" and b.extra_min == 8 + 3 + 3 + 70 - (3 + 60)
     assert pick_other_station(here, [here], detour_factor=1.4, m_per_min=500) is None
+
+
+def test_plan_b_names_the_station_once():
+    here, there = option("원당"), option("평택지제")
+    there.lot.name = "평택지제역 주차장"
+    assert plan_b_next_station(here, there, move_min=8).label == "다른 환승 지점 · 평택지제역 주차장"
+    there.lot.name = "지제공영주차장"
+    assert plan_b_next_station(here, there, move_min=8).label == "다른 환승 지점 · 평택지제역 지제공영주차장"
 
 
 def test_plan_b_drive_through_never_negative():

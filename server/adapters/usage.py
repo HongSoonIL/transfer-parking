@@ -8,7 +8,7 @@ import config
 
 from .http import QuotaExceededError
 
-LABELS = {"kakao_transit": "카카오 대중교통", "tmap_transit": "TMAP 대중교통",
+LABELS = {"kakao_transit": "카카오 대중교통", "tmap_transit": "TMAP 대중교통", "tmap_express": "고속버스",
           "kakao_drive": "자동차 경로", "kakao_local": "장소 검색"}
 
 

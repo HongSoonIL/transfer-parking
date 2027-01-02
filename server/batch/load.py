@@ -149,7 +149,11 @@ def write_all(
     links: list[matching.TransferLink],
 ) -> None:
     with conn.transaction():
+        # 기차역 주차장(batch.rail이 찾아 넣은 것)은 여기서 다시 만들지 않으므로 남겨 둔다
+        conn.execute("CREATE TEMP TABLE keep_rail_lots ON COMMIT DROP AS "
+                     "SELECT * FROM parking_lots WHERE source = 'rail_station'")
         conn.execute("TRUNCATE station_parking, transfer_lot_links, stations, parking_lots")
+        conn.execute("INSERT INTO parking_lots SELECT * FROM keep_rail_lots")
         with conn.cursor() as cur:
             cur.executemany(
                 "INSERT INTO stations (station_id, name, line, operator, geom) VALUES "

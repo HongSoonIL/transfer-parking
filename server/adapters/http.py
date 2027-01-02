@@ -30,7 +30,12 @@ def post_json(url: str, *, body: dict, headers: dict | None = None, secret: str 
                     timeout=timeout)
 
 
-def _request(method: str, url: str, *, secret: str, retries: int, timeout: float, **kw) -> dict:
+def get_bytes(url: str, *, retries: int = 3, timeout: float = 60.0) -> bytes:
+    """파일 내려받기 (공개 자료)."""
+    return _request("GET", url, secret="", retries=retries, timeout=timeout, raw=True)
+
+
+def _request(method: str, url: str, *, secret: str, retries: int, timeout: float, raw: bool = False, **kw):
     last: Exception | None = None
     for attempt in range(retries):
         try:
@@ -40,7 +45,7 @@ def _request(method: str, url: str, *, secret: str, retries: int, timeout: float
             if resp.status_code >= 400:
                 body = resp.text[:300]
                 raise ExternalApiError(f"HTTP {resp.status_code}: {_mask(body, secret)}")
-            return resp.json()
+            return resp.content if raw else resp.json()
         except ExternalApiError as e:
             if "HTTP 4" in str(e):
                 raise

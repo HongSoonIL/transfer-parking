@@ -1,12 +1,12 @@
 """역-주차장 매칭과 원천 간 연결. 모두 순수 함수다 (DB·외부 API 없음)."""
 
-import re
 from collections import defaultdict
 from dataclasses import dataclass, replace
 from math import cos, floor, radians
 from typing import Generic, Iterable, TypeVar
 
 from engine.geo import haversine_m
+from engine.hubs import has_station_name
 
 from .models import MatchOverride, ParkingLot, Station, StationParking, TransferLot
 from .parsers import normalize_name, station_base_name
@@ -185,13 +185,8 @@ def mark_transfer_by_name(lots: list[ParkingLot]) -> list[ParkingLot]:
 
 
 def named_after_station(lot_name: str, station_name: str) -> bool:
-    """'일산역 공영주차장'처럼 주차장 이름에 '역이름+역'이 들어 있는지."""
-    base = station_base_name(station_name)
-    if not base:
-        return False
-    # 앞에 한글이 붙으면 다른 역('신방화역'≠'방화역'), 뒤가 '사'면 '역사거리' 같은 지명이다
-    pattern = rf"(?<![가-힣]){re.escape(base)}역(?!사)"
-    return re.search(pattern, normalize_name(lot_name)) is not None
+    """'일산역 공영주차장'처럼 주차장 이름에 '역이름+역'이 들어 있는지 (규칙은 engine.hubs.has_station_name)."""
+    return has_station_name(normalize_name(lot_name), station_base_name(station_name))
 
 
 # ---------------------------------------------------------------- 3. 역 ↔ 주차장

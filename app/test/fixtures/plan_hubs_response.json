@@ -1,0 +1,927 @@
+{
+ "plan_id": "hub-plan",
+ "origin": {
+  "label": "집",
+  "lat": 37.0,
+  "lng": 127.0
+ },
+ "dest": {
+  "label": "회사",
+  "lat": 37.53959260758128,
+  "lng": 127.0
+ },
+ "depart_at": "2027-01-04T08:00",
+ "depart_now": false,
+ "return_at": null,
+ "stay_min": 480,
+ "day_type": "weekday",
+ "day_label": "평일",
+ "order": "fast",
+ "order_label": "빠른 순",
+ "fuel": {
+  "kind": "gasoline",
+  "label": "휘발유",
+  "km_per_l": 12.0,
+  "price": 1800,
+  "region": "가상 지역"
+ },
+ "baselines": [
+  {
+   "kind": "drive_through",
+   "label": "자가용으로 끝까지",
+   "ok": true,
+   "total_min": 164,
+   "cost": 72987,
+   "cost_complete": true,
+   "detail": "도착지 주차 남산동 공영주차장 (도보 4분)",
+   "no_ride": false,
+   "route": {
+    "depart_at": "2027-01-04T08:00",
+    "arrive_at": "2027-01-04T10:44",
+    "cost": {
+     "total": 72987,
+     "complete": true,
+     "missing": [],
+     "missing_label": "",
+     "fuel": 23487,
+     "toll": 0,
+     "parking": 49500,
+     "parking_basis": "computed",
+     "parking_basis_label": "8시간 11분 주차 기준",
+     "parking_note": "",
+     "transit": 0,
+     "transit_unknown": ""
+    },
+    "drive": {
+     "distance_m": 78289,
+     "minutes": 157,
+     "toll": 0
+    },
+    "transit": null,
+    "lot": {
+     "lot_id": "national:dest",
+     "name": "남산동 공영주차장",
+     "lat": 37.54159260758128,
+     "lng": 127.0,
+     "capacity": 300,
+     "lot_type": "노외",
+     "is_transfer_lot": false,
+     "walk_m": 280,
+     "walk_min": 4,
+     "fee_text": "기본 5분 500원, 추가 5분당 500원",
+     "hours_text": "24시간",
+     "is_24h": true,
+     "reference_date": "2026-10-15"
+    },
+    "timeline": [
+     {
+      "kind": "drive",
+      "title": "운전",
+      "minutes": 157,
+      "detail": "출발지 → 남산동 공영주차장 · 78.3km"
+     },
+     {
+      "kind": "park_walk",
+      "title": "주차·도보",
+      "minutes": 7,
+      "detail": "남산동 공영주차장 → 도착지 · 도보 280m"
+     }
+    ],
+    "deadline": {
+     "leave_by": null,
+     "last_train": null,
+     "lot_close": null,
+     "limited_by": "open",
+     "basis": null,
+     "text": "24시간 주차장이라 귀가 마감이 없어요",
+     "notes": [
+      "24시간 주차장이라 귀가 마감이 없어요"
+     ]
+    },
+    "plan_b": null,
+    "warnings": []
+   }
+  },
+  {
+   "kind": "transit_only",
+   "label": "대중교통만",
+   "ok": true,
+   "total_min": 118,
+   "cost": 16200,
+   "cost_complete": true,
+   "detail": "고속버스 (버스 대기는 15분으로 어림했어요. 타기 전에 실제 도착 시각을 확인하세요)",
+   "no_ride": false,
+   "route": {
+    "depart_at": "2027-01-04T08:00",
+    "arrive_at": "2027-01-04T09:58",
+    "cost": {
+     "total": 16200,
+     "complete": true,
+     "missing": [],
+     "missing_label": "",
+     "fuel": 0,
+     "toll": 0,
+     "parking": 0,
+     "parking_basis": "free",
+     "parking_basis_label": "무료",
+     "parking_note": "",
+     "transit": 16200,
+     "transit_unknown": ""
+    },
+    "drive": null,
+    "transit": {
+     "minutes": 118,
+     "first_wait_min": 15,
+     "fare": 8100,
+     "label": "고속버스",
+     "steps": [
+      {
+       "kind": "walk",
+       "kind_label": "도보",
+       "minutes": 20,
+       "wait_min": 0,
+       "start_at": "2027-01-04T08:00",
+       "name": "",
+       "start": "",
+       "end": "",
+       "bus_type": "",
+       "depart_at": null,
+       "arrive_at": null
+      },
+      {
+       "kind": "bus",
+       "kind_label": "버스",
+       "minutes": 75,
+       "wait_min": 15,
+       "start_at": "2027-01-04T08:20",
+       "name": "고속버스",
+       "start": "가종합버스터미널",
+       "end": "도착 정류장",
+       "bus_type": "intercity",
+       "depart_at": null,
+       "arrive_at": null
+      },
+      {
+       "kind": "walk",
+       "kind_label": "도보",
+       "minutes": 8,
+       "wait_min": 0,
+       "start_at": "2027-01-04T09:50",
+       "name": "",
+       "start": "",
+       "end": "",
+       "bus_type": "",
+       "depart_at": null,
+       "arrive_at": null
+      }
+     ]
+    },
+    "lot": null,
+    "timeline": [
+     {
+      "kind": "transit",
+      "title": "버스",
+      "minutes": 118,
+      "detail": "고속버스"
+     }
+    ],
+    "deadline": null,
+    "plan_b": null,
+    "warnings": [
+     "버스 대기는 15분으로 어림했어요. 타기 전에 실제 도착 시각을 확인하세요"
+    ]
+   }
+  }
+ ],
+ "options": [
+  {
+   "rank": 1,
+   "station": {
+    "key": "rail:가나",
+    "name": "가나",
+    "label": "가나역",
+    "kind": "rail",
+    "lines": [
+     "KTX"
+    ],
+    "lat": 37.035972840505416,
+    "lng": 127.0
+   },
+   "total_min": 81,
+   "depart_at": "2027-01-04T08:00",
+   "arrive_at": "2027-01-04T09:21",
+   "cost": {
+    "total": 22660,
+    "complete": true,
+    "missing": [],
+    "missing_label": "",
+    "fuel": 1560,
+    "toll": 0,
+    "parking": 0,
+    "parking_basis": "free",
+    "parking_basis_label": "무료",
+    "parking_note": "",
+    "transit": 21100,
+    "transit_unknown": ""
+   },
+   "route_label": "운전 → 주차·도보 → 대중교통",
+   "timeline": [
+    {
+     "kind": "drive",
+     "title": "운전",
+     "minutes": 10,
+     "detail": "출발지 → 가나역 주차장 · 5.2km"
+    },
+    {
+     "kind": "park_walk",
+     "title": "주차·도보",
+     "minutes": 5,
+     "detail": "가나역 주차장 → 가나역 · 도보 140m"
+    },
+    {
+     "kind": "transit",
+     "title": "대중교통",
+     "minutes": 66,
+     "detail": "가나역 → 회사 · KTX 201 → 1호선 · 08:25 출발까지 10분 포함"
+    }
+   ],
+   "drive": {
+    "distance_m": 5200,
+    "minutes": 10,
+    "toll": 0
+   },
+   "transit": {
+    "minutes": 66,
+    "first_wait_min": 10,
+    "fare": 10550,
+    "label": "KTX 201 → 1호선",
+    "steps": [
+     {
+      "kind": "train",
+      "kind_label": "기차",
+      "minutes": 30,
+      "wait_min": 10,
+      "start_at": "2027-01-04T08:15",
+      "name": "KTX 201",
+      "start": "가나",
+      "end": "서울",
+      "bus_type": "",
+      "depart_at": "08:25",
+      "arrive_at": "08:55"
+     },
+     {
+      "kind": "walk",
+      "kind_label": "도보",
+      "minutes": 7,
+      "wait_min": 0,
+      "start_at": "2027-01-04T08:55",
+      "name": "",
+      "start": "",
+      "end": "",
+      "bus_type": "",
+      "depart_at": null,
+      "arrive_at": null
+     },
+     {
+      "kind": "subway",
+      "kind_label": "지하철",
+      "minutes": 10,
+      "wait_min": 5,
+      "start_at": "2027-01-04T09:02",
+      "name": "1호선",
+      "start": "서울",
+      "end": "도착",
+      "bus_type": "",
+      "depart_at": null,
+      "arrive_at": null
+     },
+     {
+      "kind": "walk",
+      "kind_label": "도보",
+      "minutes": 4,
+      "wait_min": 0,
+      "start_at": "2027-01-04T09:17",
+      "name": "",
+      "start": "",
+      "end": "",
+      "bus_type": "",
+      "depart_at": null,
+      "arrive_at": null
+     }
+    ]
+   },
+   "lot": {
+    "lot_id": "national:rail1",
+    "name": "가나역 주차장",
+    "lat": 37.035972840505416,
+    "lng": 127.0,
+    "capacity": 191,
+    "lot_type": "노외",
+    "is_transfer_lot": false,
+    "walk_m": 140,
+    "walk_min": 2,
+    "fee_text": "무료",
+    "hours_text": "24시간",
+    "is_24h": true,
+    "reference_date": "2026-10-15"
+   },
+   "plan_b": {
+    "kind": "same_station",
+    "kind_label": "같은 역 다른 주차장",
+    "label": "같은 역 다른 주차장 · 가나역 제2주차장",
+    "extra_min": 60,
+    "lot": {
+     "lot_id": "national:rail2",
+     "name": "가나역 제2주차장",
+     "lat": 37.04136876658123,
+     "lng": 127.0,
+     "capacity": 191,
+     "lot_type": "노외",
+     "is_transfer_lot": false,
+     "walk_m": 630,
+     "walk_min": 9,
+     "fee_text": "무료",
+     "hours_text": "24시간",
+     "is_24h": true,
+     "reference_date": "2026-10-15"
+    },
+    "station": {
+     "key": "rail:가나",
+     "name": "가나",
+     "label": "가나역",
+     "kind": "rail",
+     "lines": [
+      "KTX"
+     ],
+     "lat": 37.035972840505416,
+     "lng": 127.0
+    },
+    "deadline": {
+     "leave_by": "2027-01-04T21:50",
+     "last_train": "2027-01-04T22:01",
+     "lot_close": null,
+     "limited_by": "last_train",
+     "basis": "막차 기준",
+     "text": "21:50까지 도착지에서 출발하세요 (막차 기준)",
+     "notes": []
+    },
+    "parking_status": {
+     "level": "caution",
+     "label": "주의",
+     "text": "자리가 없을 수 있어요",
+     "basis": "실시간 정보가 없는 주차장이에요",
+     "live": false
+    }
+   },
+   "parking_status": {
+    "level": "caution",
+    "label": "주의",
+    "text": "자리가 없을 수 있어요",
+    "basis": "실시간 정보가 없는 주차장이에요",
+    "live": false
+   },
+   "deadline": {
+    "leave_by": "2027-01-04T21:50",
+    "last_train": "2027-01-04T22:01",
+    "lot_close": null,
+    "limited_by": "last_train",
+    "basis": "막차 기준",
+    "text": "21:50까지 도착지에서 출발하세요 (막차 기준)",
+    "notes": []
+   },
+   "warnings": [
+    "코레일 시각표(2026-11-01 기준)로 계산했어요. 기차는 좌석이 있는지 먼저 확인하고 예매하세요"
+   ]
+  },
+  {
+   "rank": 2,
+   "station": {
+    "key": "bus:가나사거리:37.0540,127.0000",
+    "name": "가나사거리",
+    "label": "가나사거리 정류장",
+    "kind": "bus_stop",
+    "lines": [
+     "M1",
+     "M2",
+     "5001"
+    ],
+    "lat": 37.05395926075813,
+    "lng": 127.0
+   },
+   "total_min": 101,
+   "depart_at": "2027-01-04T08:00",
+   "arrive_at": "2027-01-04T09:41",
+   "cost": {
+    "total": 8340,
+    "complete": true,
+    "missing": [],
+    "missing_label": "",
+    "fuel": 2340,
+    "toll": 0,
+    "parking": 0,
+    "parking_basis": "free",
+    "parking_basis_label": "무료",
+    "parking_note": "",
+    "transit": 6000,
+    "transit_unknown": ""
+   },
+   "route_label": "운전 → 주차·도보 → 버스",
+   "timeline": [
+    {
+     "kind": "drive",
+     "title": "운전",
+     "minutes": 16,
+     "detail": "출발지 → 사거리 공영주차장 · 7.8km"
+    },
+    {
+     "kind": "park_walk",
+     "title": "주차·도보",
+     "minutes": 6,
+     "detail": "사거리 공영주차장 → 가나사거리 정류장 · 도보 210m"
+    },
+    {
+     "kind": "transit",
+     "title": "버스",
+     "minutes": 79,
+     "detail": "가나사거리 정류장 → 회사 · 버스 M1·M2·5001 · 버스 대기 3분 포함"
+    }
+   ],
+   "drive": {
+    "distance_m": 7800,
+    "minutes": 16,
+    "toll": 0
+   },
+   "transit": {
+    "minutes": 79,
+    "first_wait_min": 3,
+    "fare": 3000,
+    "label": "버스 M1·M2·5001",
+    "steps": [
+     {
+      "kind": "walk",
+      "kind_label": "도보",
+      "minutes": 1,
+      "wait_min": 0,
+      "start_at": "2027-01-04T08:22",
+      "name": "",
+      "start": "",
+      "end": "",
+      "bus_type": "",
+      "depart_at": null,
+      "arrive_at": null
+     },
+     {
+      "kind": "bus",
+      "kind_label": "버스",
+      "minutes": 70,
+      "wait_min": 3,
+      "start_at": "2027-01-04T08:23",
+      "name": "버스 M1·M2·5001",
+      "start": "가나사거리",
+      "end": "도착 정류장",
+      "bus_type": "express",
+      "depart_at": null,
+      "arrive_at": null
+     },
+     {
+      "kind": "walk",
+      "kind_label": "도보",
+      "minutes": 5,
+      "wait_min": 0,
+      "start_at": "2027-01-04T09:36",
+      "name": "",
+      "start": "",
+      "end": "",
+      "bus_type": "",
+      "depart_at": null,
+      "arrive_at": null
+     }
+    ]
+   },
+   "lot": {
+    "lot_id": "national:stop",
+    "name": "사거리 공영주차장",
+    "lat": 37.05395926075813,
+    "lng": 127.0,
+    "capacity": 191,
+    "lot_type": "노외",
+    "is_transfer_lot": false,
+    "walk_m": 210,
+    "walk_min": 3,
+    "fee_text": "무료",
+    "hours_text": "24시간",
+    "is_24h": true,
+    "reference_date": "2026-10-15"
+   },
+   "plan_b": {
+    "kind": "next_station",
+    "kind_label": "다른 환승 지점",
+    "label": "다른 환승 지점 · 가나역 주차장",
+    "extra_min": 43,
+    "lot": {
+     "lot_id": "national:rail1",
+     "name": "가나역 주차장",
+     "lat": 37.035972840505416,
+     "lng": 127.0,
+     "capacity": 191,
+     "lot_type": "노외",
+     "is_transfer_lot": false,
+     "walk_m": 140,
+     "walk_min": 2,
+     "fee_text": "무료",
+     "hours_text": "24시간",
+     "is_24h": true,
+     "reference_date": "2026-10-15"
+    },
+    "station": {
+     "key": "rail:가나",
+     "name": "가나",
+     "label": "가나역",
+     "kind": "rail",
+     "lines": [
+      "무궁화호"
+     ],
+     "lat": 37.035972840505416,
+     "lng": 127.0
+    },
+    "deadline": {
+     "leave_by": "2027-01-04T21:50",
+     "last_train": "2027-01-04T22:01",
+     "lot_close": null,
+     "limited_by": "last_train",
+     "basis": "막차 기준",
+     "text": "21:50까지 도착지에서 출발하세요 (막차 기준)",
+     "notes": []
+    },
+    "parking_status": {
+     "level": "caution",
+     "label": "주의",
+     "text": "자리가 없을 수 있어요",
+     "basis": "실시간 정보가 없는 주차장이에요",
+     "live": false
+    }
+   },
+   "parking_status": {
+    "level": "caution",
+    "label": "주의",
+    "text": "자리가 없을 수 있어요",
+    "basis": "실시간 정보가 없는 주차장이에요",
+    "live": false
+   },
+   "deadline": {
+    "leave_by": null,
+    "last_train": null,
+    "lot_close": null,
+    "limited_by": "none",
+    "basis": null,
+    "text": "귀가 마감을 계산하지 못했어요 (버스 막차 시각은 알 수 없어요. 돌아오는 막차를 꼭 확인하세요)",
+    "notes": [
+     "버스 막차 시각은 알 수 없어요. 돌아오는 막차를 꼭 확인하세요"
+    ]
+   },
+   "warnings": [
+    "버스 대기는 3분으로 어림했어요. 타기 전에 실제 도착 시각을 확인하세요"
+   ]
+  },
+  {
+   "rank": 3,
+   "station": {
+    "key": "bus:가종합버스터미널:36.9820,127.0000",
+    "name": "가종합버스터미널",
+    "label": "가종합버스터미널",
+    "kind": "terminal",
+    "lines": [
+     "고속버스"
+    ],
+    "lat": 36.98201357974729,
+    "lng": 127.0
+   },
+   "total_min": 110,
+   "depart_at": "2027-01-04T08:00",
+   "arrive_at": "2027-01-04T09:50",
+   "cost": {
+    "total": 16980,
+    "complete": true,
+    "missing": [],
+    "missing_label": "",
+    "fuel": 780,
+    "toll": 0,
+    "parking": 0,
+    "parking_basis": "free",
+    "parking_basis_label": "무료",
+    "parking_note": "",
+    "transit": 16200,
+    "transit_unknown": ""
+   },
+   "route_label": "운전 → 주차·도보 → 버스",
+   "timeline": [
+    {
+     "kind": "drive",
+     "title": "운전",
+     "minutes": 5,
+     "detail": "출발지 → 터미널 공영주차장 · 2.6km"
+    },
+    {
+     "kind": "park_walk",
+     "title": "주차·도보",
+     "minutes": 7,
+     "detail": "터미널 공영주차장 → 가종합버스터미널 · 도보 280m"
+    },
+    {
+     "kind": "transit",
+     "title": "버스",
+     "minutes": 98,
+     "detail": "가종합버스터미널 → 회사 · 고속버스 · 버스 대기 15분 포함"
+    }
+   ],
+   "drive": {
+    "distance_m": 2600,
+    "minutes": 5,
+    "toll": 0
+   },
+   "transit": {
+    "minutes": 98,
+    "first_wait_min": 15,
+    "fare": 8100,
+    "label": "고속버스",
+    "steps": [
+     {
+      "kind": "bus",
+      "kind_label": "버스",
+      "minutes": 75,
+      "wait_min": 15,
+      "start_at": "2027-01-04T08:12",
+      "name": "고속버스",
+      "start": "가종합버스터미널",
+      "end": "도착 정류장",
+      "bus_type": "intercity",
+      "depart_at": null,
+      "arrive_at": null
+     },
+     {
+      "kind": "walk",
+      "kind_label": "도보",
+      "minutes": 8,
+      "wait_min": 0,
+      "start_at": "2027-01-04T09:42",
+      "name": "",
+      "start": "",
+      "end": "",
+      "bus_type": "",
+      "depart_at": null,
+      "arrive_at": null
+     }
+    ]
+   },
+   "lot": {
+    "lot_id": "national:term",
+    "name": "터미널 공영주차장",
+    "lat": 36.98201357974729,
+    "lng": 127.0,
+    "capacity": 191,
+    "lot_type": "노외",
+    "is_transfer_lot": false,
+    "walk_m": 280,
+    "walk_min": 4,
+    "fee_text": "무료",
+    "hours_text": "24시간",
+    "is_24h": true,
+    "reference_date": "2026-10-15"
+   },
+   "plan_b": {
+    "kind": "next_station",
+    "kind_label": "다른 환승 지점",
+    "label": "다른 환승 지점 · 가나역 주차장",
+    "extra_min": 34,
+    "lot": {
+     "lot_id": "national:rail1",
+     "name": "가나역 주차장",
+     "lat": 37.035972840505416,
+     "lng": 127.0,
+     "capacity": 191,
+     "lot_type": "노외",
+     "is_transfer_lot": false,
+     "walk_m": 140,
+     "walk_min": 2,
+     "fee_text": "무료",
+     "hours_text": "24시간",
+     "is_24h": true,
+     "reference_date": "2026-10-15"
+    },
+    "station": {
+     "key": "rail:가나",
+     "name": "가나",
+     "label": "가나역",
+     "kind": "rail",
+     "lines": [
+      "무궁화호"
+     ],
+     "lat": 37.035972840505416,
+     "lng": 127.0
+    },
+    "deadline": {
+     "leave_by": "2027-01-04T21:50",
+     "last_train": "2027-01-04T22:01",
+     "lot_close": null,
+     "limited_by": "last_train",
+     "basis": "막차 기준",
+     "text": "21:50까지 도착지에서 출발하세요 (막차 기준)",
+     "notes": []
+    },
+    "parking_status": {
+     "level": "caution",
+     "label": "주의",
+     "text": "자리가 없을 수 있어요",
+     "basis": "실시간 정보가 없는 주차장이에요",
+     "live": false
+    }
+   },
+   "parking_status": {
+    "level": "caution",
+    "label": "주의",
+    "text": "자리가 없을 수 있어요",
+    "basis": "실시간 정보가 없는 주차장이에요",
+    "live": false
+   },
+   "deadline": {
+    "leave_by": null,
+    "last_train": null,
+    "lot_close": null,
+    "limited_by": "none",
+    "basis": null,
+    "text": "귀가 마감을 계산하지 못했어요 (버스 막차 시각은 알 수 없어요. 돌아오는 막차를 꼭 확인하세요)",
+    "notes": [
+     "버스 막차 시각은 알 수 없어요. 돌아오는 막차를 꼭 확인하세요"
+    ]
+   },
+   "warnings": [
+    "버스 대기는 15분으로 어림했어요. 타기 전에 실제 도착 시각을 확인하세요"
+   ]
+  },
+  {
+   "rank": 4,
+   "station": {
+    "key": "s:1",
+    "name": "전철",
+    "label": "전철역",
+    "kind": "subway",
+    "lines": [
+     "1호선"
+    ],
+    "lat": 37.107918521516254,
+    "lng": 127.0
+   },
+   "total_min": 126,
+   "depart_at": "2027-01-04T08:00",
+   "arrive_at": "2027-01-04T10:06",
+   "cost": {
+    "total": 9080,
+    "complete": true,
+    "missing": [],
+    "missing_label": "",
+    "fuel": 4680,
+    "toll": 0,
+    "parking": 0,
+    "parking_basis": "free",
+    "parking_basis_label": "무료",
+    "parking_note": "",
+    "transit": 4400,
+    "transit_unknown": ""
+   },
+   "route_label": "운전 → 주차·도보 → 지하철",
+   "timeline": [
+    {
+     "kind": "drive",
+     "title": "운전",
+     "minutes": 31,
+     "detail": "출발지 → 주차장sub · 15.6km"
+    },
+    {
+     "kind": "park_walk",
+     "title": "주차·도보",
+     "minutes": 5,
+     "detail": "주차장sub → 전철역 · 도보 140m"
+    },
+    {
+     "kind": "transit",
+     "title": "지하철",
+     "minutes": 90,
+     "detail": "전철역 → 회사 · 1호선 · 첫 열차 대기 5분 포함"
+    }
+   ],
+   "drive": {
+    "distance_m": 15600,
+    "minutes": 31,
+    "toll": 0
+   },
+   "transit": {
+    "minutes": 90,
+    "first_wait_min": 5,
+    "fare": 2200,
+    "label": "1호선",
+    "steps": [
+     {
+      "kind": "subway",
+      "kind_label": "지하철",
+      "minutes": 85,
+      "wait_min": 5,
+      "start_at": "2027-01-04T08:36",
+      "name": "1호선",
+      "start": "전철",
+      "end": "도착",
+      "bus_type": "",
+      "depart_at": null,
+      "arrive_at": null
+     }
+    ]
+   },
+   "lot": {
+    "lot_id": "national:sub",
+    "name": "주차장sub",
+    "lat": 37.107918521516254,
+    "lng": 127.0,
+    "capacity": 191,
+    "lot_type": "노외",
+    "is_transfer_lot": false,
+    "walk_m": 140,
+    "walk_min": 2,
+    "fee_text": "무료",
+    "hours_text": "24시간",
+    "is_24h": true,
+    "reference_date": "2026-10-15"
+   },
+   "plan_b": {
+    "kind": "next_station",
+    "kind_label": "다른 환승 지점",
+    "label": "다른 환승 지점 · 가나역 주차장",
+    "extra_min": 18,
+    "lot": {
+     "lot_id": "national:rail1",
+     "name": "가나역 주차장",
+     "lat": 37.035972840505416,
+     "lng": 127.0,
+     "capacity": 191,
+     "lot_type": "노외",
+     "is_transfer_lot": false,
+     "walk_m": 140,
+     "walk_min": 2,
+     "fee_text": "무료",
+     "hours_text": "24시간",
+     "is_24h": true,
+     "reference_date": "2026-10-15"
+    },
+    "station": {
+     "key": "rail:가나",
+     "name": "가나",
+     "label": "가나역",
+     "kind": "rail",
+     "lines": [
+      "무궁화호"
+     ],
+     "lat": 37.035972840505416,
+     "lng": 127.0
+    },
+    "deadline": {
+     "leave_by": "2027-01-04T21:50",
+     "last_train": "2027-01-04T22:01",
+     "lot_close": null,
+     "limited_by": "last_train",
+     "basis": "막차 기준",
+     "text": "21:50까지 도착지에서 출발하세요 (막차 기준)",
+     "notes": []
+    },
+    "parking_status": {
+     "level": "caution",
+     "label": "주의",
+     "text": "자리가 없을 수 있어요",
+     "basis": "실시간 정보가 없는 주차장이에요",
+     "live": false
+    }
+   },
+   "parking_status": {
+    "level": "caution",
+    "label": "주의",
+    "text": "자리가 없을 수 있어요",
+    "basis": "실시간 정보가 없는 주차장이에요",
+    "live": false
+   },
+   "deadline": {
+    "leave_by": null,
+    "last_train": null,
+    "lot_close": null,
+    "limited_by": "none",
+    "basis": null,
+    "text": "귀가 마감을 계산하지 못했어요 (막차 시각표를 확인하지 못했어요)",
+    "notes": [
+     "막차 시각표를 확인하지 못했어요"
+    ]
+   },
+   "warnings": []
+  }
+ ],
+ "dominated": [],
+ "no_ride": [],
+ "skipped": [],
+ "quota_exceeded": false,
+ "notices": []
+}

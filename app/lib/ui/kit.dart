@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../format.dart';
 import '../models.dart';
 import 'icons.dart';
 import 'theme.dart';
@@ -133,6 +134,82 @@ class InfoRow extends StatelessWidget {
       );
 }
 
+/// 경고 한 줄 (주황 삼각형). 문장이 잘리지 않게 줄 수를 넉넉히 준다.
+class WarningRow extends StatelessWidget {
+  final String text;
+  const WarningRow(this.text, {super.key});
+
+  @override
+  Widget build(BuildContext context) => InfoRow(
+      icon: AppIcon.warning, bg: AppColors.coneSoft, fg: AppColors.caution, text: Text(keepAll(text), maxLines: 5));
+}
+
+/// 카드의 귀가 마감 한 줄 (마감 시각을 아는 것만). 마감이 도착하기도 전에 지나면 주황색으로 그렇다고 알린다.
+class DeadlineRow extends StatelessWidget {
+  final DeadlineInfo deadline;
+  final DateTime arriveAt;
+  const DeadlineRow(this.deadline, {super.key, required this.arriveAt});
+
+  @override
+  Widget build(BuildContext context) {
+    final at = hhmm(deadline.leaveBy);
+    final basis = deadline.limitedBy == 'last_train' ? '막차 기준' : '주차장 종료 기준';
+    if (deadline.passesBefore(arriveAt)) {
+      return InfoRow(
+        icon: AppIcon.moon,
+        bg: AppColors.coneSoft,
+        fg: AppColors.caution,
+        text: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(keepAll('도착하기 전에 귀가 마감($at)이 지나요'), style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text(keepAll('$basis · 그날 안에 차를 찾지 못할 수 있어요'), maxLines: 3, style: const TextStyle(fontSize: 12.5)),
+        ]),
+      );
+    }
+    return InfoRow(
+      icon: AppIcon.moon,
+      text: Text.rich(TextSpan(children: [
+        const TextSpan(text: '귀가 · '),
+        TextSpan(text: at, style: const TextStyle(fontWeight: FontWeight.w700, fontFeatures: tabular)),
+        TextSpan(text: '\u2060${keepAll('까지 출발하세요')}'), // 시각과 '까지'도 나누지 않는다
+      ])),
+      em: basis,
+    );
+  }
+}
+
+/// 카드의 큰 숫자 두 칸: '총 걸리는 시간 1시간 12분' · '왕복 비용 12,300원'
+class TimeAndCost extends StatelessWidget {
+  final int? totalMin;
+  final String cost;
+  final String note; // 비용 아래 작은 글자 ('주차비 별도'). 없으면 빈 글자
+  const TimeAndCost({super.key, required this.totalMin, required this.cost, this.note = ''});
+
+  @override
+  Widget build(BuildContext context) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(child: _BigNumber(label: '총 걸리는 시간', value: hm(totalMin))),
+        const SizedBox(width: 12), // 좁은 화면이나 큰 글자에서도 두 숫자가 붙지 않게
+        Expanded(child: _BigNumber(label: '왕복 비용', value: cost, note: note)),
+      ]);
+}
+
+class _BigNumber extends StatelessWidget {
+  final String label;
+  final String value;
+  final String note;
+  const _BigNumber({required this.label, required this.value, this.note = ''});
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.faint)),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(value, style: jua(28, height: 1.15)),
+        ),
+        if (note.isNotEmpty) Text(note, style: const TextStyle(fontSize: 11.5, color: AppColors.sub)),
+      ]);
+}
+
 /// 주차 상태 알약 (상세 화면)
 class StatusChip extends StatelessWidget {
   final ParkingStatusInfo status;
@@ -216,7 +293,7 @@ class PrimaryButton extends StatelessWidget {
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           Ico(icon, size: 21, color: Colors.white),
           const SizedBox(width: 8),
-          Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
+          Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(label))), // 좁으면 자르지 않고 줄인다
         ]),
       );
 }
@@ -237,7 +314,7 @@ class SecondaryButton extends StatelessWidget {
             const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
             const SizedBox(width: 8),
           ],
-          Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
+          Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(label))),
         ]),
       );
 }

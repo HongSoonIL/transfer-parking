@@ -24,6 +24,13 @@ String won(int? amount) {
   return '$b원';
 }
 
+/// 왕복 비용. 아는 요금이 하나도 없으면(시외버스만 타는 '대중교통만') 0원이라고 쓰지 않는다.
+String costText(int? total, {required bool complete}) => total == 0 && !complete ? '요금 정보 없음' : won(total);
+
+/// 비용 내역의 대중교통 칸. unknown은 요금을 몰라 빠진 것: '5,300원 + 시외버스 요금'
+String fareText(int fare, String unknown) =>
+    unknown.isEmpty ? won(fare) : fare == 0 ? '요금 정보 없음' : '${won(fare)} + $unknown 요금';
+
 String hhmm(DateTime? t) =>
     t == null ? '--:--' : '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 

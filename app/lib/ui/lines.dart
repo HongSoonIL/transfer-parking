@@ -42,7 +42,7 @@ const busColor = Color(0xFF3D5BAB);
 const _otherColor = Color(0xFF6B7F99);
 
 /// 버스 색: 서울(간선 파랑 · 지선 초록 · 순환 노랑 · 마을 연두)과
-/// 경기(일반 초록 · 좌석 하늘 · 마을 노랑), 직행좌석·광역·M버스는 빨강.
+/// 경기(일반 초록 · 좌석 하늘 · 마을 노랑), 직행좌석·광역·M버스는 빨강, 시외·고속버스는 보라.
 /// 키는 서버 engine/buses.py의 bus_type.
 const busColors = {
   'seoul_trunk': Color(0xFF3D5BAB),
@@ -53,11 +53,21 @@ const busColors = {
   'city': Color(0xFF16A06A),
   'seat': Color(0xFF2B9FDC),
   'express': Color(0xFFE60012),
+  'intercity': Color(0xFF7048B6),
 };
 
-/// 노선 선 색. 버스는 종류(busType)로 고른다.
+/// 기차 색: KTX·SRT 남색, ITX-청춘 초록, 새마을·마음 벽돌색, 무궁화·누리로 갈색
+Color _trainColor(String name) {
+  if (name.startsWith('ITX-청춘')) return const Color(0xFF1B9160);
+  if (name.startsWith('KTX') || name.startsWith('SRT')) return const Color(0xFF23408E);
+  if (name.startsWith('ITX') || name.startsWith('새마을')) return const Color(0xFFB4472E);
+  return const Color(0xFF8A5A2B);
+}
+
+/// 노선 선 색. 버스는 종류(busType), 기차는 열차 이름으로 고른다.
 Color lineColor(String kind, String name, [String busType = '']) {
   if (kind == 'bus' || name.startsWith('버스')) return busColors[busType] ?? busColor;
+  if (kind == 'train') return _trainColor(name);
   return _lineColors[name] ?? _otherColor;
 }
 
@@ -92,6 +102,8 @@ class LineBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
       child: Text(lineBadgeText(name),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
               fontFamily: kPretendard,
               color: fg,

@@ -27,12 +27,7 @@ class BaselineScreen extends StatelessWidget {
     final d = r.deadline;
     final drive = b.kind == 'drive_through';
     final summary = AppCard(
-      child: Row(children: [
-        Expanded(child: _Number(label: '총 걸리는 시간', value: hm(b.totalMin))),
-        Expanded(
-          child: _Number(label: '왕복 비용', value: won(c.total), note: c.complete ? null : '+ 주차비 미상'),
-        ),
-      ]),
+      child: TimeAndCost(totalMin: b.totalMin, cost: costText(c.total, complete: c.complete), note: c.missingLabel),
     );
     final rail = AppCard(
       padding: const EdgeInsets.fromLTRB(10, 15, 14, 3),
@@ -52,7 +47,7 @@ class BaselineScreen extends StatelessWidget {
       appBar: AppBar(
         title: Row(children: [
           Flexible(child: Text(b.label, overflow: TextOverflow.ellipsis)),
-          LineBadges(legs: legs),
+          LineBadges(legs: legs, max: 2),
         ]),
       ),
       body: ListView(
@@ -61,7 +56,8 @@ class BaselineScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
             child: Text(
-              keepAll('비교 기준이에요. ${hhmm(r.departAt)} 출발 → ${hhmm(r.arriveAt)} 도착'),
+              keepAll('${drive ? '갈아타지 않고 끝까지 운전해요.' : '차 없이 대중교통만 이용해요.'} '
+                  '${hhmm(r.departAt)} 출발 → ${hhmm(r.arriveAt)} 도착'),
               style: const TextStyle(fontSize: 13, color: AppColors.sub, fontFeatures: tabular),
             ),
           ),
@@ -78,7 +74,8 @@ class BaselineScreen extends StatelessWidget {
                 if (lot.capacity != null || lot.lotType != null)
                   Kv('규모', [if (lot.capacity != null) '${lot.capacity}면', ?lot.lotType].join(' · ')),
                 Kv('도착지까지', '도보 ${lot.walkM}m · ${lot.walkMin.round()}분'),
-                if (d?.leaveBy != null) Kv('귀가 마감', '${hhmm(d!.leaveBy)}까지 출발 (${d.basis ?? '운영 종료 기준'})'),
+                if (d?.leaveBy != null)
+                  Kv('귀가 마감', keepAll('${d!.leaveText(r.arriveAt)} (${d.basis ?? '운영 종료 기준'})')),
                 Kv('데이터 기준일', lot.referenceDate ?? '알 수 없음', muted: true),
                 const Padding(
                   padding: EdgeInsets.only(top: 8),
@@ -114,29 +111,12 @@ class BaselineScreen extends StatelessWidget {
               if (c.toll > 0) Kv('통행료', won(c.toll)),
               Kv('주차비', c.parking == null ? '요금 정보 없음' : '${won(c.parking)} (${c.parkingBasisLabel})'),
             ] else
-              Kv('대중교통', won(c.transit)),
+              Kv('대중교통', fareText(c.transit, c.transitUnknown)),
           ]),
           if (r.warnings.isNotEmpty)
-            SecCard(title: '확인할 점', children: [
-              for (final w in r.warnings)
-                InfoRow(icon: AppIcon.warning, bg: AppColors.coneSoft, fg: AppColors.caution, text: Text(w)),
-            ]),
+            SecCard(title: '확인할 점', children: [for (final w in r.warnings) WarningRow(w)]),
         ],
       ),
     );
   }
-}
-
-class _Number extends StatelessWidget {
-  final String label;
-  final String value;
-  final String? note;
-  const _Number({required this.label, required this.value, this.note});
-
-  @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.faint)),
-        FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(value, style: jua(28, height: 1.15))),
-        if (note != null) Text(note!, style: const TextStyle(fontSize: 11.5, color: AppColors.sub)),
-      ]);
 }

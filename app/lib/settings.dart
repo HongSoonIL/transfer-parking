@@ -20,6 +20,7 @@ class AppSettings extends ChangeNotifier {
   static const _kNav = 'nav.app';
   static const _kAlarmLead = 'alarm.lead_min';
   static const _kAlarmAuto = 'alarm.auto';
+  static const _kExactDeclined = 'alarm.exact_declined';
 
   final SharedPreferences _prefs;
 
@@ -45,6 +46,10 @@ class AppSettings extends ChangeNotifier {
 
   /// 운전 안내를 시작하면 귀가 알림을 자동으로 맞출지
   bool get alarmAuto => _prefs.getBool(_kAlarmAuto) ?? true;
+
+  /// 정확한 알람 권한을 물었는데 허용하지 않았는지. 운전 안내를 시작할 때마다 설정 화면을 다시 띄우지 않으려고 기억한다.
+  bool get exactAlarmDeclined => _prefs.getBool(_kExactDeclined) ?? false;
+  Future<void> rememberExactAlarmDeclined() => _prefs.setBool(_kExactDeclined, true);
 
   Future<void> saveAlarm({int? leadMin, bool? auto}) async {
     if (leadMin != null) await _prefs.setInt(_kAlarmLead, leadMin);

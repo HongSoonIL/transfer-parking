@@ -22,17 +22,18 @@ class AlarmPlan {
   const AlarmPlan({required this.at, required this.leaveBy, required this.leadMin, required this.title, required this.body});
 }
 
-/// 귀가 마감 → 알림. 마감이 지났거나 알림 시각이 이미 지났으면 null.
+/// 귀가 마감 → 알림. 마감이 지났거나 알림 시각이 이미 지났으면, 마감이 도착(arriveAt)하기도 전에 지나면 null.
 AlarmPlan? deadlineAlarm({
   required DateTime leaveBy,
   required int leadMin,
   required DateTime now,
   required String carAt,
   required String destLabel,
+  DateTime? arriveAt,
   String? basis,
 }) {
   final at = leaveBy.subtract(Duration(minutes: leadMin));
-  if (!at.isAfter(now)) return null;
+  if (!at.isAfter(now) || (arriveAt != null && !leaveBy.isAfter(arriveAt))) return null;
   return AlarmPlan(
     at: at,
     leaveBy: leaveBy,
@@ -44,21 +45,23 @@ AlarmPlan? deadlineAlarm({
 }
 
 /// 알림을 맞추지 못한 이유를 화면에 보여줄 문구로.
-String alarmSkipReason(DateTime? leaveBy, int leadMin, DateTime now) {
+String alarmSkipReason(DateTime? leaveBy, int leadMin, DateTime now, {DateTime? arriveAt}) {
   if (leaveBy == null) return '귀가 마감을 계산하지 못해 알림을 맞출 수 없어요';
   if (!leaveBy.isAfter(now)) return '귀가 마감이 이미 지났어요';
+  if (arriveAt != null && !leaveBy.isAfter(arriveAt)) return '도착하기 전에 귀가 마감이 지나 알림을 맞추지 않았어요';
   return '마감까지 $leadMin분이 안 남아 알림을 맞추지 않았어요';
 }
 
 class AlarmResult {
   final bool scheduled;
-  final bool exact; // false면 기기 절전 때문에 몇 분 늦게 올 수 있다
+  final bool exact; // false면 안드로이드가 최대 1시간 늦게 알릴 수 있다 (Android 12부터, 절전 중이면 더)
   final String? reason;
   const AlarmResult(this.scheduled, {this.exact = true, this.reason});
 }
 
 abstract class DeadlineAlarms {
-  Future<AlarmResult> schedule(AlarmPlan plan);
+  /// askExact: 정확한 알람 권한이 없으면 기기 설정 화면을 열어 묻는다 (Android)
+  Future<AlarmResult> schedule(AlarmPlan plan, {bool askExact = true});
   Future<void> cancel();
 }
 
@@ -82,7 +85,7 @@ class LocalDeadlineAlarms implements DeadlineAlarms {
   }
 
   @override
-  Future<AlarmResult> schedule(AlarmPlan p) async {
+  Future<AlarmResult> schedule(AlarmPlan p, {bool askExact = true}) async {
     await _init();
     final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     final ios = _plugin.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
@@ -91,7 +94,7 @@ class LocalDeadlineAlarms implements DeadlineAlarms {
         true;
     if (!granted) return const AlarmResult(false, reason: '알림 권한이 없어요. 기기 설정에서 알림을 켜 주세요');
     var exact = await android?.canScheduleExactNotifications() ?? true;
-    if (!exact) {
+    if (!exact && askExact) {
       // 정확한 알람 권한 화면을 연다. 허용하지 않으면 정확하지 않은 알림으로 맞춘다.
       exact = await android?.requestExactAlarmsPermission() ?? false;
     }

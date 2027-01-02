@@ -47,19 +47,23 @@ class DetailScreen extends StatefulWidget {
 
 class _DetailScreenState extends State<DetailScreen> {
   late Choice _choice = Choice.planned(widget.option);
+  late DateTime _arriveAt = widget.option.arriveAt; // _choice로 갈 때 도착지에 닿는 시각
   final List<String> _fullLotIds = [];
   final List<String> _fullNames = [];
   bool _replanning = false;
   bool _exhausted = false; // 더 안내할 주차장이 없음
+  bool _reopened = false; // 바꾼 곳으로 내비를 열었음
   late final DeadlineAlarms _alarms = widget.alarms ?? LocalDeadlineAlarms();
   AlarmPlan? _alarm; // 맞춰 둔 귀가 알림
   String? _alarmNote; // 알림을 못 맞춘 이유 등
+  bool _alarmOff = false; // 여기서 직접 껐다. 운전 안내를 다시 시작해도 켜지 않는다
 
   AppSettings get settings => widget.settings;
   PlanOption get option => widget.option;
 
   /// F9: 지금 안내 중인 곳의 귀가 마감으로 알림을 (다시) 맞춘다. 화면에 보여줄 문구를 돌려준다.
-  Future<String?> _setAlarm() async {
+  /// byHand: 알림 스위치를 직접 켰을 때. 거절했던 정확한 알람 권한을 다시 묻는다.
+  Future<String?> _setAlarm({bool byHand = false}) async {
     final d = _choice.deadline;
     final lead = settings.alarmLeadMin;
     final now = (widget.clock ?? DateTime.now)();
@@ -69,6 +73,7 @@ class _DetailScreenState extends State<DetailScreen> {
             leaveBy: d!.leaveBy!,
             leadMin: lead,
             now: now,
+            arriveAt: _arriveAt,
             carAt: _choice.lot?.name ?? _choice.navName,
             destLabel: widget.result.destLabel,
             basis: d.basis);
@@ -77,16 +82,20 @@ class _DetailScreenState extends State<DetailScreen> {
       if (mounted) {
         setState(() {
           _alarm = null;
-          _alarmNote = alarmSkipReason(d?.leaveBy, lead, now);
+          _alarmNote = d?.open ?? false
+              ? '마감이 없어 알림도 필요 없어요'
+              : alarmSkipReason(d?.leaveBy, lead, now, arriveAt: _arriveAt);
         });
       }
       return _alarmNote;
     }
-    final r = await _alarms.schedule(plan);
+    final ask = byHand || !settings.exactAlarmDeclined;
+    final r = await _alarms.schedule(plan, askExact: ask);
+    if (ask && !r.exact) await settings.rememberExactAlarmDeclined();
     if (!mounted) return null;
     setState(() {
       _alarm = r.scheduled ? plan : null;
-      _alarmNote = !r.scheduled ? r.reason : (r.exact ? null : '정확한 알람 권한이 없어 몇 분 늦게 올 수 있어요');
+      _alarmNote = !r.scheduled ? r.reason : (r.exact ? null : '정확한 알람 권한이 없어 최대 1시간 늦게 올 수 있어요');
     });
     return r.scheduled ? '${hhmm(plan.at)}에 귀가 알림을 맞췄어요 (마감 ${hhmm(plan.leaveBy)})' : r.reason;
   }
@@ -111,17 +120,19 @@ class _DetailScreenState extends State<DetailScreen> {
     }
   }
 
-  Future<void> _startNavigation() async {
-    if (settings.alarmAuto && _alarm == null && _alarmNote == null) {
+  /// 내비를 열었으면 true. 앱을 고르지 않았거나 앱이 없어 스토어로 갔으면 false.
+  Future<bool> _startNavigation() async {
+    if (settings.alarmAuto && !_alarmOff && _alarm == null && _alarmNote == null) {
       final msg = await _setAlarm();
       if (msg != null && mounted) _snack(msg);
     }
-    if (!mounted) return;
+    if (!mounted) return false;
     final app = settings.navApp ?? await _chooseNavApp(context);
-    if (app == null) return;
+    if (app == null) return false;
     final c = _choice;
     final opened = await widget.navigate(app, NavTarget(c.navName, c.navLat, c.navLng));
     if (!opened && mounted) _snack('${navLabels[app]} 앱이 없어 스토어로 이동했어요.');
+    return opened;
   }
 
   void _snack(String text) => ScaffoldMessenger.of(context)
@@ -132,7 +143,10 @@ class _DetailScreenState extends State<DetailScreen> {
     final lot = _choice.lot;
     if (lot == null || _replanning) return;
     final full = [..._fullLotIds, lot.lotId];
-    setState(() => _replanning = true);
+    setState(() {
+      _replanning = true;
+      _reopened = false;
+    });
     String message;
     try {
       final id = widget.result.planId;
@@ -147,10 +161,7 @@ class _DetailScreenState extends State<DetailScreen> {
         _snack(r.message);
         return;
       }
-      setState(() {
-        _markFull(lot);
-        _choice = r.current!;
-      });
+      setState(() => _switchTo(r.current!, lot));
       message = r.message;
     } on ApiException catch (e) {
       // 서버에 계획이 없거나 연결이 안 되면 처음 받은 플랜 B로 (처음 대표 주차장에서만 가능)
@@ -160,10 +171,7 @@ class _DetailScreenState extends State<DetailScreen> {
         _snack('플랜 B를 다시 계산하지 못했어요: ${e.message}');
         return;
       }
-      setState(() {
-        _markFull(lot);
-        _choice = Choice.fromPlanB(b, widget.result);
-      });
+      setState(() => _switchTo(Choice.fromPlanB(b, widget.result), lot));
       message = '서버에서 다시 계산하지 못해 처음 받은 플랜 B로 안내해요 (${e.message})';
     } finally {
       if (mounted) setState(() => _replanning = false);
@@ -176,7 +184,14 @@ class _DetailScreenState extends State<DetailScreen> {
     }
     if (!mounted) return;
     _snack(message);
-    await _startNavigation();
+    final opened = await _startNavigation();
+    if (mounted) setState(() => _reopened = opened);
+  }
+
+  void _switchTo(Choice next, LotInfo full) {
+    _markFull(full);
+    _choice = next;
+    _arriveAt = _arriveAt.add(Duration(minutes: next.extraMin));
   }
 
   void _markFull(LotInfo lot) {
@@ -222,8 +237,9 @@ class _DetailScreenState extends State<DetailScreen> {
   }
 
   Future<void> _toggleAlarm(bool on) async {
+    _alarmOff = !on;
     if (on) {
-      final msg = await _setAlarm();
+      final msg = await _setAlarm(byHand: true);
       if (msg != null && mounted) _snack(msg);
     } else {
       await _clearAlarm();
@@ -239,6 +255,7 @@ class _DetailScreenState extends State<DetailScreen> {
     final b = ch.planB;
     final c = o.cost;
     final status = ch.parkingStatus;
+    final tooLate = ch.deadline?.passesBefore(_arriveAt) ?? false;
 
     final map = _MapCard(option: o, choice: ch);
     final rail = AppCard(
@@ -286,7 +303,7 @@ class _DetailScreenState extends State<DetailScreen> {
               ?lot.lotType,
               if (lot.isTransferLot) '환승주차장',
             ].join(' · ')),
-          Kv(ch.station == null ? '도착지까지' : '역까지', '도보 ${lot.walkM}m · ${lot.walkMin.round()}분'),
+          Kv('${ch.station?.spot ?? '도착지'}까지', '도보 ${lot.walkM}m · ${lot.walkMin.round()}분'),
           if (_fullNames.isNotEmpty) Kv('자리 없던 곳', _fullNames.join(', '), muted: true, valueKey: const Key('full-lots')),
           Kv('데이터 기준일', lot.referenceDate ?? '알 수 없음', muted: true),
           const Padding(
@@ -298,6 +315,7 @@ class _DetailScreenState extends State<DetailScreen> {
     );
     final night = _NightCard(
       deadline: ch.deadline,
+      tooLate: tooLate,
       switched: ch.switched,
       alarm: _alarm,
       note: _alarmNote,
@@ -328,7 +346,13 @@ class _DetailScreenState extends State<DetailScreen> {
             Kv('운영시간', b.lot!.hoursText),
           ],
           if (b.deadline != null)
-            Kv('귀가 마감', b.deadline!.leaveBy == null ? '계산하지 못했어요' : '${hhmm(b.deadline!.leaveBy)}까지 출발'),
+            Kv(
+                '귀가 마감',
+                b.deadline!.open
+                    ? '없어요 (24시간 주차장)'
+                    : b.deadline!.leaveBy == null
+                        ? '계산하지 못했어요'
+                        : keepAll(b.deadline!.leaveText(_arriveAt.add(Duration(minutes: b.extraMin))))),
         ],
       ],
     );
@@ -336,14 +360,14 @@ class _DetailScreenState extends State<DetailScreen> {
       Kv('유류비', won(c.fuel)),
       if (c.toll > 0) Kv('통행료', won(c.toll)),
       Kv('주차비', c.parking == null ? '요금 정보 없음' : '${won(c.parking)} (${c.parkingBasisLabel})'),
-      Kv('대중교통', won(c.transit)),
+      Kv('대중교통', fareText(c.transit, c.transitUnknown)),
     ]);
 
     return Scaffold(
       appBar: AppBar(
         title: Row(children: [
-          Flexible(child: Text('${o.station.name}역 경유', overflow: TextOverflow.ellipsis)),
-          LineBadges(legs: legs, fallback: o.station.lines),
+          Flexible(child: Text('${o.station.label} 경유', overflow: TextOverflow.ellipsis)),
+          LineBadges(legs: legs, fallback: o.station.lines, max: 2),
         ]),
       ),
       body: ListView(
@@ -356,7 +380,7 @@ class _DetailScreenState extends State<DetailScreen> {
                   style: const TextStyle(fontSize: 12, color: AppColors.sub)),
             ),
           if (ch.switched) ...[
-            _SwitchedTalk(choice: ch),
+            _SwitchedTalk(choice: ch, reopened: _reopened),
             lotCard,
             night,
             planBCard,
@@ -371,15 +395,14 @@ class _DetailScreenState extends State<DetailScreen> {
             planBCard,
             costCard,
             if (o.warnings.isNotEmpty)
-              SecCard(title: '확인할 점', children: [
-                for (final w in o.warnings)
-                  InfoRow(icon: AppIcon.warning, bg: AppColors.coneSoft, fg: AppColors.caution, text: Text(w)),
-              ]),
+              SecCard(title: '확인할 점', children: [for (final w in o.warnings) WarningRow(w)]),
           ],
         ],
       ),
       bottomNavigationBar: BottomPanel(children: [
-        if (!ch.switched) _DeadlineLine(deadline: ch.deadline, alarmOn: _alarm != null, leadMin: settings.alarmLeadMin),
+        if (!ch.switched)
+          _DeadlineLine(
+              deadline: ch.deadline, tooLate: tooLate, alarmOn: _alarm != null, leadMin: settings.alarmLeadMin),
         PrimaryButton(
           icon: AppIcon.navigate,
           label: settings.navApp == null ? '운전 안내 시작' : '${withRo(navLabels[settings.navApp]!)} 운전 안내 시작',
@@ -407,6 +430,15 @@ class _MapCard extends StatelessWidget {
   final Choice choice;
   const _MapCard({required this.option, required this.choice});
 
+  /// 환승 지점 핀: 그곳에서 타는 것의 색
+  static Color _pinColor(StationInfo s) => switch (s.kind) {
+        'bus_stop' => lineColor('bus', '', 'express'),
+        'terminal' => lineColor('bus', '', 'intercity'),
+        _ when s.lines.isEmpty => AppColors.ink,
+        'rail' => lineColor('train', s.lines.first),
+        _ => lineColor('subway', s.lines.first),
+      };
+
   @override
   Widget build(BuildContext context) {
     final ch = choice;
@@ -420,8 +452,7 @@ class _MapCard extends StatelessWidget {
       else
         MapPin('lot', ch.navName, ch.navLat, ch.navLng, AppColors.brand),
       if (station != null)
-        MapPin('station', '${station.name}역', station.lat, station.lng,
-            station.lines.isEmpty ? AppColors.ink : lineColor('subway', station.lines.first)),
+        MapPin('station', station.label, station.lat, station.lng, _pinColor(station)),
       if (b?.lot != null) MapPin('planb', '플랜 B', b!.lot!.lat, b.lot!.lng, AppColors.cone),
     ];
     return Padding(
@@ -440,7 +471,7 @@ class _MapCard extends StatelessWidget {
                 TextSpan(children: [
                   TextSpan(text: hm(option.totalMin), style: jua(16, color: Colors.white)),
                   TextSpan(
-                    text: '  왕복 ${won(c.total)}${c.complete ? '' : ' + 주차비'}',
+                    text: '  왕복 ${won(c.total)}${c.complete ? '' : ' (${c.missingLabel})'}',
                     style: const TextStyle(
                         fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.nightSub, fontFeatures: tabular),
                   ),
@@ -487,7 +518,8 @@ class _LotNote extends StatelessWidget {
 /// F8 플랜 B로 바꾼 뒤 맨 위: 고깔이가 안심시킨다
 class _SwitchedTalk extends StatelessWidget {
   final Choice choice;
-  const _SwitchedTalk({required this.choice});
+  final bool reopened; // 바꾼 곳으로 내비를 열었다
+  const _SwitchedTalk({required this.choice, required this.reopened});
 
   @override
   Widget build(BuildContext context) {
@@ -503,7 +535,7 @@ class _SwitchedTalk extends StatelessWidget {
             radius: 24,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('괜찮아요, 플랜 B로\n바꿨어요!', style: jua(21, height: 1.25)),
+              Text(keepAll('괜찮아요, 플랜 B로\n바꿨어요!'), style: jua(21, height: 1.25)),
               const SizedBox(height: 5),
               Text.rich(
                 TextSpan(children: [
@@ -511,7 +543,7 @@ class _SwitchedTalk extends StatelessWidget {
                   TextSpan(
                       text: extraMin(choice.extraMin),
                       style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.coneDeep)),
-                  const TextSpan(text: '\n내비를 다시 열었어요'),
+                  if (reopened) const TextSpan(text: '\n내비를 다시 열었어요'),
                 ]),
                 style: const TextStyle(fontSize: 13, color: AppColors.sub, height: 1.4),
               ),
@@ -526,9 +558,11 @@ class _SwitchedTalk extends StatelessWidget {
 /// 아래 고정 영역 맨 위 한 줄: 귀가 마감과 알림
 class _DeadlineLine extends StatelessWidget {
   final DeadlineInfo? deadline;
+  final bool tooLate; // 마감이 도착하기도 전에 지난다
   final bool alarmOn;
   final int leadMin;
-  const _DeadlineLine({required this.deadline, required this.alarmOn, required this.leadMin});
+  const _DeadlineLine(
+      {required this.deadline, required this.tooLate, required this.alarmOn, required this.leadMin});
 
   @override
   Widget build(BuildContext context) {
@@ -541,14 +575,17 @@ class _DeadlineLine extends StatelessWidget {
         Expanded(
           child: leave == null
               ? const Text('귀가 마감을 계산하지 못했어요', style: TextStyle(fontSize: 13.5, color: AppColors.sub))
-              : Text.rich(
-                  TextSpan(children: [
-                    const TextSpan(text: '귀가 마감 '),
-                    TextSpan(text: hhmm(leave), style: const TextStyle(fontWeight: FontWeight.w800)),
-                    const TextSpan(text: '까지 출발'),
-                  ]),
-                  style: const TextStyle(fontSize: 13.5, fontFeatures: tabular),
-                ),
+              : tooLate
+                  ? Text(keepAll('도착하기 전에 귀가 마감(${hhmm(leave)})이 지나요'),
+                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.caution))
+                  : Text.rich(
+                      TextSpan(children: [
+                        const TextSpan(text: '귀가 마감 '),
+                        TextSpan(text: hhmm(leave), style: const TextStyle(fontWeight: FontWeight.w800)),
+                        const TextSpan(text: '까지 출발'),
+                      ]),
+                      style: const TextStyle(fontSize: 13.5, fontFeatures: tabular),
+                    ),
         ),
         if (alarmOn)
           Container(
@@ -569,6 +606,7 @@ class _DeadlineLine extends StatelessWidget {
 /// F9 귀가 마감 카드 (짙은 초록 + 달): 마감 시각, 기준, 알림 켜기·끄기와 몇 분 전에 알릴지
 class _NightCard extends StatelessWidget {
   final DeadlineInfo? deadline;
+  final bool tooLate; // 마감이 도착하기도 전에 지난다
   final bool switched;
   final AlarmPlan? alarm;
   final String? note;
@@ -577,6 +615,7 @@ class _NightCard extends StatelessWidget {
   final ValueChanged<int> onLead;
   const _NightCard({
     required this.deadline,
+    required this.tooLate,
     required this.switched,
     required this.alarm,
     required this.note,
@@ -595,12 +634,16 @@ class _NightCard extends StatelessWidget {
     final d = deadline;
     final leave = d?.leaveBy;
     final a = alarm;
-    final sub = a != null ? '${hhmm(a.at)}에 알려요${note == null ? '' : ' · $note'}' : (note ?? '꺼져 있어요');
+    final sub = a != null
+        ? '${hhmm(a.at)}에 알려요${note == null ? '' : ' · $note'}'
+        : tooLate
+            ? '도착하기 전에 마감이 지나 맞출 수 없어요'
+            : (note ?? '꺼져 있어요');
     final basis = [
       if (leave != null && d?.basis != null) d!.basis!,
-      if (leave == null && d != null && d.text.isNotEmpty) d.text,
+      if (tooLate) '그날 안에 차를 찾지 못할 수 있어요',
       if (switched && leave != null) '바꾼 주차장으로 다시 계산했어요',
-      ...?d?.notes,
+      ...?d?.notes, // 마감을 모르면 그 까닭. d.text에도 같은 말이 들어 있어 같이 쓰지 않는다
     ].join(' · ');
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
@@ -613,7 +656,13 @@ class _NightCard extends StatelessWidget {
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.nightLabel)),
           const SizedBox(height: 4),
           Text(
-            leave == null ? '귀가 마감을\n계산하지 못했어요' : '${hhmm(leave)}까지 출발하면\n차를 찾을 수 있어요',
+            d?.open ?? false
+                ? '언제 출발해도\n차를 찾을 수 있어요'
+                : leave == null
+                    ? '귀가 마감을\n계산하지 못했어요'
+                    : tooLate
+                        ? '도착하기 전에\n마감(${hhmm(leave)})이 지나요'
+                        : '${hhmm(leave)}까지 출발하면\n차를 찾을 수 있어요',
             style: jua(22, color: Colors.white, height: 1.25),
           ),
           if (basis.isNotEmpty)
@@ -632,7 +681,8 @@ class _NightCard extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('마감 $leadMin분 전 알림',
                       style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
-                  Text(sub, style: const TextStyle(fontSize: 12.5, color: AppColors.nightSub, fontFeatures: tabular)),
+                  Text(keepAll(sub),
+                      style: const TextStyle(fontSize: 12.5, color: AppColors.nightSub, fontFeatures: tabular)),
                 ]),
               ),
               PopupMenuButton<int>(
@@ -645,7 +695,7 @@ class _NightCard extends StatelessWidget {
               Switch(
                 key: const Key('alarm-switch'),
                 value: a != null,
-                onChanged: leave != null ? onToggle : null,
+                onChanged: leave != null && !tooLate ? onToggle : null,
                 activeThumbColor: AppColors.night,
                 activeTrackColor: AppColors.moon,
                 inactiveThumbColor: AppColors.nightSub,

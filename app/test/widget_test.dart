@@ -24,6 +24,8 @@ import 'package:transfer_parking/ui/lines.dart';
 import 'package:transfer_parking/ui/route_line.dart';
 import 'package:transfer_parking/ui/theme.dart';
 
+import 'support.dart' show jsonResponse, said, saidPart;
+
 /// 서버 POST /plans 응답 예시 (server/tests/test_api.py와 같은 조건의 가짜 데이터 결과).
 Map<String, dynamic> samplePlan() =>
     jsonDecode(File('test/fixtures/plan_response.json').readAsStringSync()) as Map<String, dynamic>;
@@ -34,11 +36,14 @@ Map<String, dynamic> sampleReplan() =>
 
 class FakeAlarms implements DeadlineAlarms {
   final List<AlarmPlan> scheduled = [];
+  final List<bool> asked = []; // 예약할 때마다 정확한 알람 권한을 물었는지
+  bool exact = true; // 정확한 알람 권한이 있는지
   int cancels = 0;
   @override
-  Future<AlarmResult> schedule(AlarmPlan plan) async {
+  Future<AlarmResult> schedule(AlarmPlan plan, {bool askExact = true}) async {
     scheduled.add(plan);
-    return const AlarmResult(true);
+    asked.add(askExact);
+    return AlarmResult(true, exact: exact);
   }
 
   @override
@@ -242,7 +247,7 @@ void main() {
     expect(find.textContaining('플랜 B ·'), findsNWidgets(r.options.length));
     // 귀가 마감: 계산된 카드는 시각, 못 한 카드는 그렇다고 쓴다
     final withDeadline = r.options.where((o) => o.deadline?.leaveBy != null).length;
-    expect(find.textContaining('까지 출발하세요', findRichText: true), findsNWidgets(withDeadline));
+    expect(saidPart('까지 출발하세요'), findsNWidgets(withDeadline));
     expect(find.text('귀가 마감을 계산하지 못했어요'), findsNWidgets(r.options.length - withDeadline));
     // 후보끼리 같은 눈금의 노선도 띠가 카드마다 하나
     expect(find.byType(RouteStrip), findsNWidgets(r.options.length));
@@ -284,7 +289,7 @@ void main() {
       alarms = FakeAlarms();
     });
 
-    Widget detail(MockClient client) => MaterialApp(
+    Widget detail(MockClient client, {bool opens = true}) => MaterialApp(
           home: DetailScreen(
             option: wollong,
             result: r,
@@ -292,7 +297,7 @@ void main() {
             api: ApiClient('http://x', client: client),
             navigate: (app, t) async {
               navigated.add(t);
-              return true;
+              return opens;
             },
             alarms: alarms,
             clock: () => DateTime(2026, 11, 20, 8, 0),
@@ -312,13 +317,78 @@ void main() {
       expect(sent!['rank'], wollong.rank);
       expect(sent!['full_lot_ids'], [wollong.lot.lotId]);
       expect(navigated.single.name, '월롱 제2');
-      expect(find.textContaining('플랜 B로\n바꿨어요'), findsOneWidget);
+      expect(saidPart('플랜 B로\n바꿨어요'), findsOneWidget);
+      expect(find.textContaining('내비를 다시 열었어요', findRichText: true), findsOneWidget);
       expect(find.text('지금 가는 주차장'), findsOneWidget);
       expect(tester.widget<Text>(find.byKey(const Key('full-lots'))).data, wollong.lot.name);
       expect(find.text('여기도 자리 없어요 → 다음 플랜 B'), findsOneWidget);
       // F9: 바꾼 곳의 귀가 마감 30분 전으로 알림을 맞춘다
       final leave = ReplanResult.fromJson(sampleReplan()).current!.deadline!.leaveBy!;
       expect(alarms.scheduled.last.at, leave.subtract(const Duration(minutes: 30)));
+    });
+
+    testWidgets('내비가 없어 스토어로 갔으면 내비를 열었다고 하지 않는다', (tester) async {
+      await tester.pumpWidget(detail(MockClient((_) async => jsonResponse(sampleReplan())), opens: false));
+      await tester.tap(find.byKey(const Key('no-space')));
+      await tester.pumpAndSettle();
+      expect(navigated, hasLength(1));
+      expect(saidPart('플랜 B로\n바꿨어요'), findsOneWidget);
+      expect(find.textContaining('내비를 다시 열었어요', findRichText: true), findsNothing);
+    });
+
+    testWidgets('24시간 주차장으로 바꾸면 마감을 계산하지 못했다고 하지 않는다', (tester) async {
+      final body = sampleReplan();
+      final d = (body['current'] as Map)['deadline'] as Map<String, dynamic>;
+      d.addAll({
+        'leave_by': null,
+        'last_train': null,
+        'lot_close': null,
+        'limited_by': 'open',
+        'basis': null,
+        'notes': ['24시간 주차장이라 귀가 마감이 없어요'],
+      });
+      await tester.pumpWidget(detail(MockClient((_) async => jsonResponse(body))));
+      await tester.tap(find.byKey(const Key('no-space')));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byKey(const Key('alarm-switch')), 200,
+          scrollable: find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)));
+      expect(find.text('언제 출발해도\n차를 찾을 수 있어요'), findsOneWidget);
+      expect(saidPart('24시간 주차장이라 귀가 마감이 없어요'), findsOneWidget);
+      expect(saidPart('마감이 없어 알림도 필요 없어요'), findsOneWidget);
+      expect(find.textContaining('계산하지 못'), findsNothing);
+    });
+
+    testWidgets('도착하기 전에 지나는 마감으로는 알림을 맞추지 않는다', (tester) async {
+      final plan = samplePlan();
+      final w = (plan['options'] as List).cast<Map<String, dynamic>>().firstWhere((o) => (o['station'] as Map)['name'] == '월롱');
+      (w['deadline'] as Map)['leave_by'] = '2026-11-20T09:30'; // 09:36에 도착한다
+      r = PlanResult.fromJson(plan);
+      wollong = r.options.firstWhere((o) => o.station.name == '월롱');
+      await tester.pumpWidget(detail(MockClient((_) async => http.Response('{}', 500))));
+      expect(saidPart('도착하기 전에 귀가 마감(09:30)이 지나요'), findsOneWidget); // 아래 고정 영역
+      await tester.tap(find.textContaining('운전 안내 시작'));
+      await tester.pumpAndSettle();
+      expect(navigated, hasLength(1)); // 운전 안내는 그대로 된다
+      expect(alarms.scheduled, isEmpty);
+      await tester.scrollUntilVisible(find.byKey(const Key('alarm-switch')), 200,
+          scrollable: find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)));
+      expect(find.text('도착하기 전에\n마감(09:30)이 지나요'), findsOneWidget);
+      expect(find.textContaining('까지 출발하면'), findsNothing);
+      expect(said('도착하기 전에 마감이 지나 맞출 수 없어요'), findsOneWidget);
+      expect(tester.widget<Switch>(find.byKey(const Key('alarm-switch'))).onChanged, isNull);
+    });
+
+    testWidgets('플랜 B로 바꾸면 추가 시간만큼 늦게 도착한다고 보고 마감을 견준다', (tester) async {
+      final body = sampleReplan();
+      // 처음 계획은 09:36 도착, 바꾼 곳은 6분 더 걸려 09:42 도착
+      ((body['current'] as Map)['deadline'] as Map)['leave_by'] = '2026-11-20T09:40';
+      await tester.pumpWidget(detail(MockClient((_) async => jsonResponse(body))));
+      await tester.tap(find.byKey(const Key('no-space')));
+      await tester.pumpAndSettle();
+      expect(alarms.scheduled, isEmpty);
+      await tester.scrollUntilVisible(find.byKey(const Key('alarm-switch')), 200,
+          scrollable: find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)));
+      expect(find.text('도착하기 전에\n마감(09:40)이 지나요'), findsOneWidget);
     });
 
     testWidgets('F9 starting navigation sets the return alarm, switch turns it off', (tester) async {
@@ -334,11 +404,57 @@ void main() {
           scrollable: find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)));
       await tester.ensureVisible(find.byKey(const Key('alarm-switch')));
       await tester.pumpAndSettle();
-      expect(find.textContaining('${hhmm(leave.subtract(const Duration(minutes: 30)))}에 알려요'), findsOneWidget);
+      expect(saidPart('${hhmm(leave.subtract(const Duration(minutes: 30)))}에 알려요'), findsOneWidget);
       await tester.tap(find.byKey(const Key('alarm-switch')));
       await tester.pumpAndSettle();
       expect(alarms.cancels, 1);
-      expect(find.text('꺼져 있어요'), findsOneWidget);
+      expect(said('꺼져 있어요'), findsOneWidget);
+    });
+
+    testWidgets('정확한 알람 권한이 없으면 얼마나 늦을 수 있는지 사실대로 알려준다', (tester) async {
+      alarms.exact = false;
+      await tester.pumpWidget(detail(MockClient((_) async => http.Response('{}', 500))));
+      await tester.tap(find.textContaining('운전 안내 시작'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byKey(const Key('alarm-switch')), 300,
+          scrollable: find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)));
+      expect(saidPart('최대 1시간 늦게 올 수 있어요'), findsOneWidget);
+    });
+
+    testWidgets('정확한 알람 권한은 처음 한 번과 알림을 직접 켤 때만 묻는다', (tester) async {
+      alarms.exact = false; // 물어봤지만 허용하지 않았다
+      final client = MockClient((_) async => jsonResponse(sampleReplan()));
+      await tester.pumpWidget(detail(client));
+      await tester.tap(find.textContaining('운전 안내 시작'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('no-space')));
+      await tester.pumpAndSettle();
+      expect(alarms.asked, [true, false]); // 자리가 없어 급할 때 설정 화면을 또 띄우지 않는다
+      await tester.scrollUntilVisible(find.byKey(const Key('alarm-switch')), 300,
+          scrollable: find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)));
+      await tester.ensureVisible(find.byKey(const Key('alarm-switch')));
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 2; i++) {
+        await tester.tap(find.byKey(const Key('alarm-switch'))); // 끄고, 다시 켠다
+        await tester.pumpAndSettle();
+      }
+      expect(alarms.asked, [true, false, true]);
+    });
+
+    testWidgets('직접 끈 귀가 알림은 운전 안내를 다시 시작해도 꺼져 있다', (tester) async {
+      await tester.pumpWidget(detail(MockClient((_) async => http.Response('{}', 500))));
+      await tester.tap(find.textContaining('운전 안내 시작'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byKey(const Key('alarm-switch')), 300,
+          scrollable: find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)));
+      await tester.ensureVisible(find.byKey(const Key('alarm-switch')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('alarm-switch')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('운전 안내 시작'));
+      await tester.pumpAndSettle();
+      expect(alarms.scheduled, hasLength(1));
+      expect(navigated, hasLength(2));
     });
 
     testWidgets('falls back to the first plan B when the server lost the plan', (tester) async {
@@ -364,6 +480,13 @@ void main() {
     expect(deadlineAlarm(leaveBy: leave, leadMin: 30, now: DateTime(2026, 11, 20, 21, 20), carAt: '', destLabel: ''), isNull);
     expect(alarmSkipReason(leave, 30, DateTime(2026, 11, 20, 21, 20)), contains('30분이 안 남아'));
     expect(alarmSkipReason(null, 30, DateTime(2026, 11, 20, 8)), contains('계산하지 못해'));
+    // 마감이 도착하기도 전에 지나면 (저녁 출발) 알릴 것이 없다
+    final late = leave.add(const Duration(minutes: 5));
+    expect(
+        deadlineAlarm(
+            leaveBy: leave, leadMin: 30, now: DateTime(2026, 11, 20, 8), arriveAt: late, carAt: '', destLabel: ''),
+        isNull);
+    expect(alarmSkipReason(leave, 30, DateTime(2026, 11, 20, 8), arriveAt: late), contains('도착하기 전에'));
   });
 
   test('route legs for the line strip and rail', () {
@@ -436,7 +559,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(BaselineScreen), findsOneWidget);
       expect(find.text('남산동 공영주차장'), findsWidgets); // 노선도 P 줄과 주차장 칸
-      expect(find.textContaining('도착지까지 280m'), findsOneWidget);
+      expect(find.textContaining(keepAll('도착지까지 280m')), findsOneWidget);
       await tester.scrollUntilVisible(find.text('자가용으로 끝까지 · 회현동 공영주차장'), 300,
           scrollable: find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)));
       expect(find.text('플랜 B · 자리 없으면'), findsOneWidget);
@@ -501,6 +624,6 @@ void main() {
       ..['quota_exceeded'] = true
       ..['notices'] = ['오늘 TMAP 대중교통 조회 한도를 다 썼어요. 내일 다시 검색해 주세요.'];
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: ResultList(result: PlanResult.fromJson(j), settings: settings))));
-    expect(find.textContaining('조회 한도를 다 썼어요'), findsOneWidget);
+    expect(find.textContaining(keepAll('조회 한도를 다 썼어요')), findsOneWidget);
   });
 }

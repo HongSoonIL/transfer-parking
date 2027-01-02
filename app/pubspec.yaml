@@ -85,6 +85,7 @@ flutter:
         - asset: assets/fonts/Jua-Regular.ttf
 
   assets:
+    - assets/pin.png # 지도 핀 (검정에 흰 테두리, 30×40의 4배). 색은 widgets/route_map.dart가 입힌다
     - assets/fonts/OFL-Pretendard.txt
     - assets/fonts/OFL-Jua.txt
 

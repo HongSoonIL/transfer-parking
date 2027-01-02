@@ -46,13 +46,17 @@ class RouteMap extends StatelessWidget {
               NMarker(
                 id: p.id,
                 position: NLatLng(p.lat, p.lng),
+                // 색은 더해져서 섞인다. 기본 마커(초록)에 쓰면 남색이 하늘색, 주황이 노랑이 되어 검은 핀에 입힌다
+                icon: const NOverlayImage.fromAssetImage('assets/pin.png'),
+                size: const Size(30, 40),
                 iconTintColor: p.color,
                 caption: NOverlayCaption(text: p.caption),
               ),
           });
           if (points.length > 1) {
+            // 아래는 시간·비용 알약에 핀 이름이 가리지 않게 더 비운다
             await c.updateCamera(NCameraUpdate.fitBounds(NLatLngBounds.from(points),
-                padding: const EdgeInsets.all(48)));
+                padding: const EdgeInsets.fromLTRB(48, 48, 48, 64)));
           }
         },
       ),

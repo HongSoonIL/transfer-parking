@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Iterable
 
 from engine.geo import is_valid_korea_coord
+from engine.lines import RENAMED_STATIONS
 
 from .models import FeeRule, LiveSnapshot, MatchOverride, OperatingHours, ParkingLot, Station, TransferLot
 
@@ -126,7 +127,7 @@ def parse_stations(rows: Iterable[dict]) -> list[Station]:
         stations.append(
             Station(
                 station_id=sid,
-                name=name,
+                name=RENAMED_STATIONS.get((name, line), name),
                 line=line,
                 lat=lat,
                 lng=lng,

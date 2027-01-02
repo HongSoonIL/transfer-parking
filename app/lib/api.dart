@@ -32,7 +32,7 @@ class ApiClient {
   Future<PlacesResult> places(String q) async {
     final uri = Uri.parse('$baseUrl/places').replace(queryParameters: {'q': q});
     final json = await _send(() => _http.get(uri, headers: _headers()), const Duration(seconds: 15));
-    return PlacesResult.fromJson(json);
+    return _read(() => PlacesResult.fromJson(json));
   }
 
   Future<PlanResult> plan(PlanQuery q) async {
@@ -41,7 +41,7 @@ class ApiClient {
           headers: _headers(json: true), body: jsonEncode(q.toJson())),
       const Duration(seconds: 150),
     );
-    return PlanResult.fromJson(json);
+    return _read(() => PlanResult.fromJson(json));
   }
 
   /// F8 '자리 없어요': 자리 없던 주차장(확인한 순서대로)을 보내 다음 갈 곳을 받는다. 서버는 대중교통 API를 부르지 않는다.
@@ -52,7 +52,7 @@ class ApiClient {
           body: jsonEncode({'rank': rank, 'full_lot_ids': fullLotIds})),
       const Duration(seconds: 30),
     );
-    return ReplanResult.fromJson(json);
+    return _read(() => ReplanResult.fromJson(json));
   }
 
   Future<Map<String, dynamic>> _send(Future<http.Response> Function() call, Duration timeout) async {
@@ -66,18 +66,33 @@ class ApiClient {
           ? '서버에 연결하지 못했어요. 설정에서 서버 주소($baseUrl)를 확인해 주세요.'
           : '서버에 연결하지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 다시 시도해 주세요.');
     }
-    final body = utf8.decode(res.bodyBytes);
+    final body = utf8.decode(res.bodyBytes, allowMalformed: true);
     if (res.statusCode != 200) {
       throw ApiException(_detail(body) ?? '서버 오류 (${res.statusCode})', statusCode: res.statusCode);
     }
-    return jsonDecode(body) as Map<String, dynamic>;
+    return _read(() => jsonDecode(body) as Map<String, dynamic>);
+  }
+
+  /// 응답을 읽는다. 공용 와이파이 로그인 화면이나 형식이 다른 응답이 와도 빈 화면 대신 안내가 나오게 한다.
+  static T _read<T>(T Function() parse) {
+    try {
+      return parse();
+    } catch (_) {
+      throw ApiException('서버 응답을 읽지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 다시 시도해 주세요.');
+    }
   }
 
   static String? _detail(String body) {
     try {
       final d = (jsonDecode(body) as Map<String, dynamic>)['detail'];
       if (d is String) return d;
-      if (d is List && d.isNotEmpty) return '입력값을 확인해 주세요: ${(d.first as Map)['msg']}';
+      if (d is List && d.isNotEmpty) {
+        // 입력 검사에 걸린 것 (FastAPI 422). 설명이 영어라 그대로 보여주지 않는다
+        final loc = (d.first as Map)['loc'] as List? ?? const [];
+        return loc.contains('lat') || loc.contains('lng')
+            ? '국내에 있는 곳만 찾을 수 있어요. 출발지와 도착지를 다시 골라 주세요.'
+            : '입력값을 확인해 주세요.';
+      }
     } catch (_) {}
     return null;
   }

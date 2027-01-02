@@ -16,7 +16,8 @@ import 'settings_screen.dart';
 /// F1 경로 검색 입력: 출발지·도착지(장소 검색, 현재 위치), 출발 시각(기본 지금), 귀가 예정 시각 또는 머무는 시간(선택).
 class SearchScreen extends StatefulWidget {
   final AppSettings settings;
-  const SearchScreen({super.key, required this.settings});
+  final DateTime Function() clock; // 테스트에서 지금 시각을 바꾼다
+  const SearchScreen({super.key, required this.settings, this.clock = DateTime.now});
 
   @override
   State<SearchScreen> createState() => _SearchScreenState();
@@ -32,7 +33,9 @@ class _SearchScreenState extends State<SearchScreen> {
 
   ApiClient get _api => ApiClient(widget.settings.apiBaseUrl);
 
-  void _toast(String msg) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  void _toast(String msg) {
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  }
 
   Future<void> _useCurrentLocation() async {
     setState(() => _locating = true);
@@ -50,7 +53,9 @@ class _SearchScreenState extends State<SearchScreen> {
       final p = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 20)),
       );
-      setState(() => _origin = Place(name: '현재 위치', lat: p.latitude, lng: p.longitude, kind: 'current'));
+      if (mounted) {
+        setState(() => _origin = Place(name: '현재 위치', lat: p.latitude, lng: p.longitude, kind: 'current'));
+      }
     } catch (e) {
       _toast('현재 위치를 가져오지 못했어요.');
     } finally {
@@ -62,15 +67,18 @@ class _SearchScreenState extends State<SearchScreen> {
     final picked = await Navigator.of(context).push<Place>(MaterialPageRoute(
       builder: (_) => PlaceSearchScreen(api: _api, title: origin ? '출발지' : '도착지'),
     ));
-    if (picked != null) setState(() => origin ? _origin = picked : _dest = picked);
+    if (picked != null && mounted) setState(() => origin ? _origin = picked : _dest = picked);
   }
 
-  Future<DateTime?> _pickDateTime(DateTime initial, DateTime first) async {
+  Future<DateTime?> _pickDateTime(DateTime wanted, DateTime first) async {
+    final last = first.add(const Duration(days: 30));
+    // 전에 고른 시각이 그사이 고를 수 있는 범위를 벗어났으면(날이 바뀜, 출발을 앞당김) 달력이 열리지 않는다
+    final initial = wanted.isBefore(first) || wanted.isAfter(last) ? first : wanted;
     final date = await showDatePicker(
       context: context,
       initialDate: initial,
       firstDate: DateTime(first.year, first.month, first.day),
-      lastDate: first.add(const Duration(days: 30)),
+      lastDate: last,
     );
     if (date == null || !mounted) return null;
     final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(initial));
@@ -79,17 +87,18 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   Future<void> _pickDepart() async {
-    final now = DateTime.now();
+    final now = widget.clock();
     final t = await _pickDateTime(_departAt ?? now.add(const Duration(minutes: 30)), now);
-    if (t == null) return;
+    if (t == null || !mounted) return;
     setState(() => _departAt = t.isAfter(now.add(const Duration(minutes: 5))) ? t : null);
+    if (t.isBefore(now.subtract(const Duration(minutes: 5)))) _toast('이미 지난 시각이라 지금 출발로 찾을게요.');
   }
 
   Future<void> _pickReturn() async {
-    final base = _departAt ?? DateTime.now();
+    final base = _departAt ?? widget.clock();
     final suggestion = _returnAt ?? DateTime(base.year, base.month, base.day, 18);
     final t = await _pickDateTime(suggestion.isAfter(base) ? suggestion : base.add(const Duration(hours: 8)), base);
-    if (t == null) return;
+    if (t == null || !mounted) return;
     if (!t.isAfter(base)) {
       _toast('귀가 예정 시각은 출발 시각보다 뒤여야 해요.');
       return;
@@ -121,18 +130,28 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Future<void> _openSettings() async {
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SettingsScreen(settings: widget.settings)));
-    setState(() {});
+    if (mounted) setState(() {});
   }
 
   void _search() {
-    if (_origin == null || _dest == null) return;
+    final from = _origin, to = _dest;
+    if (from == null || to == null) return;
+    if ((from.lat - to.lat).abs() < 0.0005 && (from.lng - to.lng).abs() < 0.0005) {
+      _toast('출발지와 도착지가 같아요. 한 곳을 바꿔 주세요.'); // 50m 안쪽이면 같은 곳으로 본다
+      return;
+    }
     final s = widget.settings;
-    if (_returnAt != null && !_returnAt!.isAfter(_departAt ?? DateTime.now())) {
-      _toast('귀가 예정 시각이 이미 지났어요. 다시 골라 주세요.');
+    final now = widget.clock();
+    if (_departAt != null && _departAt!.isBefore(now.subtract(const Duration(minutes: 10)))) {
+      _toast('출발 시각이 이미 지났어요. 다시 골라 주세요.'); // 10분까지는 서버도 받는다
+      return;
+    }
+    if (_returnAt != null && !_returnAt!.isAfter(_departAt ?? now)) {
+      _toast(_departAt == null ? '귀가 예정 시각이 이미 지났어요. 다시 골라 주세요.' : '귀가 예정 시각이 출발 시각보다 빨라요. 다시 골라 주세요.');
       return;
     }
     final q = PlanQuery(
-      origin: _origin!, dest: _dest!, departAt: _departAt, returnAt: _returnAt, stayMin: _stayMin,
+      origin: from, dest: to, departAt: _departAt, returnAt: _returnAt, stayMin: _stayMin,
       kmPerL: s.kmPerL, fuel: s.fuel);
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => ResultsScreen(settings: s, query: q)));
   }
@@ -140,7 +159,7 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     final s = widget.settings;
-    final now = DateTime.now();
+    final now = widget.clock();
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -170,7 +189,7 @@ class _SearchScreenState extends State<SearchScreen> {
                       Text(greeting(now),
                           style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.brand)),
                       const SizedBox(height: 4),
-                      Semantics(header: true, child: Text('오늘은 어디까지\n가세요?', style: jua(31, height: 1.2))),
+                      Semantics(header: true, child: Text(keepAll('오늘은 어디까지\n가세요?'), style: jua(31, height: 1.2))),
                     ]),
                   ),
                 ),
@@ -345,17 +364,18 @@ class _PlaceRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = place;
-    return SizedBox(
-      height: 66,
-      child: Row(children: [
-        Expanded(
-          child: Semantics(
-            button: true,
-            label: '$label ${p?.name ?? '고르기'}',
-            excludeSemantics: true,
-            child: InkWell(
-              onTap: onTap,
-              borderRadius: BorderRadius.circular(16),
+    return Row(children: [
+      Expanded(
+        child: Semantics(
+          button: true,
+          label: '$label ${p?.name ?? '고르기'}',
+          excludeSemantics: true,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(16),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 66), // 글자를 크게 쓰면 줄도 함께 높아진다
+              padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(children: [
                 lead,
                 const SizedBox(width: 12),
@@ -383,9 +403,9 @@ class _PlaceRow extends StatelessWidget {
             ),
           ),
         ),
-        action,
-      ]),
-    );
+      ),
+      action,
+    ]);
   }
 }
 
@@ -486,9 +506,8 @@ class _TimeChip extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.faint)),
+                    // 며칠 뒤('1월 14일(목) 08:00')면 반쪽 칸에 한 줄로 들어가지 않는다. 시각이 잘리지 않게 줄을 바꾼다
                     Text(value,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 14.5,
                           fontWeight: muted ? FontWeight.w500 : FontWeight.w700,

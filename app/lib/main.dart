@@ -35,6 +35,9 @@ class TransferParkingApp extends StatelessWidget {
       // 다크 테마는 아직 디자인 전이라 밝은 화면만 쓴다
       theme: buildTheme(),
       themeMode: ThemeMode.light,
+      // 날짜·시각 고르기처럼 기본 위젯이 쓰는 글자도 한국어로 (화면이 한국어뿐이라 기기 언어와 상관없이)
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      supportedLocales: const [Locale('ko')],
       // F2: 첫 실행이면 차량 설정부터
       home: settings.vehicleConfigured
           ? SearchScreen(settings: settings)

@@ -79,6 +79,40 @@ def test_match_ratio_counts_each_arrival_once():
     assert match_ratio(a, b)[0] <= 1.0
 
 
+def _later(trains, minutes):
+    return [(d + minutes, d + minutes, term) for d, _, term in trains]
+
+
+def test_pick_direction_trusts_many_trains_over_a_lucky_few():
+    """문산역: 임진강으로 가는 하루 2편은 반대쪽 시각표와 우연히 다 맞는다. 100편이 맞는 쪽을 고른다."""
+    many = [(6 * 60 + 10 * i, None, "끝") for i in range(100)]
+    few = [(9 * 60, None, "끝"), (17 * 60, None, "끝")]
+    assert pick_direction({"U": few, "D": many}, {"U": _later(few, 5), "D": _later(many, 5)}) == "D"
+
+
+def test_pick_direction_allows_uneven_travel_times():
+    """공항철도는 열차마다 역 사이 시간이 달라 12%쯤 어긋난다."""
+    many = [(6 * 60 + 10 * i, None, "끝") for i in range(100)]
+    arrivals = [d + (7 if i % 8 == 0 else 5) for i, (d, _, _) in enumerate(many)]
+    assert pick_direction({"D": many}, {"D": [(at, at, "끝") for at in arrivals]}) == "D"
+
+
+def _uneven(step: int, mod: int, n: int = 120) -> list[float]:
+    """배차 간격이 4~15분으로 들쭉날쭉한 출발 시각."""
+    return [6 * 60 + sum(4 + k * step % mod for k in range(i)) for i in range(n)]
+
+
+def test_pick_direction_over_a_stop_that_express_trains_skip():
+    """평택 → 서정리(급행의 다음 역): 사이에 서는 보통 열차는 3분 더 걸려 급행과 함께 맞물리지 않는다 (맞는 쪽도 0.7대)."""
+    up, down = _uneven(7, 11, 90), _uneven(5, 12, 90)
+    here = {"U": [(t, None, "끝") for t in up], "D": [(t, None, "끝") for t in down]}
+    there = {"U": [(t + (8 if i % 4 == 0 else 11),) * 2 + ("끝",) for i, t in enumerate(up)],
+             "D": [(t - 9, t - 9, "끝") for t in down]}  # 반대쪽은 서정리를 먼저 지난다
+    ratio = match_ratio(up, [t for t, _, _ in there["U"]])[0]
+    assert 0.6 < ratio < 0.85
+    assert pick_direction(here, there) == "U"
+
+
 def test_pick_direction_ambiguous_returns_none():
     # 하루 종일 배차 간격이 같은 가상의 노선: 양방향이 똑같이 맞아 보이면 판단하지 않는다
     reg = [(6 * 60 + 4 * i, None, "끝") for i in range(200)]

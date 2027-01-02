@@ -9,8 +9,10 @@ TAGO는 상행(U)·하행(D)으로 주고, 어느 쪽이 그 다음 역으로 �
   그래서 방향마다 가장 잘 맞는 τ에서 'B역 도착 중 A역 출발과 정확히(±0.5분) 맞물리는 비율'을 구해 비교한다.
   B역을 건너뛰는 급행(9호선 등)은 B역 도착이 없으므로 비율을 깎지 않는다.
 
-전체 적재한 평일 시각표로 확인한 값: 맞는 방향 1.00, 반대 방향 0.21~0.60.
+전체 적재한 평일 시각표로 확인한 값: 맞는 방향은 대개 1.00(공항철도처럼 역 사이 시간이 들쭉날쭉하면 0.88),
+반대 방향 0.21~0.79 (배차가 일정한 9호선·우이신설선이 높다).
 신분당선은 TAGO 상행·하행에 양방향 열차가 섞여 있어 둘 다 0.5대 → 판단하지 않는다.
+하루 몇 편뿐인 방향은 우연히 다 맞는다 (문산의 임진강행 2편). 그래서 편수가 적은 쪽의 비율은 덜 믿는다 (_sure).
 """
 
 import re
@@ -20,8 +22,12 @@ from .models import DayType, Timetable
 
 SERVICE_DAY_START_HOUR = 4  # 0~3시 열차는 전날 운행의 연장으로 본다
 
-MATCH_OK = 0.9  # 맞는 방향은 B역 도착의 이 비율 이상이 맞물려야 한다
+MATCH_OK = 0.85  # 맞는 방향은 B역 도착의 이 비율 이상이 맞물려야 한다
 MATCH_MARGIN = 0.25  # 반대 방향보다 이만큼 높아야 한다 (아니면 판단하지 않는다)
+# 급행만 바로 가는 구간(1호선 평택 → 서정리)은 사이에 서는 보통 열차가 더 걸려 맞는 쪽도 0.7대다.
+# 반대쪽과 차이가 뚜렷하면 그래도 고른다 (노선 9개의 2~8역 떨어진 3,570쌍에서 466쌍을 더 찾고 틀린 것은 없었다)
+MATCH_SKIP_OK = 0.6
+MATCH_SKIP_MARGIN = 0.35
 MATCH_TOL_MIN = 0.5  # 맞물림 허용 오차
 MAX_HOP_MIN = 30  # 다음 정차역까지 이동 시간 탐색 범위
 TAU_STEP_MIN = 0.25
@@ -100,25 +106,32 @@ def _arrivals(trains: list[Train]) -> list[float]:
     return [a if a is not None else d for d, a, _ in trains if (a if a is not None else d) is not None]
 
 
+def _sure(ratio: float, n: int, z: float = 1.96) -> float:
+    """열차 n편으로 잰 비율에서 믿을 수 있는 만큼 (윌슨 95% 구간의 아래쪽). 2편이 다 맞으면 0.34, 100편이 다 맞으면 0.96."""
+    mid, spread = ratio + z * z / (2 * n), z * ((ratio * (1 - ratio) + z * z / (4 * n)) / n) ** 0.5
+    return (mid - spread) / (1 + z * z / n)
+
+
 def pick_direction(a: dict[str, list[Train]], b: dict[str, list[Train]]) -> str | None:
     """A역에서 다음 정차역 B로 가는 방향 ('U' 또는 'D'). 판단이 애매하면 None.
 
     a, b: {'U': [...], 'D': [...]} 같은 요일(평일 권장)의 시각표.
     """
-    ratios = {}
+    ratios, sure = {}, {}
     for ud in ("U", "D"):
-        m = match_ratio(_deps(a.get(ud, [])), _arrivals(b.get(ud, [])))
+        deps, arrivals = _deps(a.get(ud, [])), _arrivals(b.get(ud, []))
+        m = match_ratio(deps, arrivals)
         if m is not None:
-            ratios[ud] = m[0]
+            ratios[ud], sure[ud] = m[0], _sure(m[0], min(len(deps), len(arrivals)))
     if not ratios:
         return None
-    best = max(ratios, key=ratios.get)
-    if ratios[best] < MATCH_OK:
-        return None
-    others = [r for ud, r in ratios.items() if ud != best]
-    if others and ratios[best] - others[0] < MATCH_MARGIN:
-        return None
-    return best
+    best = max(sure, key=sure.get)
+    gaps = [(ratios[best] - ratios[ud], sure[best] - sure[ud]) for ud in ratios if ud != best]
+    if ratios[best] >= MATCH_OK:
+        return best if all(max(gap) >= MATCH_MARGIN for gap in gaps) else None
+    if ratios[best] >= MATCH_SKIP_OK and gaps and all(min(gap) >= MATCH_SKIP_MARGIN for gap in gaps):
+        return best
+    return None
 
 
 def build_timetable(key: tuple, by_day: dict[DayType, list[Train]]) -> Timetable | None:
